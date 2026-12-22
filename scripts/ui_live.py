@@ -24,11 +24,11 @@ BrowserAssist. So no single run passes both.
 THE TEXT FIELD (`grade_text_field`). `ui set` finds the string param behind a text field by the
 widget's label, and a text field's label IS its current text. The fixture's field starts with the
 text "TestText", its param's own name, so the FIRST set finds the param. After that the label no
-longer matches, and the script records what a SECOND set does.
+longer matches, so a SECOND set must be refused (`readback_mismatch`) and leave the param alone.
 
 NOTHING AUDIBLE. The Person is removed in a `finally`. A checkpoint, the copied fixture in
 `Custom/Scripts/VamMcpUiFixture/` and `live-evidence/ui-live.json` stay. With no scene open it loads
-VaM's stock default scene.
+VaM's stock default scene. The VaM folder is `VAM_MCP_VAM_ROOT`, else `C:\\Games\\VaMX`.
 """
 
 from __future__ import annotations
@@ -44,13 +44,13 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from live_link import serve_vam_authenticated  # noqa: E402
+from live_link import VAM_ROOT_FOR_LINK, serve_vam_authenticated  # noqa: E402
 
 from vam_mcp.errors import _is_true  # noqa: E402
 from vam_mcp.transport import TransportError  # noqa: E402
 
 EVIDENCE = ROOT / "live-evidence"
-VAM_ROOT = Path(r"C:\Games\VaMX")
+VAM_ROOT = VAM_ROOT_FOR_LINK
 FIXTURE_SRC = ROOT / "tests" / "fixtures" / "vam" / "VamMcpUiFixture.cs"
 FIXTURE_REL = "Custom/Scripts/VamMcpUiFixture/VamMcpUiFixture.cs"
 FIXTURE_DST = VAM_ROOT / "Custom" / "Scripts" / "VamMcpUiFixture" / "VamMcpUiFixture.cs"
@@ -397,8 +397,7 @@ async def grade_text_field(vam: Any, person_uid: str, storable_id: str | None) -
 
     if field2 is None:
         chk(
-            "text_field_SECOND_set_ROUTE_and_whether_the_owning_storable_OBSERVED_the_change_"
-            "is_recorded_honestly",
+            "text_field_SECOND_set_is_REFUSED_and_the_param_keeps_the_first_value",
             False,
             {"reason": "could not locate the text field after the first set", "rows2": rows2},
         )
@@ -416,28 +415,28 @@ async def grade_text_field(vam: Any, person_uid: str, storable_id: str | None) -
         else None
     )
     v2 = None if read2 is None else read2.content
-    storable_observed_it = str(v2) == "second-write"
     OUT["data"]["textFieldSecondSet"] = {
         "labelUsed": field2.get("label"),
         "route": s2.get("route"),
         "widgetValueReported": s2.get("value"),
         "storableReadbackAfter": v2,
-        "storableObservedTheChange": storable_observed_it,
     }
-    # Passes when the call succeeds. Whether the storable saw the change is recorded as data.
+    # With no param to be found by the label, the bridge can only change the text shown. That must
+    # come back as a refusal, never as success, because the plugin does not see the new text.
     chk(
-        "text_field_SECOND_set_ROUTE_and_whether_the_owning_storable_OBSERVED_the_change_"
-        "is_recorded_honestly",
-        set2.ok,
+        "text_field_SECOND_set_is_REFUSED_and_the_param_keeps_the_first_value",
+        (not set2.ok)
+        and set2.category == "readback_mismatch"
+        and s2.get("route") == "widget"
+        and str(v2) == "first-write",
         {
             "labelUsedForSecondSet": field2.get("label"),
+            "category": set2.category,
             "route": s2.get("route"),
-            "storableObservedTheChange": storable_observed_it,
+            "storableReadback": v2,
             "meaning": (
-                "route 'widget' with storableObservedTheChange False: the text shown changed and "
-                "the param behind it did not. ui set finds the param by the field's current text, "
-                "which stops matching the param's name after the first edit. set_param with the "
-                "param's name always works."
+                "ui set finds the param by the field's current text, which stops matching the "
+                "param's name after the first edit. set_param with the param's name always works."
             ),
         },
     )

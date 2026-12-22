@@ -87,7 +87,7 @@ def main(argv: list[str]) -> int:
     if len(argv) == 3 and argv[2] == "--categories":
         print(json.dumps(categories(argv[1])))
         return 0
-    if len(argv) >= 5 and argv[2] == "--row":
+    if len(argv) == 6 and argv[2] == "--row":
         print(json.dumps({"rowTags": row_tag_count(argv[1], argv[3], argv[4], argv[5])}))
         return 0
     if len(argv) != 2:

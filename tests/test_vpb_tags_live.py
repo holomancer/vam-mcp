@@ -67,3 +67,11 @@ def test_the_cli_prints_no_name(tmp_path: Path, capsys: pytest.CaptureFixture[st
     assert json.loads(out)["categories"] == 1
     for name in ("Group", "red", "blue", "#4C6B8C"):
         assert name not in out
+
+
+@pytest.mark.parametrize("extra", [["--row"], ["--row", "cat", "pkg"], ["--row", *"abcd"]])
+def test_a_row_call_with_the_wrong_number_of_arguments_prints_the_usage(
+    capsys: pytest.CaptureFixture[str], extra: list[str]
+) -> None:
+    assert main(["vpb_tags_live.py", "db.sqlite3", *extra]) == 2
+    assert "--row <cat> <pkg> <path>" in capsys.readouterr().out

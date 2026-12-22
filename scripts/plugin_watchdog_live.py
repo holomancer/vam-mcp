@@ -55,8 +55,13 @@ def chk(name: str, passed: bool, detail: Any = "") -> bool:
     return bool(passed)
 
 
+#: How many times ``_await_ready`` asks, about once a second.
+READY_TRIES = 240
+
+
 async def _await_ready(vam: VamTransport) -> None:
-    for _ in range(240):
+    """Wait for VaM to say a scene is loaded; raises TimeoutError when it never does."""
+    for _ in range(READY_TRIES):
         try:
             res = await vam.call("ping", {}, timeout=15.0)
         except TransportError:
@@ -65,6 +70,7 @@ async def _await_ready(vam: VamTransport) -> None:
         if res.ok and isinstance(res.content, dict) and _is_true(res.content.get("ready")):
             return
         await asyncio.sleep(1.0)
+    raise TimeoutError(f"VaM did not report ready in {READY_TRIES} tries; nothing was checked")
 
 
 def _find(rows: list[dict[str, Any]], needle: str) -> dict[str, Any] | None:
@@ -241,7 +247,8 @@ async def run(vam: VamTransport) -> None:
         for event in disc.events:
             reg.apply_event(event)
         trust = TrustStore()
-        trust.opt_in(slow_prov.provider_id, "hash1")
+        # A grant names the plugin itself (its script), which is what the gate looks up, not the id.
+        trust.opt_in(reg.subject_of(slow_prov.provider_id), "hash1")
         policy = PolicyEngine()
         queue = SerialOpQueue()
         queue.start()
@@ -258,18 +265,25 @@ async def run(vam: VamTransport) -> None:
         try:
             tool = next(t.name for t in reg.list_tools() if t.provider_id == slow_prov.provider_id)
             res = await dispatcher.invoke("p", "c", tool, {})
-            settled: dict[str, Any] = {}
-            if res.ok and isinstance(res.content, dict):
-                settled = json.loads(res.content.get("result") or "{}")
+            # The dispatcher opens the plugin's envelope, so the reply is the bare content.
             chk(
                 "real_dispatcher_polled_pending_to_completion",
-                res.ok
-                and settled.get("status") == "ok"
-                and "DONE_AFTER" in str(settled.get("content")),
-                {"ok": res.ok, "error": res.error, "settled": settled},
+                res.ok and "DONE_AFTER" in str(res.content),
+                {"ok": res.ok, "error": res.error, "content": res.content},
             )
             # The point of poll=true: the handler must have run ONCE. A re-invoke would double a
             # real plugin's side effects, so this is what makes polling safe, not just convenient.
+            # The count is in the plugin's own result, which only a direct read still shows.
+            pending_row = next(r for r in rows if "VamMcpPendingFixture" in str(r["storable"]))
+            raw = await vam.call(
+                "get_param",
+                {
+                    **{k: pending_row[k] for k in ("atom", "storable", "scope")},
+                    "param": "vamMcpResult",
+                },
+                timeout=30.0,
+            )
+            settled: dict[str, Any] = json.loads(str(raw.content or "{}")) if raw.ok else {}
             chk(
                 "polling_re_read_and_did_not_re_invoke",
                 settled.get("invokes") in (1, "1"),

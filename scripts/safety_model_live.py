@@ -10,9 +10,13 @@ hard stop, the queue, and the preset and install tools. The stack under test:
 Nothing here is a mock: the transport is the real socket the plugin dials, and every assertion is
 verify-by-effect (a read-back, a captured PNG's luminance, a refusal that never reached VaM).
 
-Run: start this, then launch VaM; pass `--preset` with a look preset you have. Exits 0 only if every
-criterion passed. Stop the shared hub first (``python -m vam_mcp hub stop``): this script serves the
-bridge port itself.
+Run: start this, then launch VaM; pass `--preset` with a look preset you have (required). Exits 0
+only if every criterion passed. Stop the shared hub first (``python -m vam_mcp hub stop``): this
+script serves the bridge port itself. The VaM folder is `VAM_MCP_VAM_ROOT`, else `C:\\Games\\VaMX`.
+
+It changes the open scene, so save yours first: the Person keeps the preset's look, and the camera
+stays where the check put it. The scene's UI atoms are turned off for the screenshot and back on at
+the end; a run that stops on an error leaves them off.
 """
 
 from __future__ import annotations
@@ -46,16 +50,13 @@ from vam_mcp.router import HubRouter
 from vam_mcp.server import CAPABILITIES_URI, build_gated_server
 from vam_mcp.stop import StopController
 from vam_mcp.testing.mcp_connect import connect
+from vam_mcp.tools.schema_parts import DESCRIBE_MAX_PAGE
 from vam_mcp.transport import TransportError
 from vam_mcp.trust import TrustStore
 
-VAM_ROOT = r"C:\Games\VaMX"
-SHOT_DIR = os.path.join(VAM_ROOT, "Saves", "claude_mcp_shots")
+VAM_ROOT = os.environ.get("VAM_MCP_VAM_ROOT", "").strip() or r"C:\Games\VaMX"
+SHOT_DIR = os.path.join(VAM_ROOT, "Saves", "screenshots", "vam-mcp")
 ATOM, STORABLE, PARAM = "CoreControl", "GlobalLighting", "masterIntensity"
-#: The look preset the apply-preset check applies, relative to the VaM folder. An example name: pass
-#: `--preset` with one that exists. It sits under Custom/, where VaM keeps presets and which is
-#: outside the writable scope, so the check also shows that reading from there is allowed.
-EXAMPLE_PRESET = "Custom/Atom/Person/Appearance/Preset_Example.vap"
 #: The stored golden baseline, with the noise floor measured when it was captured.
 GOLDEN_PATH = os.path.join(VAM_ROOT, "Saves", "vammcp_golden", "safety_model_live.json")
 #: The composition THIS runner captures. A baseline carrying any other label is not its golden.
@@ -221,7 +222,7 @@ async def _run_acceptance(vam: object, ready_timeout: float, preset_path: str) -
                 "vam_core_get_param",
                 "vam_core_set_param",
                 "vam_core_describe_atom",
-                "vam_core_screenshot",
+                "vam_core_capture",
                 "vam_core_load_scene",
                 "vam_health",
             }
@@ -280,20 +281,28 @@ async def _run_acceptance(vam: object, ready_timeout: float, preset_path: str) -
                     atoms = None  # leave None: fail-closed beats guessing the shape
 
             # `on:false`, never `hidden` -- hidden is VaM's atom-LIST filter and does not stop an
-            # atom drawing. Restored below, so the runner leaves the scene as it found it.
+            # atom drawing. Turned back on at the end. One that is already off stays off.
             suppressed: list[str] = []
+            already_off = 0
             for atom in atoms or []:
                 if str(atom.get("type")) not in PHOTOBOMB_ATOM_TYPES:
                     continue
                 uid = str(atom.get("id") or "")
                 if not uid:
                     continue
+                if "on" in atom and not _is_true(atom["on"]):
+                    already_off += 1
+                    continue
                 off = await client.call_tool("vam_core_set_atom_state", {"atom": uid, "on": False})
                 if off.is_error:
                     _record("photobomber_suppress_failed", False, _text(off)[:200])
                 else:
                     suppressed.append(uid)
-            _record("photobombers_suppressed", bool(suppressed), {"count": len(suppressed)})
+            _record(
+                "photobombers_suppressed",
+                bool(suppressed) or already_off > 0,
+                {"count": len(suppressed), "alreadyOff": already_off},
+            )
             if suppressed:
                 # Re-read: the guard scores the list it is GIVEN, so a stale list would let it
                 # clear atoms that are still on.
@@ -307,7 +316,7 @@ async def _run_acceptance(vam: object, ready_timeout: float, preset_path: str) -
             shot = os.path.join(SHOT_DIR, "safety_model_live.png")
             if os.path.exists(shot):
                 os.remove(shot)
-            shot_call = await client.call_tool("vam_core_screenshot", {"path": shot})
+            shot_call = await client.call_tool("vam_core_capture", {"mode": "view", "path": shot})
             # CHECK the call: a tool that failed must not be taken for "the file isn't there yet".
             if not _record(
                 "screenshot_call_accepted", not shot_call.is_error, _text(shot_call)[:200]
@@ -422,9 +431,19 @@ async def _run_acceptance(vam: object, ready_timeout: float, preset_path: str) -
             )
             _record("root_of_trust_refused", bool(denied.is_error), None)
 
-            # 7. describe_atom with no filter. The check expects a refusal.
-            unbounded = await client.call_tool("vam_core_describe_atom", {"atom": ATOM})
-            _record("unnarrowed_describe_refused", bool(unbounded.is_error), None)
+            # 7. describe_atom with no filter lists the atom's storables by name, never their
+            # params: a Person has thousands. The largest page, so that STORABLE is on it.
+            unfiltered = await client.call_tool(
+                "vam_core_describe_atom", {"atom": ATOM, "limit": DESCRIBE_MAX_PAGE}
+            )
+            items: list[object] = []
+            if not unfiltered.is_error:
+                items = json.loads(_text(unfiltered)).get("items") or []
+            _record(
+                "describe_atom_without_a_filter_lists_the_storables",
+                STORABLE in items and all(isinstance(i, str) for i in items),
+                {"count": len(items), "error": _text(unfiltered)[:200] if not items else ""},
+            )
 
             # 8. HARD-STOP is live: a human stop refuses further ops through the whole stack.
             stop.human_stop()
@@ -501,7 +520,8 @@ async def _run_acceptance(vam: object, ready_timeout: float, preset_path: str) -
             )
 
             # And a legitimate path still passes, or the check above would show only that the tool
-            # refuses everything.
+            # refuses everything. A preset sits under Custom/, outside the writable scope, so this
+            # also shows that reading from there is allowed.
             good = await client.call_tool(
                 "vam_core_apply_preset",
                 {"atom": preset_atom, "path": preset_path},
@@ -513,7 +533,7 @@ async def _run_acceptance(vam: object, ready_timeout: float, preset_path: str) -
             )
 
             # 11. The install tool through the published surface: a real MCP client sees it LISTED,
-            # and it refuses a file that is not a .var package. A local file needs no network and
+            # and it refuses a file that is no package or archive. A local file needs no network and
             # the refusal comes before anything is written, so this can never download or install.
             install_listed = {t.name for t in (await client.list_tools()).tools}
             _record(
@@ -533,7 +553,7 @@ async def _run_acceptance(vam: object, ready_timeout: float, preset_path: str) -
 
             vam.call = _counting_install  # type: ignore[attr-defined]
             try:
-                # This script's own path: a local file that is not a .var package.
+                # This script's own path: a local file that is no package or archive.
                 comm = await client.call_tool(
                     "vam_core_install_package",
                     {"file": str(Path(__file__).resolve())},
@@ -544,13 +564,13 @@ async def _run_acceptance(vam: object, ready_timeout: float, preset_path: str) -
                 "install_package_is_refused_and_NOTHING_reached_VaM",
                 # Refused by the local-file checks (no network, no write), not by anything.
                 bool(comm.is_error)
-                and ".var" in _text(comm)
+                and "is not a zip archive" in _text(comm)
                 and "refresh_packages" not in inst_reached,
                 {
                     "installError": _text(comm)[:200],
                     "reachedVaM": inst_reached,
                     "means": (
-                        "a file that is not a .var is refused before anything is written; "
+                        "a file that is no archive is refused before anything is written; "
                         "refresh_packages "
                         "is the only VaM call a successful install makes, so its absence is the "
                         "observable that nothing was installed"
@@ -558,9 +578,9 @@ async def _run_acceptance(vam: object, ready_timeout: float, preset_path: str) -
                 },
             )
 
-            # 12. LEAVE THE SCENE AS WE FOUND IT. The script turned the scene's own UI atoms off to
-            # satisfy the photobomb guard; leaving them off would hand the user a scene missing its
-            # controls. Each restore is independent so one failure cannot strand the rest.
+            # 12. Turn the scene's own UI atoms back on: the script turned them off for the
+            # photobomb guard, and leaving them off would hand the user a scene missing its
+            # controls. Each restore is independent, so one failure cannot strand the rest.
             back = 0
             for uid in suppressed:
                 if not (
@@ -580,17 +600,25 @@ async def _run_acceptance(vam: object, ready_timeout: float, preset_path: str) -
     _result["ok"] = all(c["passed"] for c in criteria)
 
 
-async def main() -> int:
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     ap = argparse.ArgumentParser()
     ap.add_argument("--port", type=int, default=8760)
     ap.add_argument("--ready-timeout", type=float, default=240.0)
     ap.add_argument(
         "--preset",
-        default=EXAMPLE_PRESET,
-        help="a look preset to apply to the scene's Person, relative to the VaM folder; the "
-        "default is only an example name",
+        required=True,
+        help="a look preset to apply to the scene's Person, relative to the VaM folder "
+        "(Custom/Atom/Person/Appearance/Preset_<name>.vap)",
     )
-    args = ap.parse_args()
+    args = ap.parse_args(argv)
+    # VaM ignores a missing preset without an error, so a wrong name would pass and apply nothing.
+    if not (Path(VAM_ROOT) / args.preset).is_file():
+        ap.error(f"no such preset under {VAM_ROOT}: {args.preset}")
+    return args
+
+
+async def main() -> int:
+    args = parse_args()
 
     done = asyncio.Event()
     handled = {"v": False}

@@ -61,8 +61,13 @@ def chk(name: str, passed: bool, detail: Any = "") -> bool:
     return bool(passed)
 
 
+#: How many times ``_await_ready`` asks, about once a second.
+READY_TRIES = 240
+
+
 async def _await_ready(vam: VamTransport) -> None:
-    for _ in range(240):
+    """Wait for VaM to say a scene is loaded; raises TimeoutError when it never does."""
+    for _ in range(READY_TRIES):
         try:
             res = await vam.call("ping", {}, timeout=15.0)
         except TransportError:
@@ -71,6 +76,7 @@ async def _await_ready(vam: VamTransport) -> None:
         if res.ok and isinstance(res.content, dict) and _is_true(res.content.get("ready")):
             return
         await asyncio.sleep(1.0)
+    raise TimeoutError(f"VaM did not report ready in {READY_TRIES} tries; nothing was checked")
 
 
 async def _sweep(vam: VamTransport) -> list[dict[str, Any]]:

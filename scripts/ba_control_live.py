@@ -118,6 +118,32 @@ async def act(vam: Any, storable: str, action: str) -> Any:
     return r
 
 
+async def grade_audio_guard(vam: Any, storable: str) -> None:
+    """Check 9. The hub sends blockAudioOutput with every binding call, and the bridge then refuses
+    an audio name before any lookup. BA publishes no such command, so nothing can become audible
+    either way."""
+    muted = await vam.call(
+        "bindings",
+        {
+            "scope": "session",
+            "storable": storable,
+            "name": "Toggle Mute",
+            "blockAudioOutput": True,
+        },
+        timeout=60.0,
+    )
+    OUT["data"]["audioGuard"] = {
+        "ok": muted.ok,
+        "category": muted.category,
+        "error": str(muted.error)[:220],
+    }
+    chk(
+        "an_audio_named_command_is_REFUSED_by_the_running_bridge_not_merely_in_unit_tests",
+        (not muted.ok) and muted.category == "permission_denied",
+        OUT["data"]["audioGuard"],
+    )
+
+
 async def wait_ready(vam: Any) -> None:
     primed = False
     for attempt in range(400):
@@ -329,24 +355,8 @@ async def run(vam: Any) -> None:
     )
     # The category is the machine-readable half of a refusal, so it is asserted, not the wording.
 
-    # 9. The audio guard. BA publishes no audio-output command, so this names one that does not
-    #    exist: the refusal must come from the NAME, before any lookup, and nothing can become
-    #    audible either way.
-    muted = await vam.call(
-        "bindings",
-        {"scope": "session", "storable": storable, "name": "Toggle Mute"},
-        timeout=60.0,
-    )
-    OUT["data"]["audioGuard"] = {
-        "ok": muted.ok,
-        "category": muted.category,
-        "error": str(muted.error)[:220],
-    }
-    chk(
-        "an_audio_named_command_is_REFUSED_by_the_running_bridge_not_merely_in_unit_tests",
-        (not muted.ok) and muted.category == "permission_denied",
-        OUT["data"]["audioGuard"],
-    )
+    # 9. The audio guard.
+    await grade_audio_guard(vam, storable)
 
     OUT["ok"] = all(c["passed"] for c in OUT["checks"])
 

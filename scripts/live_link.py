@@ -7,6 +7,7 @@ Kept apart from `live_capture.py`: that module imports `safety_model_live` for i
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from typing import Any
 
@@ -20,8 +21,9 @@ from typing import Any
 #: is already running or starts later.
 
 
-#: Where `bridge_info.json` is written. Same root the plugin reads, or the token never matches.
-VAM_ROOT_FOR_LINK = Path(r"C:\Games\VaMX")
+#: The VaM folder: `VAM_MCP_VAM_ROOT`, else the usual one. `bridge_info.json` is written there. It
+#: must be the root the plugin reads, or the token never matches.
+VAM_ROOT_FOR_LINK = Path(os.environ.get("VAM_MCP_VAM_ROOT", "").strip() or r"C:\Games\VaMX")
 
 
 def provision_link_verifier(*, host: str = "127.0.0.1", port: int = 8760) -> Any:
