@@ -75,7 +75,7 @@ def check_version_agreement() -> Result:
         "version agreement",
         ok,
         f"pyproject={declared} __version__={__version__}"
-        + ("" if ok else "  <- `vam-mcp update` would compare the wrong number"),
+        + ("" if ok else "  <- the hub would report a version it does not have"),
     )
 
 
@@ -244,8 +244,9 @@ def check_readme_documents_both_halves() -> Result:
 CANNOT_CHECK_HERE: tuple[tuple[str, str], ...] = (
     (
         "publish the artifacts",
-        "needs a PyPI account, a GitHub release and a real tag. Nothing here can fake it, and "
-        "SIGNING is not a gate: no certificate is needed to ship.",
+        "a release is a real tag, a run of the release workflow from it and a GitHub release with "
+        "its files (docs/RELEASING.md). Nothing here can fake those, and SIGNING is not a gate: no "
+        "certificate is needed to ship.",
     ),
     (
         "from-zero install + first tool call",

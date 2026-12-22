@@ -53,9 +53,9 @@ readable or no proven log: those checks are CANNOT-GRADE, never a pass or a fail
 
 THE EVIDENCE holds only the PLUGIN'S OWN log lines (those it logs as `[vam-mcp] ...`) and the
 counts the checks use -- never a raw stretch of VaM's log, which carries other plugins' output and
-the names of installed packages. Each run writes a NEW file, named by its UTC date and time
-(`impostor-hub-<YYYY-MM-DDTHHMMSSZ>.json`), and never over an existing one: an earlier run's
-record is kept (evidence rule 14).
+the names of installed packages. Each run writes a NEW file in `live-evidence/`, named by its UTC
+date and time (`impostor-hub-<YYYY-MM-DDTHHMMSSZ>.json`), and never over an existing one: an
+earlier run's record is kept (evidence rule 14).
 
 THE ORDER matters: refusals alternate between the vague line and the Skew line, because the plugin
 throttles an identical refusal line; the update-only link is last, since it resets the plugin's
@@ -113,13 +113,16 @@ from vam_mcp.auth import (  # noqa: E402
     prove_token,
     read_bridge_info,
 )
+from vam_mcp.configure import explicit_vam_root  # noqa: E402
 from vam_mcp.wire import Frame, FrameReader, FrameType, encode_frame  # noqa: E402
 
-EVIDENCE = ROOT / "docs" / "evidence"
-VAM_ROOT = Path(r"C:\Games\VaMX")
+#: Git-ignored; live_smoke.py writes its runs here too.
+EVIDENCE = ROOT / "live-evidence"
+#: `VAM_MCP_VAM_ROOT` when it names a folder.
+VAM_ROOT = explicit_vam_root() or Path(r"C:\Games\VaMX")
 VAM_EXE = VAM_ROOT / "VaM.exe"
 SCENE_ARG = "--vpb.vds.scene=Saves/scene/MeshedVR/default.json"
-LOG = r"C:\Games\VaMX\logs\vammcp_live.log"
+LOG = str(VAM_ROOT / "logs" / "vammcp_live.log")
 #: The -logFile `vam_process` launches with (`vam_process.DEFAULT_LOG_RELATIVE`): the log of a VaM
 #: this script did not launch, unless --log names another.
 ATTACHED_LOG = VAM_ROOT / "logs" / "vam_mcp_launch.log"
