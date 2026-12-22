@@ -1,13 +1,13 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 """Generate the Claude Code permission profiles in `docs/permissions/`.
 
-D-047 makes the MCP client the permission gate, and Claude Code gates by tool NAME only (it does not
-use the tools' read-only / destructive hints for permissions: code.claude.com/docs/en/mcp.md). So a
-profile is a list of names -- and hand-written lists would drift with every new or renamed tool.
+The MCP client is the permission gate, and Claude Code gates by tool NAME only (it does not use the
+tools' read-only / destructive hints for permissions: code.claude.com/docs/en/mcp.md). So a profile
+is a list of names -- and hand-written lists would drift with every new or renamed tool.
 These are GENERATED from `tool_annotations`, the same hints Claude Desktop groups its prompts by,
 and `--check` (run by tests/test_permission_profiles.py) fails when the committed files are stale.
 
-Rule syntax and precedence, from code.claude.com/docs/en/permissions.md (read 2026-11-15):
+Rule syntax and precedence, from code.claude.com/docs/en/permissions.md:
 `mcp__<server>` matches every tool of a server, `mcp__<server>__<tool>` one tool; rules are
 evaluated deny, then ask, then allow, and the first match decides. Lists from several settings files
 are combined.
@@ -16,9 +16,10 @@ are combined.
   except the grant tools (`router.GRANT_TOOLS`, such as approving a plugin), which still ASK.
 - careful: each tool that only reads, or whose effect another call undoes, is ALLOWED by name;
   every destructive or open-world tool ASKS, and so do the tools that carry a user's own decision
-  (`vam_core_audio_output`, `vam_core_install_package`, D-048) and `vam_invoke`, which can call any
-  tool by name. The allow list is per tool on purpose: `allow: mcp__vam` would also auto-allow an
-  opted-in third-party plugin's tools, which Claude Code otherwise asks about by default.
+  (`router.CLIENT_GATED_TOOLS`, such as `vam_core_audio_output`), `vam_core_mount_package` and
+  `vam_invoke`, which can call any tool by name. The allow list is per tool on purpose:
+  `allow: mcp__vam` would also auto-allow an opted-in third-party plugin's tools, which Claude Code
+  otherwise asks about by default.
 
 Usage:  python scripts/permission_profiles.py [--check]
 """
@@ -45,13 +46,9 @@ from vam_mcp.tools.merges import MERGES  # noqa: E402
 
 OUT_DIR = ROOT / "docs" / "permissions"
 SERVER_RULE = f"mcp__{SERVER_NAME}"
-#: Tools that ask in "careful" whatever their hints say: the client-gated decisions D-048 gave
-#: their own tools (derived from the router, so a new one joins -- D-080's
-#: vam_adapter_vpb_tag_delete among them) and `vam_invoke` (it reaches every other tool).
-# D-080: vam_adapter_vpb_tag_edit is no longer here. It asked because mode add filed a tag name
-# nothing could remove; tag_delete's delete_tag removes one now, so every tag_edit mode is undone
-# by another and careful allows it like any reversible tool.
-# Refusal audit 6b (review I2): mount_package's enable:true removes a user's .disabled marker.
+#: Tools that ask in "careful" whatever their hints say: the client-gated decisions that have
+#: their own tools (derived from the router, so a new one joins), `vam_invoke` (it reaches other
+#: tools by name) and mount_package (its enable:true removes a user's .disabled marker).
 ALWAYS_ASK = CLIENT_GATED_TOOLS | frozenset({"vam_invoke", "vam_core_mount_package"})
 #: The specific reason an always-ask tool asks, where the generic one would hide it.
 ALWAYS_ASK_WHY: dict[str, str] = {
@@ -77,8 +74,8 @@ def published_tools() -> list[ToolDefinition]:
 
 def _risky(tool: ToolDefinition, published: set[str]) -> bool:
     hints = tool_annotations(tool, published)
-    # Open-world asks even for a tool that only reads (D-079: careful asks before a read of the
-    # Hub website, as D-039 gates network egress on its own).
+    # Open-world asks even for a tool that only reads: careful asks before a read of the Hub
+    # website, because it reaches the network.
     return bool(hints.destructive_hint) or bool(hints.open_world_hint)
 
 
@@ -108,7 +105,7 @@ def profiles(defs: Sequence[ToolDefinition]) -> dict[str, dict[str, Any]]:
 
 def ask_reasons(defs: Sequence[ToolDefinition]) -> list[tuple[str, str]]:
     """(tool, why it asks) for each tool careful asks for -- the page's list, generated so the
-    prose cannot drift from the JSON (review I3)."""
+    prose cannot drift from the JSON."""
     published = {d.name for d in defs}
     out = []
     for tool in sorted(defs, key=lambda d: d.name):
@@ -132,8 +129,8 @@ def ask_reasons(defs: Sequence[ToolDefinition]) -> list[tuple[str, str]]:
 
 
 def _merged_reason(name: str) -> str:
-    """A merged tool (Task 10) has no hint entry of its own: each mode's member reason, labelled by
-    mode; modes sharing a member share one line (review of step 6, I-1)."""
+    """A merged tool has no hint entry of its own: each mode's member reason, labelled by mode;
+    modes with the same reason share one label."""
     parts: dict[str, list[str]] = {}
     for mode, member in MERGES[name].modes.items():
         parts.setdefault(TOOL_HINTS[member].reason, []).append(mode)

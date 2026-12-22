@@ -1,12 +1,9 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 """Mutation harness: break the production code one way at a time and confirm a test notices.
 
-WHY THIS IS A COMMITTED SCRIPT. This project has run mutation sweeps against nearly every behaviour
-it ships -- and every one of them lived in a throwaway file that is now gone. So the strongest check
-in the repo was a HABIT: reproducible only by whoever remembered the shape of it, invisible to CI,
-and inherited by the next reader as a CLAIM ("9/9 killed") with no way to re-execute it. Written
-down, a sweep travels with the feature it protects and anyone can re-run the exact mutations that
-were asserted.
+WHY SWEEPS ARE COMMITTED. A sweep run from a throwaway file leaves only a CLAIM ("9/9 killed") that
+nobody can re-execute. Written down, it travels with the feature it protects, and anyone can re-run
+the exact mutations.
 
 WHAT A SWEEP ANSWERS, and what it does not. It answers "is this behaviour PROTECTED?" -- if the code
 can be broken in an obvious way and every test still passes, the tests are describing the code
@@ -28,14 +25,12 @@ THE FIVE RULES, each from a way a sweep can lie to you:
      result above it is suspect and the sweep says so instead of ending on a tidy summary.
 
 A HAZARD THE RULES CANNOT COVER: a mutant that makes a test HANG hangs the sweep, and the only way
-out is a kill that skips rule 5's `finally`, leaving the mutation on disk (it happened, 2026-10-08:
-shared-hub.json mutation 4, on an untracked file git could not restore). So a test under a sweep
+out is a kill that skips rule 5's `finally`, leaving the mutation on disk. So a test under a sweep
 must put a DEADLINE on every blocking read -- a withheld message must fail the test, not stall it.
-The harness now backs that up (2026-12-15: a refusal-logging mutant hung a sweep for four hours):
-each mutant's run is stopped after `TIMEOUT_FACTOR` times the baseline's run time, never less than
-`TIMEOUT_FLOOR_S`, its process tree killed and the source restored in the `finally`, and it is
-counted KILLED with a TIMEOUT label. A hang is the mutation being noticed -- but the label says a
-test lacked a deadline, which is worth fixing too.
+The harness backs that up: each mutant's run is stopped after `TIMEOUT_FACTOR` times the baseline's
+run time, never less than `TIMEOUT_FLOOR_S`, its process tree killed and the source restored in the
+`finally`, and it is counted KILLED with a TIMEOUT label. A hang is the mutation being noticed --
+but the label says a test lacked a deadline, which is worth fixing too.
 
 USAGE
     python scripts/mutate.py sweeps/<name>.json          # run one sweep, exit 1 on any survivor
@@ -85,10 +80,10 @@ TIMEOUT_FACTOR = 5
 TIMEOUT_FLOOR_S = 120
 
 
-#: Set for every run (round 3). `_kill_tree` stops a run's whole process tree, and an MSBuild
-#: node or the C# compiler server that the run reused could belong to another session's build:
-#: so no run starts or reuses one. MSBuild reads environment variables as properties, so
-#: `UseSharedCompilation=false` reaches every project the way `-p:` would.
+#: Set for every run. `_kill_tree` stops a run's whole process tree, and an MSBuild node or the C#
+#: compiler server that the run reused could belong to another session's build: so no run starts or
+#: reuses one. MSBuild reads environment variables as properties, so `UseSharedCompilation=false`
+#: reaches every project the way `-p:` would.
 RUN_ENVIRONMENT = {
     "MSBUILDDISABLENODEREUSE": "1",
     "UseSharedCompilation": "false",
@@ -155,9 +150,8 @@ Runner = Callable[[MutationSpec], int]
 def resolve_command(spec: MutationSpec) -> list[str]:
     """The command with argv[0] resolved against the repo root when it names a file THERE.
 
-    FOUND BY RUNNING THE HARNESS, not by reasoning about it. Every CI gate in this repo names
-    `.venv/Scripts/python.exe`, so that is what a spec will say -- and on Windows `cwd=` sets the
-    CHILD's working directory, NOT the executable search path. The launch fails with a bare
+    The Python sweep specs name `.venv/Scripts/python.exe`, and on Windows `cwd=` sets the CHILD's
+    working directory, NOT the executable search path. Unresolved, the launch fails with a bare
     `FileNotFoundError: [WinError 2] The system cannot find the file specified`, naming neither the
     file nor the spec.
 
@@ -200,7 +194,7 @@ def subprocess_runner(spec: MutationSpec) -> int:
     command = resolve_command(spec)
     try:
         # errors="replace": a test that prints text the console code page lacks (CJK, emoji)
-        # must not make the decoder fail and leave stdout None mid-sweep (found on #315).
+        # must not make the decoder fail and leave stdout None mid-sweep.
         process = subprocess.Popen(
             command,
             cwd=spec.root,
@@ -226,7 +220,7 @@ def subprocess_runner(spec: MutationSpec) -> int:
             raise MutantTimedOut(spec.timeout_s or 0.0) from exc
         except BaseException:
             # Ctrl-C (or anything else) mid-run: the run is stopped too, never left reading a
-            # tree the `finally` in `run_sweep` is about to restore (round 3).
+            # tree the `finally` in `run_sweep` is about to restore.
             _kill_tree(process)
             raise
     LAST_FAILURE = failure_summary(stdout + "\n" + stderr)
@@ -248,7 +242,7 @@ def _kill_tree(process: subprocess.Popen[str]) -> None:
     try:
         process.communicate(timeout=30)
     except subprocess.TimeoutExpired:
-        # Something it started still holds the output pipes. Said, not leaked (round 3).
+        # Something it started still holds the output pipes. Said, not leaked.
         _say(f"could not collect the stopped run's output (pid {process.pid}) within 30 s")
 
 

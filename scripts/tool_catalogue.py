@@ -1,20 +1,16 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 """Generate `docs/TOOLS.md`: the published tool surface, readable with the MCP server DISCONNECTED.
 
-WHY (P6-08, sibling request 2026-10-08). The tool descriptions are only visible to a session whose
-server is connected -- and under G-005 most sessions' servers were not. A sibling session proposed
-five verification tools and then found they already existed; it had read the C# dispatch, where
-WIRE op names differ from PUBLISHED tool names, and got `batch` wrong. A committed catalogue is the
-place to check before proposing a tool, and because it is GENERATED from the hub's own definitions
-(the same `hub_tool_definitions()` the server lists) it cannot describe a tool that does not exist.
-`tests/test_tool_catalogue.py` fails when the committed file drifts from the code.
+WHY. The tool descriptions are only visible to a session whose server is connected, and the C#
+dispatch is no substitute: WIRE op names differ from PUBLISHED tool names. A committed catalogue is
+the place to check before proposing a tool, and because it is GENERATED from the hub's own
+definitions (the same `hub_tool_definitions()` the server lists) it cannot describe a tool that does
+not exist. `tests/test_tool_catalogue.py` fails when the committed file drifts from the code.
 
-THE "LIVE EVIDENCE" COLUMN IS DERIVED, NOT CLAIMED. Nothing in this repo records per-tool live
-status in a machine-readable way, and hand-typing "live-verified" next to 60 tools would be 60
-unfalsifiable claims. So the column reports what can be checked: which committed files under
-`docs/evidence/` (each one a recorded live run) NAME the tool. Files that name most of the surface
-are whole-surface listings (a `tools/list` dump, a cost measurement), not runs of each tool, and are
-excluded. NAMED IS NOT VERIFIED -- the column says where to look, and the file says what was shown.
+EVIDENCE. `build_rows` also works out which recorded live runs (JSON files in `EVIDENCE_DIR`, if
+there are any) NAME each tool, as `Row.evidence`; `render` does not print it. Files that name most
+of the surface are whole-surface listings, not runs of each tool, and are excluded. NAMED IS NOT
+VERIFIED: it says where to look, and the file says what was shown.
 
 USAGE
     python scripts/tool_catalogue.py            # rewrite docs/TOOLS.md
@@ -45,19 +41,18 @@ from vam_mcp.vpb_adapter import tool_declarations as vpb_tools  # noqa: E402
 OUTPUT = ROOT / "docs" / "TOOLS.md"
 EVIDENCE_DIR = ROOT / "docs" / "evidence"
 
-#: A JSON array of five or more tool names is a LISTING (an acceptance criterion's `tools/list`
-#: detail, say), not a run of each tool, so it is cut out before matching. Measured 2026-10-08: both
-#: phase-exit records carry one -- the earlier of them of the 24-tool surface that existed then,
-#: which a whole-file threshold could never have recognised as a listing.
+#: A JSON array of five or more tool names is a LISTING (a `tools/list` result, say), not a run of
+#: each tool, so it is cut out before matching. A listing of an older, smaller surface can stay
+#: under the whole-file threshold below, so that threshold alone would not recognise it.
 _LISTING_ARRAY = re.compile(r'\[\s*"vam_[a-z_]+"(?:\s*,\s*"vam_[a-z_]+"){4,}\s*,?\s*\]')
 #: Backstop for listings in OTHER shapes: a file that still names at least this fraction of the
-#: surface after arrays are stripped is a whole-surface record (the P5-04 per-tool cost table names
+#: surface after arrays are stripped is a whole-surface record (a per-tool cost table, say, with
 #: every tool as an object key), not a run of each tool.
 LISTING_FRACTION = 0.5
 
 
-#: P8-08: meta-tools whose class is `read` for VaM -- they touch nothing there -- but which do
-#: change the HUB's state. The permission column alone read as "harmless read".
+#: Meta-tools whose class is `read` for VaM -- they touch nothing there -- but which do change the
+#: HUB's state. The permission column alone would read as "harmless read".
 _HUB_STATE_META_TOOLS: dict[str, str] = {
     "vam_lease": "who holds the shared VaM lease",
 }
@@ -86,7 +81,7 @@ def first_sentence(text: str, limit: int = 180) -> str:
 
 
 def hints_of(tool: ToolDefinition, published: set[str]) -> str:
-    """PM-2: the four hints a client is sent, as `RDIO` letters (`.` where false)."""
+    """The four hints a client is sent, as `RDIO` letters (`.` where false)."""
     a = tool_annotations(tool, published)
     flags = (
         ("R", a.read_only_hint),
@@ -107,7 +102,7 @@ def effect_of(name: str) -> tuple[str, str]:
     """(effect, wire op) from the hub's own registries -- never from the description's wording."""
     merge = MERGES.get(name)
     if merge is not None:
-        # A merged tool (Task 10): its members' effects and wire ops, never "composite".
+        # A merged tool: its members' effects and wire ops, never "composite".
         members = list(dict.fromkeys(merge.modes.values()))
         effects = list(dict.fromkeys(effect_of(m)[0] for m in members))
         wires = list(dict.fromkeys(effect_of(m)[1] for m in members))
@@ -156,10 +151,10 @@ def evidence_index(
 ) -> dict[str, tuple[str, ...]]:
     """tool name -> evidence files naming it, with listings cut out first.
 
-    A tool is also credited when a file names its WIRE op (`aliases`), because most live runs were
-    recorded at the bridge level before the MCP surface existed. Only distinctive wire names count
-    (containing an underscore): `get` or `invoke` would match prose in every file. Whole-word match,
-    so `vam_core_remove_atom` is not credited for `vam_core_remove_atom_commit`.
+    A tool is also credited when a file names its WIRE op (`aliases`), because a live run can be
+    recorded at the bridge level. Only distinctive wire names count (containing an underscore):
+    `get` or `invoke` would match prose in every file. Whole-word match, so `vam_core_remove_atom`
+    is not credited for `vam_core_remove_atom_commit`.
     """
     terms: dict[str, list[re.Pattern[str]]] = {n: [_word(n)] for n in names}
     for n, wire in (aliases or {}).items():
@@ -200,7 +195,7 @@ def build_rows(defs: Iterable[ToolDefinition], texts: Mapping[str, str]) -> list
         for n, w in wires.items()
         if w not in shared or n.removesuffix(_COMMIT_SUFFIX) == f"vam_core_{w}"
     }
-    # A merged tool is credited with its members' evidence too (their runs predate the merge).
+    # A merged tool is credited with its members' evidence too.
     index = evidence_index(texts, [d.name for d in defs] + sorted(members), aliases=wires)
     for member, merged in members.items():
         if merged in index:
@@ -233,8 +228,8 @@ def _evidence_cell(files: tuple[str, ...]) -> str:
 
 def render(rows: Sequence[Row]) -> str:
     adapters = sum(1 for r in rows if r.name.startswith("vam_adapter_"))
-    # Task 14d: the count includes first-party adapter tools that are published only while their
-    # app (VPB) is installed, so a reader without it sees fewer.
+    # The count includes first-party adapter tools that are published only while their app (VPB) is
+    # installed, so a reader without it sees fewer.
     adapter_note = (
         f"{adapters} of them only while their app (VPB) is installed"
         if adapters

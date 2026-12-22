@@ -1,9 +1,7 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 """Minimal stdlib PNG reader -- RGB rows, no Pillow.
 
-Extracted rather than copied a third time: each live driver grew its own greyscale decoder, and a
-third divergent copy for the colour work would be the point at which they start disagreeing about
-what a pixel is.
+One shared decoder, so scripts that read pixels cannot disagree about what a pixel is.
 
 Handles the 8-bit truecolour form Unity writes (colour type 2 or 6). Returns None when the file
 cannot be decoded, which callers MUST treat as "no evidence" rather than as a passing check.

@@ -1,12 +1,12 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 """Build the Claude Desktop extension: `dist/vam-mcp-<version>.mcpb`.
 
-A `uv`-type MCP Bundle (manifest 0.4; modelcontextprotocol/mcpb MANIFEST.md and its
-examples/hello-world-uv, read 2026-11-15): the package's `pyproject.toml`, its COMMITTED
-`src/vam_mcp/` files, a `uv.lock` and a `.python-version`, and NO bundled dependencies. The host
-starts it with `uv run --frozen --directory ${__dirname} vam-mcp`, which installs exactly the
-locked dependencies into an isolated environment, so the user needs no Python of their own. The VaM
-folder is an optional setting; left blank, the hub detects it.
+A `uv`-type MCP Bundle (manifest 0.4: modelcontextprotocol/mcpb's MANIFEST.md and its
+examples/hello-world-uv): the package's `pyproject.toml`, its COMMITTED `src/vam_mcp/` files, a
+`uv.lock` and a `.python-version`, and NO bundled dependencies. The host starts it with
+`uv run --frozen --directory ${__dirname} vam-mcp`, which installs exactly the locked dependencies
+into an isolated environment, so the user needs no Python of their own. The VaM folder is an
+optional setting; left blank, the hub detects it.
 
 The lock is made at build time from the shipped pyproject with every version `requirements.lock`
 hash-pins as a uv constraint, so the bundle installs what pip-audit checked rather than whatever is
@@ -48,7 +48,8 @@ PYTHON_PIN = "3.12"
 #: The validator, pinned so a new release cannot change what "valid" means between two builds.
 VALIDATOR = "@anthropic-ai/mcpb@2.1.2"
 REPO_URL = "https://github.com/holomancer/vam-mcp"
-#: Every zip entry gets this timestamp and mode, so two builds of one commit are byte-identical.
+#: Every zip entry gets this timestamp and mode, so the same files (`uv.lock` included, which is
+#: resolved against the live index) give the same bytes.
 _ZIP_EPOCH = (1980, 1, 1, 0, 0, 0)
 _ZIP_MODE = 0o644 << 16
 _PIN = re.compile(r"^([A-Za-z0-9][A-Za-z0-9._-]*==[^\s;\\]+)")
@@ -101,7 +102,7 @@ def manifest() -> dict[str, Any]:
                 # both as unset, but "" is the honest value.
                 "default": "",
             },
-            # Update-channel spec 7.1: the daily release check, switchable without a terminal.
+            # The daily release check, switchable without a terminal.
             "update_check": {
                 "type": "boolean",
                 "title": "Check for updates",

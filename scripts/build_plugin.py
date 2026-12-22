@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Compile the vam-mcp in-VaM BepInEx plugin .cs files into a .dll, against YOUR VaM's own DLLs.
+"""Compile vam-mcp's in-VaM BepInEx plugin into a .dll, against your VaM's DLLs or a stand-in.
 
 References VaM's OWN Mono-2.0/3.5 BCL (NOT the framework 4.x mscorlib) via /nostdlib+, so the
 compiler FAILS at compile time if the source touches a .NET-4.0-only API absent in VaM's runtime.
@@ -7,21 +7,19 @@ No VaM RUNNING is needed; this is a build against the on-disk DLLs.
 
 The VaM folder is `--vam-root`, else `VAM_MCP_VAM_ROOT`, else detection (the same resolver the hub
 and `vam-mcp configure` use). Anything missing -- the folder, a VaM or BepInEx reference, a
-compiler -- is a NON-ZERO exit that names it (P3-1, audit 05 C2: this used to return 0 with no DLL
-when csc was absent, and silently drop missing references).
+compiler -- is a NON-ZERO exit that names it, so exit 0 always means a DLL was built.
 
 Two compilers:
-- default (pre-launch spec 9: the release build is reproducible BY DEFAULT): Roslyn from a .NET SDK
-  (`dotnet`, the newest stable SDK unless `--sdk` names one), `-deterministic+ -langversion:5`,
-  sources in ordinal order. The same sources, SDK, VaM DLLs and output file name give a
-  byte-identical DLL. It writes `<out>.buildinfo.json`: the SDK and the SHA-256 of the compiler
-  binaries, every source (in order), every reference and the output, plus the git commit.
-  `--verify <buildinfo.json>` rebuilds from this checkout with the recorded SDK and compares.
-  `--deterministic` is still accepted and changes nothing.
+- default, reproducible: Roslyn from a .NET SDK (`dotnet`, the newest stable SDK unless `--sdk`
+  names one), `-deterministic+ -langversion:5`, sources in ordinal order. The same sources, SDK,
+  VaM DLLs and output file name give a byte-identical DLL. It writes `<out>.buildinfo.json`: the
+  SDK and the SHA-256 of the compiler binaries, every source (in order), every reference and the
+  output, plus the git commit. `--verify <buildinfo.json>` rebuilds from this checkout with the
+  recorded SDK and compares. `--deterministic` is accepted and changes nothing.
 - `--framework-csc`: the .NET Framework csc (C# 5) that ships with Windows, for a machine with no
   .NET SDK. Not reproducible, and it writes no build record.
 
-D-081, `--stand-in`: the same Roslyn build with NO VaM: it compiles the stand-in for VaM's, Unity's,
+`--stand-in`: the same Roslyn build with NO VaM: it compiles the stand-in for VaM's, Unity's,
 BepInEx's and the base class library's assemblies (bepinex/refs/src: generated declarations only,
 see bepinex/refs/README.md) to reference DLLs in a temp folder, then the plugin against them. The
 release builds this way on a hosted runner. Its record names each stand-in source's SHA-256; its
@@ -32,8 +30,8 @@ Usage: python scripts/build_plugin.py [--vam-root DIR] [--sdk VER | --framework-
                                       <out.dll> <src.cs|glob> [...]
        python scripts/build_plugin.py --stand-in [--sdk VER] <out.dll> <src.cs|glob> [...]
        python scripts/build_plugin.py [--vam-root DIR] [--framework-csc] --check
-         (compile bepinex/*.cs, examples/, tests/fixtures/vam/ and the plugin-side sample
-          to temp DLLs, report)
+         (compile bepinex/*.cs, examples/, tests/fixtures/vam/ and the samples in plugins/ to
+          temp DLLs, report)
        python scripts/build_plugin.py [--vam-root DIR] --verify <out.dll.buildinfo.json>
 """
 
@@ -61,26 +59,27 @@ from vam_mcp.configure import looks_like_vam_root, resolve_vam_root  # noqa: E40
 
 BEPINEX = os.path.join(HERE, "bepinex")
 EXAMPLES = os.path.join(HERE, "examples")
-#: In-VaM MVRScript TEST FIXTURES (deliberately hostile plugins used by live checks). Compiled with
-#: the same tier as examples/ so a fixture cannot silently rot into something VaM refuses to load --
-#: a fixture that does not compile makes the check it backs vacuous rather than failing loudly.
+#: In-VaM MVRScript TEST FIXTURES (the plugins the live checks load, several deliberately hostile).
+#: Compiled with the same tier as examples/ so a fixture cannot silently rot into something VaM
+#: refuses to load -- a fixture that does not compile makes the check it backs vacuous rather than
+#: failing loudly.
 VAM_FIXTURES = os.path.join(HERE, "tests", "fixtures", "vam")
-#: Pre-launch Task 12: the plugin side -- the helper library authors copy (VamMcpTools.cs) with the
-#: "MCP Tools Sample" that uses it, and the sample's test-only blocking fixture (never packaged, so
-#: it is compiled with the library rather than with the sample).
+#: The plugin side: the helper library authors copy (VamMcpTools.cs) with the "MCP Tools Sample"
+#: that uses it, and the sample's test-only blocking fixture (never packaged, so it is compiled with
+#: the library rather than with the sample).
 SAMPLE = os.path.join(
     HERE, "plugins", "mcp-tools-sample", "Custom", "Scripts", "Holomancer", "MCPToolsSample"
 )
 SAMPLE_FIXTURES = os.path.join(HERE, "plugins", "mcp-tools-sample", "fixtures")
-#: App scope: the BepInEx plugin sample (the reference VPB copies), compiled WITH the library.
+#: The app-wide sample: a BepInEx plugin that offers MCP tools, compiled WITH the library.
 APP_SAMPLE = os.path.join(HERE, "plugins", "app-tools-sample")
-#: D-081: the stand-in, one generated declaration-only source per assembly the plugin references
-#: (written by `python scripts/plugin_refs.py record`; never edited by hand).
+#: The stand-in: one generated declaration-only source per assembly the plugin references (written
+#: by `python scripts/plugin_refs.py record`; never edited by hand).
 STAND_IN = Path(HERE) / "bepinex" / "refs" / "src"
 #: What `record` proved the stand-in with: the .NET SDK and each stand-in source's SHA-256. The
 #: manifest cannot see an edited constant or enum value (the compiler inlines it), and another
-#: Roslyn may compile the thinner stand-in differently: the release builds with exactly this SDK
-#: and refuses a stand-in whose sources differ from these (review I1, I2).
+#: Roslyn may compile the thinner stand-in differently: the release builds with exactly this SDK,
+#: and its `plugin_refs.py check` refuses a stand-in whose sources differ from these.
 STAND_IN_LOCK = Path(HERE) / "bepinex" / "refs" / "stand-in.json"
 
 #: In `<VaM>/VaM_Data/Managed`. Every one is required; UnityEngine*.dll is globbed on top.
@@ -402,13 +401,13 @@ def build(
 ) -> int:
     """Compile `sources` to `out`. Returns 0 only when a DLL was produced.
 
-    Against `vam_root`'s own DLLs, or (D-081) with `stand_in` against the stand-in sources in that
-    folder, compiled first to a temp folder: no VaM. ``record=False`` skips the build record
-    (`--check` compiles throwaway DLLs).
+    Against `vam_root`'s own DLLs, or with `stand_in` against the stand-in sources in that folder,
+    compiled first to a temp folder: no VaM. ``record=False`` skips the build record (`--check`
+    compiles throwaway DLLs).
     """
     if not out.lower().endswith(".dll"):
-        # Forgetting the output made the first source the /out: target, and a good compile then
-        # overwrote it.
+        # A forgotten output makes the first source the /out: target, and a good compile would
+        # overwrite it.
         print(f"the output must be a .dll, not {out}", file=sys.stderr)
         return 2
     if deterministic:
@@ -470,7 +469,7 @@ def _compile(
     os.makedirs(os.path.dirname(out), exist_ok=True)
     sources = [os.path.abspath(s) for s in sources]
     if deterministic:
-        # Source ORDER changes the bytes (review I1), and shells glob in different orders.
+        # Source ORDER changes the bytes, and shells glob in different orders.
         sources = sorted(sources, key=source_key)
     flags = _flags(deterministic, out)
     ref_flag = "-reference:" if deterministic else "/reference:"
@@ -504,13 +503,13 @@ def verify(
 ) -> int:
     """Rebuild what `record_file` describes, with its SDK, and compare the output's SHA-256.
 
-    A VaM record rebuilds against `vam_root` (required). A stand-in record (D-081) rebuilds against
-    the stand-in in `stand_in` (no VaM); given `vam_root` too, it ALSO builds against that VaM and
-    says whether that DLL is the recorded one ("MATCH against <VaM>").
+    A VaM record rebuilds against `vam_root` (required). A stand-in record rebuilds against the
+    stand-in in `stand_in` (no VaM); given `vam_root` too, it ALSO builds against that VaM and says
+    whether that DLL is the recorded one ("MATCH against <VaM>").
 
-    Exits 1 when a recorded source or stand-in source is missing or changed (named), when the SDK
-    is not installed, or when a rebuilt DLL differs. A differing VaM or BepInEx reference is
-    reported, because that alone explains a different DLL.
+    Returns 1 when a recorded source or stand-in source is missing or changed (named), when the SDK
+    is not installed, or when a rebuilt DLL, or the DLL beside the record, differs. A differing VaM
+    or BepInEx reference is reported, because that alone explains a different DLL.
     """
     record = json.loads(Path(record_file).read_text(encoding="utf-8"))
     is_stand_in = record["references"].get("kind") == "stand-in"
@@ -704,7 +703,7 @@ def main(argv: list[str] | None = None) -> int:
     sdk = args.sdk
     if args.stand_in and sdk is None:
         # The stand-in is proven byte-identical with one Roslyn: build with that one, never with
-        # whatever SDK is newest on this machine or runner image (review I2).
+        # whatever SDK is newest on this machine or runner image.
         sdk = proven_sdk(STAND_IN_LOCK)
         if sdk is None or roslyn_csc(sdk) is None:
             print(
@@ -732,9 +731,9 @@ def main(argv: list[str] | None = None) -> int:
     rc = one(
         sorted(glob.glob(os.path.join(BEPINEX, "*.cs"))), os.path.join(tmp, "vam_mcp_check.dll")
     )
-    # P2-15: also compile examples/ -- SEPARATELY, because they are MVRScript plugins VaM compiles
-    # on its own, not part of the BepInEx assembly. This is the file every third-party author
-    # copies, so a template that does not compile is a defect shipped to the community.
+    # Also compile examples/ -- SEPARATELY, because they are MVRScript plugins VaM compiles on its
+    # own, not part of the BepInEx assembly. Third-party authors copy them, so a template that does
+    # not compile is a defect shipped to the community.
     for label, directory, name in (
         ("examples/", EXAMPLES, "vam_mcp_examples.dll"),
         ("tests/fixtures/vam/", VAM_FIXTURES, "vam_mcp_fixtures.dll"),

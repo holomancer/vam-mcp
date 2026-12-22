@@ -1,18 +1,20 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Find internal references in the tracked text files: ids, private record names, process
-labels, home paths, email addresses and links to files that do not exist.
+"""Find internal references in the tracked text files.
+
+It looks for ids, private record names, process labels, home paths, email addresses and links to
+files that do not exist. It names those patterns itself, so ALLOW exempts this file and its test.
 
 Usage:  python scripts/hygiene_check.py [--report] [--paths GLOB ...]
 
 Default: print `path:line: rule: excerpt` for each hit and exit 1 if there is any, else 0.
-`--report` prints per-rule totals and the files with most hits, and always exits 0.
+`--report` prints per-rule totals and the files with most hits instead, and exits 0 with hits too.
 `--paths` limits the scan to tracked files whose repo-relative POSIX path matches any glob
 (`*` stays inside a folder, `**` crosses folders, `?` is one character, `[a-c]`, `[abc]` and
 `[!a]` are one character of a class, never a `/`; an unclosed `[` is a plain `[`).
 
-Exit codes: 0 clean, 1 hits found, 2 a `--paths` glob matches no tracked file (also with
-`--report`). The glob is named on stderr: a deleted or untracked file is not scanned, so it
-cannot be reported clean.
+Exit codes: 0 clean, or any `--report`; 1 hits found; 2 a `--paths` glob matches no tracked file
+(also with `--report`). The glob is named on stderr: a deleted or untracked file is not scanned, so
+it cannot be reported clean.
 """
 
 from __future__ import annotations
@@ -282,7 +284,7 @@ def _report(hits: Sequence[Hit]) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=(__doc__ or "").split("\n", 1)[0])
-    parser.add_argument("--report", action="store_true", help="print totals; always exit 0")
+    parser.add_argument("--report", action="store_true", help="print totals; hits do not fail")
     parser.add_argument("--paths", nargs="+", metavar="GLOB", help="limit the scan to these globs")
     args = parser.parse_args(argv)
     for stream in (sys.stdout, sys.stderr):

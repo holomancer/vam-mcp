@@ -1,17 +1,18 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""D-005 source-lint: fail if the in-VaM plugin source reaches a banned code-exec / native API.
+"""Source lint: fail if the in-VaM plugin source reaches a banned code-exec / native API.
 
 The core generic surface (get/set/invoke on VaM's JSONStorable graph) is structurally allowlisted -
 it CANNOT reach Process.Start / Assembly.Load / DllImport / reflection-invoke because those aren't
 JSONStorable params. This lint is the defense-in-depth CI gate that FAILS the build if a plugin
-handler ever references one of those APIs (SPEC sec 15 mechanism 1). It runs on the .cs source with
-no compiler and no proprietary DLLs, so it works in hosted CI.
+handler ever references one of those APIs. It runs on the .cs source with no compiler and no
+proprietary DLLs, so it works in hosted CI.
 
 The transport (``TcpClient`` / ``NetworkStream`` / sockets), BepInEx ``Config``, ``SimpleJSON``,
 and VaM's typed JSONStorable API are ALLOWED; only the code-exec / process / native / reflection
-surface is banned.
+surface is banned, plus a few calls that VaM gets wrong or that would make sound.
 
-Usage: python scripts/source_lint.py --check   (scan bepinex/*.cs; exit 1 on any violation)
+Usage: python scripts/source_lint.py   (scan bepinex/, examples/, tests/fixtures/vam/ and the two
+samples under plugins/; exit 1 on any violation)
 """
 
 from __future__ import annotations
@@ -27,29 +28,29 @@ BEPINEX = os.path.join(HERE, "bepinex")
 EXAMPLES = os.path.join(HERE, "examples")
 #: In-VaM MVRScript test fixtures -- same sandbox, so the same stricter rules apply.
 VAM_FIXTURES = os.path.join(HERE, "tests", "fixtures", "vam")
-#: Pre-launch Task 12: the plugin side (the helper library authors copy, the sample, its fixture).
+#: The plugin side (the helper library authors copy, the sample, its fixture).
 SAMPLE = os.path.join(
     HERE, "plugins", "mcp-tools-sample", "Custom", "Scripts", "Holomancer", "MCPToolsSample"
 )
 SAMPLE_FIXTURES = os.path.join(HERE, "plugins", "mcp-tools-sample", "fixtures")
-#: App scope: the BepInEx plugin sample. Not an MVRScript (BepInEx plugins are not sandboxed), so
-#: it gets the bridge's rules, not MVRSCRIPT_BANNED.
+#: The BepInEx plugin sample. Not an MVRScript (BepInEx plugins are not sandboxed), so it gets the
+#: bridge's rules, not MVRSCRIPT_BANNED.
 APP_SAMPLE = os.path.join(HERE, "plugins", "app-tools-sample")
 
 # (compiled regex, why it is banned). Kept narrow to avoid false-positives on the allowed surface.
-#: VaM's audio playback/queue mutators (P3-43). One pattern, used by the ban below and by the
-#: audio_import site's exemption (Task 13 item 2), so the two cannot drift apart.
+#: VaM's audio playback/queue mutators. One pattern, used by the ban below and by the audio_import
+#: site's exemption, so the two cannot drift apart.
 _AUDIO_MUTATOR = re.compile(
     r"\.\s*(PlayNow|PlayNowLoop|PlayNowClearQueue|PlayNext|PlayNextClearQueue"
     r"|PlayIfClear|QueueClip|StopAndClearQueue|StopLoop|TestClip|UnPause|TogglePause)\s*\("
 )
 
 BANNED: list[tuple[re.Pattern[str], str]] = [
-    # P3-40. `AsBool` on a WIRE ARGUMENT is a correctness bug, not a style preference. From the IL:
+    # `AsBool` on a WIRE ARGUMENT is a correctness bug, not a style preference. From the IL:
     # `Boolean.TryParse(Value, out b) ? b : !String.IsNullOrEmpty(Value)` -- correct for
     # "true"/"false", and TRUE for every other non-empty string, "0" and "no" included. So a caller
-    # DISABLING something with "0" would enable it. Five call sites had this. Use `_Truthy`, or
-    # `_TruthyOr` where the argument carries a default.
+    # DISABLING something with "0" would enable it. Use `_Truthy`, or `_TruthyOr` where the
+    # argument carries a default.
     #
     # Matched on `args[...]` specifically: AsBool on a node the plugin built itself is fine, and it
     # is the UNTRUSTED wire value that bites. A narrow rule that fires only on the real hazard beats
@@ -78,11 +79,8 @@ BANNED: list[tuple[re.Pattern[str], str]] = [
     ),
     (re.compile(r"\bType\s*\.\s*GetType\s*\("), "dynamic type resolution (Type.GetType)"),
     # ANY receiver, not just the literal `Type`: `assembly.GetType("Some.Type")` resolves a type by
-    # name just as dynamically, and the original pattern could not see it -- so ContentOps'
-    # FindLoadedType lookup sat OUTSIDE this gate entirely, while the gate's own docstring claimed a
-    # new reflective lookup "requires editing this security gate in a diff a reviewer sees"
-    # (security review). The no-argument `obj.GetType()` is ordinary C# and stays allowed; only a
-    # NAMED lookup matches.
+    # name just as dynamically (ContentOps' FindLoadedType does). The no-argument `obj.GetType()` is
+    # ordinary C# and stays allowed; only a NAMED lookup matches.
     (
         re.compile(r"\.\s*GetType\s*\(\s*[^)\s]"),
         "dynamic type resolution by name (x.GetType(name))",
@@ -90,8 +88,7 @@ BANNED: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"\.\s*GetMethod\s*\("), "reflection method lookup (GetMethod -> Invoke)"),
     (re.compile(r"\.\s*GetConstructor\s*\("), "reflection ctor lookup"),
     (re.compile(r"\bMethodInfo\b"), "reflection method handle (MethodInfo)"),
-    # P3-18. Everything above is singular-and-named; these reach the same place by another route,
-    # and the security reviewer confirmed EVERY ONE of them scanned clean before this. They fall
+    # Everything above is singular-and-named; these reach the same place by another route. They fall
     # into two groups, and the difference decides whether an exemption is even possible.
     #
     # GROUP 1 -- NO NAME TO REVIEW, so no exemption path exists. `GetMethods()` hands back every
@@ -113,33 +110,29 @@ BANNED: list[tuple[re.Pattern[str], str]] = [
         "reflection delegate binding (Delegate.CreateDelegate)",
     ),
     # GROUP 2 -- NAMED lookups, exemptible on a string literal exactly like GetMethod. A field or
-    # property reached this way is a read or a write rather than a call, which is probably why they
-    # were overlooked -- but `GetProperty(name).SetValue(...)` mutates arbitrary state chosen at
-    # runtime, which is squarely what Tier-0 exists to prevent.
+    # property reached this way is a read or a write rather than a call, but
+    # `GetProperty(name).SetValue(...)` mutates arbitrary state chosen at runtime, which is squarely
+    # what this lint exists to prevent.
     (re.compile(r"\.\s*GetProperty\s*\("), "reflection property access (GetProperty)"),
     (re.compile(r"\.\s*GetField\s*\("), "reflection field access (GetField)"),
     (re.compile(r"\.\s*GetEvent\s*\("), "reflection event access (GetEvent)"),
-    # P4-29. Unity's SendMessage / SendMessageUpwards / BroadcastMessage dispatch to a method BY
-    # NAME. That is how the Keybindings actions-provider protocol works, and the `bindings` op is a
-    # client of it -- so an outright ban would forbid speaking a protocol VaM's own plugins use.
-    # What makes it safe is the same thing that makes the GetMethod exemption safe: THE NAME IS A
-    # REVIEWED LITERAL, visible in the diff, never assembled or taken from the wire. So the rule is
+    # Unity's SendMessage / SendMessageUpwards / BroadcastMessage dispatch to a method BY NAME. That
+    # is how the Keybindings actions-provider protocol works, and the `bindings` op is a client of
+    # it -- so an outright ban would forbid speaking a protocol VaM's own plugins use. What makes it
+    # safe is the same thing that makes the GetMethod exemption safe: THE NAME IS A REVIEWED
+    # LITERAL, visible in the diff, never assembled or taken from the wire. So the rule is
     # inverted -- the call is allowed ONLY when its first argument is a whole double-quoted string,
     # and any variable, field, concatenation or wire value is a violation.
     #
-    # THE RECEIVER IS OPTIONAL, and getting that wrong made the first version of this rule a
-    # decoration (review seat, 2026-08-23). It required a leading `.`, but `VamMcpBridge` is a
-    # MonoBehaviour, so DELETING `storable.` leaves legal C# that dispatches a caller-chosen name
-    # on the bridge's own GameObject -- precisely the "one-character edit" the rule claims to
-    # prevent, and it scanned clean. `(?<!\w)` is what covers both: a dot before the name is fine
-    # (the dotted form still matches), while a preceding word character is not, so a method merely
-    # NAMED `MySendMessage` is left alone.
+    # THE RECEIVER IS OPTIONAL. `VamMcpBridge` is a MonoBehaviour, so DELETING `storable.` leaves
+    # legal C# that dispatches a caller-chosen name on the bridge's own GameObject. `(?<!\w)` covers
+    # both: a dot before the name still matches, while a preceding word character does not, so a
+    # method merely NAMED `MySendMessage` is left alone.
     (
         re.compile(
             r"(?<!\w)(SendMessage|SendMessageUpwards|BroadcastMessage)\s*\(\s*"
             # The literal must be the WHOLE argument, not merely its start: `"On" + suffix` opens
-            # with a quote and still resolves a caller-chosen name at runtime. This is the same
-            # prefix-match trap that once let GetMethod("RegisterPackage" + suffix) through.
+            # with a quote and still resolves a caller-chosen name at runtime.
             r'(?!"(?:[^"\\]|\\.)*"\s*[,)])'
         ),
         "dispatch by name with a non-literal method name (SendMessage/BroadcastMessage) "
@@ -165,18 +158,13 @@ BANNED: list[tuple[re.Pattern[str], str]] = [
         re.compile(r"(?<![.\w])Start(?:Coroutine)\s*\(\s*(?:\"|args\s*\[)"),
         "coroutine started BY NAME (StartCoroutine's string overload) -- pass the IEnumerator",
     ),
-    # ---- P3-43: VaM's AUDIO MUTATORS ---------------------------------------------------------
+    # ---- VaM's AUDIO MUTATORS ------------------------------------------------------------------
     #
-    # THE STANDING HARD CONSTRAINT is that nothing this project does may ever become audible, and
-    # that unmuting or raising the user's volume is refused permanently (D-029). `audio_info` reads
-    # audio state, which makes the plugin the first place where a one-word edit -- `PlayNow` instead
-    # of `playingClip` -- turns a read into sound coming out of the user's speakers.
-    #
-    # SO THE GUARANTEE IS STRUCTURAL RATHER THAN REVIEWED. Every one of these scanned CLEAN before
-    # this rule existed (nothing in the plugin has ever touched VaM's audio API), so this bans
-    # something that is not there -- which is the point: it is cheap now and it is the only thing
-    # that makes "audio_info cannot reach a write path" a property of the build instead of a claim
-    # in a comment.
+    # Audio OUTPUT state (mute, volume, a device) changes only through vam_core_audio_output, so the
+    # user's client can gate it, and a clip plays only through an action a caller names. Neither
+    # needs these calls, and a one-word edit -- `PlayNow` instead of `playingClip` -- would turn
+    # audio_info's read into sound from the user's speakers. The ban makes "audio_info cannot reach
+    # a write path" a property of the build.
     #
     # NARROW ON PURPOSE. Bare `Stop()` / `Pause()` are not here: they are ordinary words that appear
     # on queues, coroutines and watchdogs, and a rule that fires on those trains people to ignore
@@ -184,18 +172,18 @@ BANNED: list[tuple[re.Pattern[str], str]] = [
     # ASSIGNMENT to an audio field, which is what actually changes output state.
     (
         _AUDIO_MUTATOR,
-        "VaM audio playback/queue mutator -- the bridge never changes sound output "
-        "through this API",
+        "VaM audio playback/queue mutator -- a clip plays only through its registered action "
+        "(vam_core_invoke_action)",
     ),
     (
         re.compile(r"\.\s*(mute|volume|pitch)\s*=[^=]"),
-        "assignment to an audio mute/volume/pitch -- output state is never written",
+        "assignment to an audio mute/volume/pitch -- output state changes only through "
+        "vam_core_audio_output",
     ),
-    # P1-13 (a): THE OLD RULE BANNED A METHOD THAT DOES NOT EXIST. JSONStorable has no
-    # CallAudioClipAction (probe: Register/Deregister/GetNames/Is/Get); the real way to play a clip
-    # action is GetAudioClipAction(name).actionCallback(clip), which was never banned -- so the
-    # "audio_info cannot reach a write path" proof rested on nobody writing that line. Both are
-    # banned now, and AUDIO_CLIP_ACTION_SITES names the ONE file allowed to fetch the action.
+    # The way to play a clip action is GetAudioClipAction(name).actionCallback(clip), so fetching
+    # one is banned, and AUDIO_CLIP_ACTION_SITES names the ONE file allowed to. JSONStorable has no
+    # CallAudioClipAction; the name is banned too, so a method that exists only in the stub cannot
+    # be used.
     (
         re.compile(r"\b(CallAudioClipAction|GetAudioClipAction)\s*\("),
         "VaM's audio-clip action registry plays sound -- only the reviewed invoke_action site may "
@@ -203,35 +191,28 @@ BANNED: list[tuple[re.Pattern[str], str]] = [
     ),
 ]
 
-#: P1-13 (a). The ONE file allowed to fetch an audio-clip action: AtomOps.cs's invoke_action audio
-#: branch, which plays a clip on purpose -- within D-029 (the rule is about output STATE, not sound)
-#: (the D-038 refusal by registry KIND went with D-048: playback is an ordinary control). It is
+#: The ONE file allowed to fetch an audio-clip action: AtomOps.cs, whose invoke_action audio branch
+#: plays a clip on purpose (playing sound is an ordinary control; only output STATE is gated).
 #: LINE-BASED like every rule here, so the whole file is trusted, not one method -- a reviewer of
-#: AtomOps.cs carries that. AudioOps.cs (audio_info) is deliberately NOT listed: its read-only proof
-#: is unchanged. Only GetAudioClipAction is exemptible; the non-existent CallAudioClipAction stays
-#: banned everywhere so a stub-only method can never be the way in.
+#: AtomOps.cs carries that. AudioOps.cs (audio_info) is deliberately NOT listed: it only reads.
+#: Only GetAudioClipAction is exemptible; CallAudioClipAction stays banned everywhere.
 AUDIO_CLIP_ACTION_SITES: frozenset[str] = frozenset({"bepinex/AtomOps.cs"})
 
-#: Task 13 item 2. The ONE file allowed to call ``QueueClip``: the audio_import op, which adds a
-#: clip to the scene's library on purpose (VaM's own Scene Audio route) and plays nothing. Only
-#: QueueClip is exempt there, and only on a line with no other mutator on it.
+#: The ONE file allowed to call ``QueueClip``: the audio_import op, which adds a clip to the scene's
+#: library on purpose (VaM's own Scene Audio route) and plays nothing. Only QueueClip is exempt
+#: there, and only on a line with no other mutator on it.
 AUDIO_IMPORT_SITES: frozenset[str] = frozenset({"bepinex/AudioImportOps.cs"})
 
 
-#: EXTRA bans that apply only to ``examples/`` (P2-15). Those files are MVRScript plugins running
-#: inside VaM's script SANDBOX, which prohibits System.Reflection outright -- incl. ``GetType()``.
-#: The offline csc compile does NOT catch it: reflection compiles fine and only fails when VaM loads
-#: the plugin. The template is the file the whole community copies, so a sandbox violation there
-#: propagates. (The bepinex/ plugin is NOT sandboxed and legitimately reflects a private VaM field,
-#: which is why this list is scoped rather than global.)
+#: A C# string (verbatim too) or char literal.
 _STRING_OR_CHAR = re.compile(r"""@?"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'""")
 _TRAILING_COMMENT = re.compile(r"//.*$")
 
 
 class CodeOnly:
     """A rule matched against the CODE of a line: its string and char literals and its trailing
-    ``//`` comment removed first (review of the Task 12 live fix: ``enum`` inside a comment or a
-    string is not a declaration). Duck-types ``re.Pattern.search`` for ``scan``."""
+    ``//`` comment removed first (``enum`` inside a comment or a string is not a declaration).
+    Duck-types ``re.Pattern.search`` for ``scan``."""
 
     def __init__(self, pattern: str) -> None:
         self._pattern = re.compile(pattern)
@@ -245,6 +226,12 @@ class CodeOnly:
 Matcher = re.Pattern[str] | CodeOnly
 
 
+#: EXTRA bans for MVRScript plugins only: ``examples/``, the in-VaM test fixtures and the MCP Tools
+#: Sample. They run inside VaM's script SANDBOX, which prohibits System.Reflection outright -- incl.
+#: ``GetType()``. The offline csc compile does NOT catch it: reflection compiles fine and only fails
+#: when VaM loads the plugin. The template and the sample are files authors copy, so a violation
+#: there spreads. (The bepinex/ plugin is NOT sandboxed and legitimately reflects private VaM
+#: members, which is why this list is scoped rather than global.)
 MVRSCRIPT_BANNED: list[tuple[Matcher, str]] = [
     (re.compile(r"\bSystem\s*\.\s*Reflection\b"), "MVRScript sandbox bans System.Reflection"),
     (re.compile(r"\busing\s+System\.Reflection\b"), "MVRScript sandbox bans System.Reflection"),
@@ -252,19 +239,18 @@ MVRSCRIPT_BANNED: list[tuple[Matcher, str]] = [
     (re.compile(r"\btypeof\s*\([^)]*\)\s*\.\s*Get"), "reflection off typeof(...)"),
     (re.compile(r"\bBindingFlags\b"), "reflection (BindingFlags)"),
     (re.compile(r"\bFieldInfo\b"), "reflection (FieldInfo)"),
-    # Task 12: csc accepts it, VaM's in-game Mono compiler cannot load
-    # Dictionary.KeyCollection.Enumerator (Possession Manager's compile-check, CS584).
+    # csc accepts it; VaM's in-game Mono compiler cannot load Dictionary.KeyCollection.Enumerator
+    # (CS584).
     (
         re.compile(r"\.\s*(?:Keys|Values)\b"),
         "VaM's Mono compiler rejects .Keys/.Values enumeration",
     ),
-    # Task 12 live batch (2026-11-18), and Possession Manager's D23 before it: an enum DECLARATION
-    # made VaM's own script compiler crash the whole game (native, TypeBuilder.CreateType). Use
-    # int constants in a static class instead.
+    # An enum DECLARATION makes VaM's own script compiler crash the whole game (native,
+    # TypeBuilder.CreateType). Use int constants in a static class instead.
     # `enum` is a reserved word, legal only in a declaration, so any use of it in code is one.
     (CodeOnly(r"(?<![@\w])enum\b"), "an enum crashes VaM's script compiler"),
-    # Possession Manager removed auto-properties in the same bisect as its enums and bans them
-    # (its AGENTS.md); never tested alone, so banned with them. Write the property with a body.
+    # May crash it the same way (never tested apart from an enum), so auto-properties are banned
+    # with enums. Write the property with a body.
     (
         CodeOnly(r"\{\s*get\s*;\s*(?:(?:private|protected|internal)\s+)?(?:set\s*;\s*)?\}"),
         "an auto-property: write it with a body (banned with enums for VaM's script compiler)",
@@ -273,31 +259,31 @@ MVRSCRIPT_BANNED: list[tuple[Matcher, str]] = [
 
 #: NARROW, NAMED exemptions to the reflection-invoke ban, as ``(file, method name)``.
 #:
-#: WHY THIS EXISTS AT ALL. The ban keeps the Tier-0 no-code-exec guarantee: nothing a CALLER says
-#: may decide what code runs. ``GetMethod`` is banned because ``GetMethod(x).Invoke(..)`` with a
-#: caller-influenced ``x`` is a general code-exec primitive -- which is also why a
-#: ``live-reflect``-style tool is permanently out of scope. That reasoning does not extend to a
-#: lookup of a COMPILE-TIME CONSTANT name: no wire input reaches the choice of method, so it
-#: executes exactly one predetermined call and adds no reachable surface.
+#: WHY THIS EXISTS AT ALL. The ban keeps the no-code-exec guarantee: nothing a CALLER says may
+#: decide what code runs. ``GetMethod`` is banned because ``GetMethod(x).Invoke(..)`` with a
+#: caller-influenced ``x`` is a general code-exec primitive -- which is also why a general
+#: reflection tool is permanently out of scope. That reasoning does not extend to a lookup of a
+#: COMPILE-TIME CONSTANT name: no wire input reaches the choice of method, so it executes exactly
+#: one predetermined call and adds no reachable surface.
 #:
-#: PRECISELY WHAT THIS DOES AND DOES NOT ENFORCE. It checks the method NAME and the FILE. It does
-#: NOT check the receiver, and one of the two exempt sites deliberately has a runtime-resolved one:
-#: `VPB.VamOnDemandLoader` is found by scanning loaded assemblies for a literal type name, because a
-#: third-party assembly that is usually absent cannot be referenced at compile time. So the honest
-#: guarantee is "a reviewed method name, in a reviewed file", not "a compile-time-known type" --
-#: and it holds only while the receiver in those files stays literal. Any helper that resolves a
-#: type from a non-literal string would sit outside what this gate can see (QA review, 2026-07-27).
+#: PRECISELY WHAT THIS DOES AND DOES NOT ENFORCE. It checks the member NAME and the FILE. It does
+#: NOT check the receiver, and the VPB sites deliberately have a runtime-resolved one: a VPB type is
+#: found by scanning loaded assemblies for a literal type name, because a third-party assembly that
+#: is usually absent cannot be referenced at compile time. So the honest guarantee is "a reviewed
+#: member name, in a reviewed file", not "a compile-time-known type" -- and it holds only while the
+#: receiver in those files stays literal. Any helper that resolves a type from a non-literal string
+#: would sit outside what this gate can see.
 #:
-#: Two such lookups are unavoidable, and neither has a non-reflective alternative:
-#:   * ``FileManager.RegisterPackage(string)`` is VaM-internal (non-public), and rebuilding a
-#:     package's file entries is the only way to repair a registered-while-disabled package. The
-#:     alternative is reimplementing VaM's package registration, which the never-reimplement rule
-#:     exists to forbid and which would be far more dangerous than calling it.
-#:   * ``VPB.VamOnDemandLoader.TryRegisterPackageOnDemand`` lives in a THIRD-PARTY assembly that is
-#:     usually not installed; a hard reference would stop the plugin loading without VPB.
+#: The entries are of two sorts, and neither has a non-reflective alternative:
+#:   * VaM-PRIVATE members, such as ``FileManager.RegisterPackage(string)``: rebuilding a package's
+#:     file entries is the only way to repair a registered-while-disabled package. The alternative
+#:     is reimplementing VaM's package registration, which the never-reimplement rule exists to
+#:     forbid and which would be far more dangerous than calling it.
+#:   * VPB, such as ``VPB.VamOnDemandLoader.TryRegisterPackageOnDemand``: a THIRD-PARTY assembly
+#:     that is usually not installed; a hard reference would stop the plugin loading without it.
 #:
 #: The teeth are kept by construction: the name must be a STRING LITERAL at the call site, the pair
-#: must be listed HERE, and anything dynamic stays banned. Adding a new reflective invoke therefore
+#: must be listed HERE, and anything dynamic stays banned. Adding a new reflective lookup therefore
 #: requires editing this security gate in a diff a reviewer sees, which is the point.
 REFLECTION_ALLOWLIST: frozenset[tuple[str, str]] = frozenset(
     {
@@ -306,50 +292,36 @@ REFLECTION_ALLOWLIST: frozenset[tuple[str, str]] = frozenset(
         # The VPB type lookup, under the same literal-only rule: FindLoadedType has ONE call site
         # and it passes a constant. A caller-influenced type name would not match and would fail.
         ("bepinex/ContentOps.cs", "VPB.VamOnDemandLoader"),
-        # MVRPluginManager's private `plugins` list (P3-18). IL-confirmed a List, not a dict, and
-        # there is no public accessor. This is a READ -- GetValue, never SetValue -- and the name
-        # is a compile-time constant, so it is the same shape as the lookups above: one
-        # predetermined access that no wire input can influence.
-        # (The in-process `VamMcpIntegration` ABI's `Manifest`/`Invoke` entries were removed with
-        # IntegrationOps.cs in P0-15: that path never ran in production; see audit 06 I6.)
+        # MVRPluginManager's private `plugins` list: a List, not a dict (from the IL), with no
+        # public accessor. This is a READ -- GetValue, never SetValue -- and the name is a
+        # compile-time constant, so it is the same shape as the lookups above: one predetermined
+        # access that no wire input can influence.
         ("bepinex/VamMcpBridge.cs", "plugins"),
-        # G-018 `command select_target`: answer the sphere pick VaM is showing (e.g. a plugin's
+        # `command select_target`: answer the sphere pick VaM is showing (e.g. a plugin's
         # possess-and-align) the way a click does. All three members are PRIVATE in VaM with no
-        # public alternative (IL, 2026-11-13); replicating the click (HeadPossess, rig alignment,
-        # mode change) is what the never-reimplement rule forbids. The two fields are READS. The one
-        # invoke is VaM's own click handler, called with a SelectTarget VaM itself created and that
-        # is matched by exact name; the caller chooses only WHICH offered sphere, as a human click
-        # does, never which code runs.
+        # public alternative; replicating the click (HeadPossess, rig alignment, mode change) is
+        # what the never-reimplement rule forbids. The two fields are READS. The one invoke is VaM's
+        # own click handler, called with a SelectTarget VaM itself created and that is matched by
+        # exact name; the caller chooses only WHICH offered sphere, as a human click does, never
+        # which code runs.
         ("bepinex/CommandOps.cs", "selectMode"),
         ("bepinex/CommandOps.cs", "selectionInstances"),
         ("bepinex/CommandOps.cs", "ProcessSelectDoSelect"),
-        # G-023 `ui file pick`: click one named file in VaM's own file dialog. VaM keeps its
-        # complete per-directory list (one FileButton per file, built by UpdateFileList) in the
-        # PRIVATE `cachedFiles`; the type it holds and its `button` field are public (Cecil,
-        # 2026-11-13). The on-screen rows are paged, so they are not a complete list. One READ; the
-        # click itself is VaM's public OnFileClick, with a FileButton VaM created, matched by exact
-        # name. The caller chooses which file, never which code runs.
+        # `ui file pick`: click one named file in VaM's own file dialog. VaM keeps its complete
+        # per-directory list (one FileButton per file, built by UpdateFileList) in the PRIVATE
+        # `cachedFiles`; the type it holds and its `button` field are public. The on-screen rows are
+        # paged, so they are not a complete list. One READ; the click itself is VaM's public
+        # OnFileClick, with a FileButton VaM created, matched by exact name. The caller chooses
+        # which file, never which code runs.
         ("bepinex/UiFileOps.cs", "cachedFiles"),
-        # G-023 review #6: the rows the dialog SHOWS (private HashSet<FileButton>).
+        # The rows the dialog SHOWS (private HashSet<FileButton>).
         ("bepinex/UiFileOps.cs", "displayedFileButtons"),
-        # P3-07, the VPB ADAPTER's single capability. VPB is a third-party assembly that is usually
-        # ABSENT, so a hard reference would stop the plugin loading for everyone without it -- the
-        # same unavoidable case as TryRegisterPackageOnDemand above. It is ONE entry because the
-        # adapter is deliberately ONE tool: of VamOnDemandLoader's 27 public methods this is the
-        # only one that is both genuinely additive (core mounts a single package; this activates a
-        # package's DECLARED dependencies) and safe to expose. The refresh family was excluded on
-        # purpose -- any refresh unregisters everything outside AddonPackages, so exposing it would
-        # hand a caller the call that destroys its own mount.
-        # (P3-07 was WITHDRAWN on live evidence: its entry is gone, this note is the record.)
-        #
-        # G-012 / D-037: VPB's gallery USER TAGS. Same unavoidable case: VPB is usually absent,
-        # and the store is INTERNAL (`VPB.VpbLocalDatabase`), so there is no public surface to
-        # call. Every name below is a literal at its single call site in VpbTagOps.cs, resolved
-        # ONCE by the binder; the TOOL a caller picks only selects which of these fixed calls
-        # runs, never a member name. The set is the smallest that covers read + per-item write:
-        # no purge, rename or merge (vocabulary-wide, no per-item undo). Two type lookups, six
-        # methods, three fields (`name` is read off each gallery category to list VPB's valid
-        # category titles).
+        # VPB's gallery USER TAGS. VPB is usually absent, and the store is INTERNAL
+        # (`VPB.VpbLocalDatabase`), so there is no public surface to call. Every name below is a
+        # literal in VpbTagOps.cs, resolved ONCE by the binder; the TOOL a caller picks only selects
+        # which of these fixed calls runs, never a member name. The set covers read + per-item
+        # write: two type lookups, six methods, three fields (`name` is read off each gallery
+        # category to list VPB's valid category titles).
         ("bepinex/VpbTagOps.cs", "VPB.VpbLocalDatabase"),
         ("bepinex/VpbTagOps.cs", "VPB.VamHookPlugin"),
         ("bepinex/VpbTagOps.cs", "TryReadAllGalleryUserTagNames"),
@@ -361,34 +333,32 @@ REFLECTION_ALLOWLIST: frozenset[tuple[str, str]] = frozenset(
         ("bepinex/VpbTagOps.cs", "singleton"),
         ("bepinex/VpbTagOps.cs", "m_GalleryCategories"),
         ("bepinex/VpbTagOps.cs", "name"),
-        # G-090 / D-078: VPB's tag CATEGORIES, the same unavoidable case (VPB usually absent, the
-        # store internal). Every name is a literal at its single call site in VpbTagCategoryOps.cs.
-        # VPB's category calls (list, create, batch assign, the tag -> category read, and --
-        # D-080 -- delete, rename, recolour) and the three fields of VPB's row struct, READ only.
-        # (The list
-        # call's argument is built by the bridge's own `VpbNewList<T>`, bound at compile time
-        # through a delegate and closed over VPB's row struct: no name lookup, no VPB code.) Then
-        # VPB's own gallery refresh, the call its Tag Editor makes after a category write: the
-        # `VPB.Gallery` type, its `singleton` and private `panels` list (READS; the list its
-        # public Panels property returns), and each panel's `AfterTagCategoryChange()`.
+        # VPB's tag CATEGORIES, the same unavoidable case (VPB usually absent, the store internal).
+        # Every name is a literal in VpbTagCategoryOps.cs. VPB's category calls (list, create, batch
+        # assign, the tag -> category read, delete) and the three fields of VPB's row struct, READ
+        # only. (The list call's argument is built by the bridge's own `VpbNewList<T>`, bound at
+        # compile time through a delegate and closed over VPB's row struct: no name lookup, no VPB
+        # code.) Then VPB's own gallery refresh, the call its Tag Editor makes after a category
+        # write: the `VPB.Gallery` type, its `singleton` and private `panels` list (READS; the list
+        # its public Panels property returns), and each panel's `AfterTagCategoryChange()`.
         ("bepinex/VpbTagCategoryOps.cs", "VPB.Gallery"),
         ("bepinex/VpbTagCategoryOps.cs", "TryListGalleryUserTagCategories"),
         ("bepinex/VpbTagCategoryOps.cs", "TryCreateGalleryUserTagCategory"),
         ("bepinex/VpbTagCategoryOps.cs", "TryAssignGalleryUserTagCategoryBatch"),
         ("bepinex/VpbTagCategoryOps.cs", "TryReadGalleryUserTagCategoryAssignments"),
         ("bepinex/VpbTagCategoryOps.cs", "TryDeleteGalleryUserTagCategory"),
-        # D-080: the rest of VPB's own tag and category edits -- tag purge, merge, rename (with
-        # VPB's merge-conflict preview), category rename and recolour. Same literal-only rule.
+        # The rest of VPB's own tag and category edits -- tag purge, merge, rename (with VPB's
+        # merge-conflict preview), category rename and recolour. Same literal-only rule.
         ("bepinex/VpbTagCategoryOps.cs", "TryPurgeGalleryUserTagGlobally"),
         ("bepinex/VpbTagCategoryOps.cs", "TryMergeGalleryUserTagsInto"),
         ("bepinex/VpbTagCategoryOps.cs", "TryPreviewGalleryUserTagRenameMergeConflict"),
         ("bepinex/VpbTagCategoryOps.cs", "TryRenameGalleryUserTagPrefixWithChildren"),
         ("bepinex/VpbTagCategoryOps.cs", "TryRenameGalleryUserTagCategory"),
         ("bepinex/VpbTagCategoryOps.cs", "TrySetGalleryUserTagCategoryColor"),
-        # #319 review: VPB's WHOLE item-link table (the rebuild data and read-back see every
-        # category and loose file) and its row struct's four fields, READ only; and VPB's own
-        # tag refresh -- what its rename / merge / purge handlers run on each panel -- plus a READ
-        # of the panel's private filter, to REPORT a filter on a gone name (never written).
+        # VPB's WHOLE item-link table (the rebuild data and read-back see every category and loose
+        # file) and its row struct's four fields, READ only; and VPB's own tag refresh -- what its
+        # rename / merge / purge handlers run on each panel -- plus a READ of the panel's private
+        # filter, to REPORT a filter on a gone name (never written).
         ("bepinex/VpbTagCategoryOps.cs", "TryReadAllGalleryUserTagAssignments"),
         ("bepinex/VpbTagCategoryOps.cs", "TagName"),
         ("bepinex/VpbTagCategoryOps.cs", "Category"),
@@ -403,16 +373,16 @@ REFLECTION_ALLOWLIST: frozenset[tuple[str, str]] = frozenset(
         ("bepinex/VpbTagCategoryOps.cs", "singleton"),
         ("bepinex/VpbTagCategoryOps.cs", "panels"),
         ("bepinex/VpbTagCategoryOps.cs", "AfterTagCategoryChange"),
-        # VaM's in-app Message Log / Error Log (owner, 2026-11-12; audit 03 rank 5). IL: Error and
-        # Message append each line to SuperController's PRIVATE string fields `errorLog` / `msgLog`;
-        # VaM has no public accessor (only the counts). READ-only -- GetValue, never SetValue -- of
-        # two compile-time-constant names, resolved once; no wire input selects the field.
+        # VaM's in-app Message Log / Error Log. Error and Message append each line to
+        # SuperController's PRIVATE string fields `errorLog` / `msgLog`; VaM has no public accessor
+        # (only the counts). READ-only -- GetValue, never SetValue -- of two compile-time-constant
+        # names, resolved once; no wire input selects the field.
         ("bepinex/LogOps.cs", "errorLog"),
         ("bepinex/LogOps.cs", "msgLog"),
-        # G-028: VaM's possession SLOTS -- which controller the head, hands, Leap hands and trackers
-        # 1-8 hold. PRIVATE SuperController fields (IL of ClearPossess, 2026-11-14), no public
-        # accessor. READ-only (GetValue, never SetValue) of thirteen compile-time literals resolved
-        # once in a static table; no wire input selects a field.
+        # VaM's possession SLOTS -- which controller the head, hands, Leap hands and trackers 1-8
+        # hold. PRIVATE SuperController fields with no public accessor. READ-only (GetValue, never
+        # SetValue) of thirteen compile-time literals resolved once in a static table; no wire input
+        # selects a field.
         ("bepinex/StateOps.cs", "headPossessedController"),
         ("bepinex/StateOps.cs", "leftPossessedController"),
         ("bepinex/StateOps.cs", "rightPossessedController"),
@@ -433,11 +403,9 @@ REFLECTION_ALLOWLIST: frozenset[tuple[str, str]] = frozenset(
 _GETTYPE_LITERAL = re.compile(r"\.\s*GetType\s*\(\s*\"([^\"]+)\"\s*[,)]")
 
 #: ``GetMethod`` whose name argument is a string literal AND NOTHING ELSE -- the only exemptible
-#: shape. The trailing ``[,)]`` is load-bearing and was missing in the first cut: without it the
-#: pattern matched a mere PREFIX, so ``GetMethod("RegisterPackage" + suffix, ...)`` was accepted as
-#: "a literal" while the name actually resolved at runtime was attacker- or caller-chosen. That is
-#: precisely the shape the ban exists to stop, and it passed the gate. Requiring the literal to be
-#: the whole argument closes it (security review, 2026-07-27).
+#: shape. The trailing ``[,)]`` is load-bearing: without it the pattern matches a mere PREFIX, so
+#: ``GetMethod("RegisterPackage" + suffix, ...)`` would count as "a literal" while the name actually
+#: resolved at runtime is attacker- or caller-chosen -- precisely the shape the ban exists to stop.
 _GETMETHOD_LITERAL = re.compile(r"\.\s*GetMethod\s*\(\s*\"([^\"]+)\"\s*[,)]")
 
 #: Files permitted to name ``MethodInfo`` at all: exactly those with an allowlisted lookup. The
@@ -469,11 +437,11 @@ def _exempt(path: str, line: str, reason: str) -> bool:
     """Is this specific banned-API hit one of the narrow, reviewed exemptions?"""
     norm = path.replace("\\", "/")
     if "playback/queue mutator" in reason:
-        # Task 13 item 2: only QueueClip, only in the import op, only alone on its line.
+        # Only QueueClip, only in the import op, only alone on its line.
         names = _AUDIO_MUTATOR.findall(line)
         return norm in AUDIO_IMPORT_SITES and bool(names) and set(names) == {"QueueClip"}
     if "audio-clip action registry" in reason:
-        # P1-13 (a): only the fetch, only in the reviewed file.
+        # Only the fetch, only in the reviewed file.
         return (
             norm in AUDIO_CLIP_ACTION_SITES
             and re.search(r"\bGetAudioClipAction\s*\(", line) is not None
@@ -484,11 +452,10 @@ def _exempt(path: str, line: str, reason: str) -> bool:
     # "GetMethods" contains "GetMethod", so a reason-substring check in the wrong order would hand
     # the plural -- which must NEVER be exempt -- the singular's exemption.
     #
-    # HONESTLY LABELLED: this guard is DEFENCE IN DEPTH and is redundant TODAY. A mutation removing
-    # it changed no test result, because _GETMETHOD_LITERAL cannot match `.GetMethods(` anyway
-    # (`GetMethod` must be followed by `(`, not `s`). It stays because otherwise the protection
-    # rests entirely on that regex detail, and a later relaxation of the pattern would silently
-    # re-open the plural. Recorded as redundant rather than dressed up as load-bearing.
+    # DEFENCE IN DEPTH, and redundant: removing it changes no test result, because
+    # _GETMETHOD_LITERAL cannot match `.GetMethods(` anyway (`GetMethod` must be followed by `(`,
+    # not `s`). It stays because otherwise the protection rests entirely on that regex detail, and
+    # relaxing the pattern would silently re-open the plural.
     if "GetMethods" in reason or "GetMembers" in reason:
         return False
     if "InvokeMember" in reason or "CreateDelegate" in reason:
@@ -516,11 +483,10 @@ def _exempt(path: str, line: str, reason: str) -> bool:
 # `extern`/`DllImport` false-positive guard: a `//`-commented line is ignored.
 _COMMENT = re.compile(r"^\s*//")
 
-# P2-23. THE SAME BAN, PAID FOR A SECOND TIME. P3-40's rule above is keyed to `args[...]`, and
-# `set_param` read its bool through a LOCAL ALIAS -- `JSONNode value = args["value"];` then
-# `value.AsBool` -- so the lint could not see it and an agent sending 0 for a bool param was turning
-# it ON. A line-oriented rule cannot catch that, so this is a whole-file pass: collect the locals
-# assigned from `args[...]`, then flag `.AsBool` READS on those names.
+# THE SAME BAN, THROUGH A LOCAL. The rule above is keyed to `args[...]`, so it cannot see
+# `JSONNode value = args["value"];` followed by `value.AsBool` -- which turns a bool param ON when
+# an agent sends 0. A line-oriented rule cannot catch that, so this is a whole-file pass: collect
+# the locals assigned from `args[...]`, then flag `.AsBool` READS on those names.
 #
 # Deliberately per-FILE rather than per-method: it will flag a same-named local in another method
 # that never touched the wire. That is the fail-closed direction, the fix is `_Truthy` either way,
@@ -552,7 +518,7 @@ def _wire_alias_violations(source: str, path: str) -> list[Violation]:
     return out
 
 
-# Task 8 review: AN IMGUI LAYOUT CALL PASSES ITS OPTIONS ARRAY. GUILayout's Label, Button, Toggle,
+# AN IMGUI LAYOUT CALL PASSES ITS OPTIONS ARRAY. GUILayout's Label, Button, Toggle,
 # BeginHorizontal, Window and the rest end in `params GUILayoutOption[]`, and a call that leaves it
 # out makes the COMPILER build the empty array. Against net10.0 (the C# test tier) that is the
 # shared `Array.Empty<T>()`, so AllocProbe sees nothing; against VaM's mscorlib, which has no

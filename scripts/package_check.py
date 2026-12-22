@@ -6,9 +6,8 @@ Builds the wheel and sdist with `uv build`, then checks:
 - the WHEEL holds every committed file of `src/vam_mcp` (the manifest schema and `py.typed`
   included) and nothing else besides its .dist-info; its version is pyproject's; it declares the
   `vam-mcp = vam_mcp.runtime:main` console script;
-- the SDIST holds only what building the package and its licence need (`SDIST_ALLOWED`). Found when
-  this was first run: the sdist shipped everything git tracks -- docs/evidence, docs/audit,
-  archive/, BACKLOG.md, the tests -- internal material P3-2 says must not go public.
+- the SDIST holds only what building the package and its licence need (`SDIST_ALLOWED`). Without
+  the sdist `include` list in pyproject, it would ship everything git tracks, tests and docs too.
 
 `--install` also installs the wheel into a fresh venv (the locked, hash-pinned dependencies first)
 and runs the console script, so a broken entry point or a missing runtime file fails here, not on a
@@ -184,9 +183,9 @@ def install_check(wheel: Path, work: Path, *, run: Any = _run) -> list[str]:
             str(ROOT / "requirements.lock"),
         ],
         [uv, "pip", "install", "--python", str(py), "--no-deps", str(wheel)],
-        # A dependency added to pyproject but not re-locked would otherwise install UNPINNED for a
-        # real user while this check said OK (review I1): the wheel's own requirements must all be
-        # satisfied by the locked set.
+        # A dependency added to pyproject but not re-locked would install UNPINNED for a real user
+        # while this check said OK: the wheel's own requirements must all be satisfied by the
+        # locked set.
         [uv, "pip", "check", "--python", str(py)],
     ]
     for step in steps:

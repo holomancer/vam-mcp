@@ -8,6 +8,7 @@
 //                                                  ';'-separated alternatives of '~'-separated
 //                                                  parameter types), prints each one MISSING.
 //   ReflectionNames fieldtype <dll> <Type> <field> prints the field's declared type.
+//   ReflectionNames methods <dll> <Type> <method>  prints the parameters of each overload.
 //
 // It reads metadata only (System.Reflection.Metadata) -- the assembly is never loaded or run.
 using System;

@@ -1,6 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Build the self-contained release: `vam-mcp-<v>-win64.zip` and `vam-mcp-autoupdate-<v>.zip`
-(update-channel spec 5, plan Task 6).
+"""Build the self-contained release: `vam-mcp-<v>-win64.zip` and `vam-mcp-autoupdate-<v>.zip`.
 
 The release zip has the VaM folder's layout, so a user extracts it into the VaM folder the way
 every BepInEx plugin installs:
@@ -10,20 +9,23 @@ every BepInEx plugin installs:
     vam-mcp/boot.py                    bundle/boot.py
     vam-mcp/current.json               {"version": "<v>"}
     vam-mcp/app/<v>/                   the vam_mcp wheel and its locked dependencies
+    vam-mcp/vam-mcp-<v>.mcpb           the Claude Desktop extension (`build_mcpb.py`)
+    vam-mcp/README.txt, LICENSE.txt    a plain-text readme and the licence
 
-The auto-update package is the contents of `app/<v>/`: what an update downloads (spec 7.2).
-Both carry `protocol.json` at the top of the app entries (`{"wire": <auth.WIRE_PROTOCOL>,
-"attach": <shared_hub.ATTACH_PROTOCOL>}`, 1.2 spec A5), so a hub reads the release's protocols
-from the verified download before it applies anything (`update_apply.release_protocol`).
+The auto-update package is the contents of `app/<v>/`: what an update downloads. Both carry
+`protocol.json` at the top of the app entries (`{"wire": <auth.WIRE_PROTOCOL>, "attach":
+<shared_hub.ATTACH_PROTOCOL>}`), so a hub reads the release's protocols from the verified download
+before it applies anything (`update_apply.release_protocol`).
 
-How the app folder is made (the spike's way, spec 5.1): `uv pip install --target` for Windows x64
-and CPython 3.14, whatever the build host runs. `requirements.lock` goes in with `--require-hashes
---only-binary :all:` (exactly what pip-audit checked, and no source build), then the vam_mcp wheel
-with `--no-deps`. Then the build strips what the hub never runs (installer launchers in `bin/`,
-every other `.exe`, `__pycache__`, test folders), and refuses: a native file for another Python or
-platform, a link, an entry that leaves its folder or is over 120 characters (so the VaM folder's
-own path has room under Windows' 260), and an embeddable zip whose sha256 is not the pinned one.
-Two builds of one commit are byte-identical (`build_mcpb.py`'s fixed timestamp and mode).
+How the app folder is made: `uv pip install --target` for Windows x64 and CPython 3.14, whatever
+the build host runs. `requirements.lock` goes in with `--require-hashes --only-binary :all:`
+(exactly what pip-audit checked, and no source build), then the vam_mcp wheel with `--no-deps`.
+Then the build strips what the hub never runs (installer launchers in `bin/`, every other `.exe`,
+`__pycache__`, test folders), and refuses: a native file for another Python or platform, a link, an
+entry that leaves its folder or is over 120 characters (so the VaM folder's own path has room under
+Windows' 260), and an embeddable zip whose sha256 is not the pinned one. The same inputs give
+byte-identical zips (one fixed timestamp and mode, as in `build_mcpb.py`); without `--mcpb`, the
+extension is built first and its `uv lock` resolves against the live index.
 
 `--smoke` (Windows) then starts the built bundle in isolation from a path with a space and an
 e-acute: `initialize`, at least 80 tools, `vam_health`, `hub stop`, no process left, and a `.pth`
@@ -31,7 +33,7 @@ planted in the user's site-packages never runs. It runs where the release is bui
 
 Usage:  python scripts/build_bundle.py --plugin VamMcpBridge.dll [--out dist]
                                        [--embed-zip <python-3.14.6-embed-amd64.zip>]
-                                       [--wheel <vam_mcp wheel>] [--smoke]
+                                       [--wheel <vam_mcp wheel>] [--mcpb <built .mcpb>] [--smoke]
 """
 
 from __future__ import annotations
@@ -61,7 +63,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 BOOT = ROOT / "bundle" / "boot.py"
-#: The plain-text readme the Hub zip carries; `{version}` is filled in at build time.
+#: The plain-text readme the release zip carries; `{version}` is filled in at build time.
 README_TXT = ROOT / "bundle" / "README.txt"
 LICENSE = ROOT / "LICENSE"
 LOCK = ROOT / "requirements.lock"
@@ -84,7 +86,7 @@ BUNDLE_DIR = "vam-mcp"
 PYTHON_EXES = (f"{BUNDLE_DIR}/python/python.exe", f"{BUNDLE_DIR}/python/pythonw.exe")
 #: The longest entry name. The VaM folder's own path comes in front of it, under Windows' 260.
 MAX_ENTRY_CHARS = 120
-#: Every zip entry gets this timestamp and mode, so two builds are byte-identical (build_mcpb.py).
+#: Every zip entry gets this timestamp and mode, so the same inputs give the same bytes.
 _ZIP_EPOCH = (1980, 1, 1, 0, 0, 0)
 _ZIP_MODE = 0o644 << 16
 #: What the hub never runs: an installer's launcher folder, caches, tests.
@@ -172,7 +174,7 @@ def install_app(target: Path, wheel: Path, lock: Path, run: Run) -> None:
 #: What an installer writes about THIS install rather than the package: the wheel's local path
 #: (`direct_url.json`, a file:// URL with the builder's user name), its cache's bookkeeping
 #: (`uv_cache.json`, a timestamp), and who installed it and why (`INSTALLER`, `REQUESTED`).
-#: Shipped, they made two builds differ and the update package name the build machine.
+#: Shipped, they would make two builds differ and name the build machine in the update package.
 _INSTALL_RECORDS = ("direct_url.json", "uv_cache.json", "INSTALLER", "REQUESTED")
 
 
@@ -297,9 +299,9 @@ def _module_constant(module: Path, name: str) -> object:
 
 def protocol_json(app: Path) -> bytes:
     """`protocol.json` for the app in ``app``: the wire and attach protocol THE SHIPPED CODE
-    speaks, read from its own source with `ast` (spec A5). Not imported: the release job runs this
-    script with none of vam_mcp's dependencies installed, and the shipped wheel is the truth, not
-    whatever vam_mcp the build host has. Refuses, naming the constant, an app that names none."""
+    speaks, read from its own source with `ast`. Not imported: the release job runs this script
+    with none of vam_mcp's dependencies installed, and the shipped wheel is the truth, not whatever
+    vam_mcp the build host has. Refuses, naming the constant, an app that names none."""
     doc: dict[str, object] = {}
     for key, module, name, kind in _PROTOCOL_SOURCES:
         path = app / module
@@ -373,7 +375,7 @@ def checked_mcpb(path: Path, version: str) -> bytes:
 
 
 def readme_txt(version: str, template: Path = README_TXT) -> bytes:
-    """The Hub zip's readme, with Windows line endings so Notepad shows it as written."""
+    """The release zip's readme, with Windows line endings so Notepad shows it as written."""
     text = template.read_text(encoding="utf-8").replace("{version}", version)
     return text.replace("\r\n", "\n").replace("\n", "\r\n").encode("utf-8")
 
@@ -391,8 +393,8 @@ def build(
 ) -> tuple[Path, Path]:
     """Both zips into ``out``; returns (the release zip, the auto-update package).
 
-    The release zip is also the Hub download (HUB-LISTING section 6): beside the two halves it
-    carries the Claude Desktop extension, a plain-text readme and the licence.
+    Beside the plugin and the hub, the release zip carries the Claude Desktop extension, a
+    plain-text readme and the licence, so one download is enough for any client.
     """
     checked_embed(embed, embed_sha256 or PYTHON_SHA256)
     version = wheel_version(wheel)
@@ -442,7 +444,7 @@ def build_wheel(into: Path) -> Path:
 
 # -- the smoke test (Windows, where the release is built) -----------------------------------------
 
-#: Test VaM ports come from below every OS's ephemeral range (tests/test_shared_hub.py).
+#: Test VaM ports come from below Windows' ephemeral range (tests/test_shared_hub.py says why).
 _SMOKE_PORTS = range(20000, 32768)
 MIN_TOOLS = 80
 #: The whole session (start, initialize, tools/list, vam_health) must answer within this.

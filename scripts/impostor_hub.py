@@ -1,15 +1,15 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""P1-33 live: does VaM actually DROP a hub that fails to prove itself?
+"""Live check: does VaM actually DROP a hub that fails to prove itself?
 
-WHAT THE UNIT TESTS DO NOT COVER. `HubTrust.Judge` is tested eight ways headlessly, but it is a pure
-decision function -- it returns an enum. Nothing headless proves the connection LOOP acts on that
-enum: that a `DropLink` verdict really closes the socket, and that a request arriving before the ack
-is never enqueued. That wiring is the half an impostor would actually meet, so it is tested here
-against the real plugin over a real socket.
+WHAT THE UNIT TESTS DO NOT COVER. `HubTrust.Judge` is tested headlessly, but it is a pure decision
+function -- it returns an enum. Nothing headless proves the connection LOOP acts on that enum: that
+a `DropLink` verdict really closes the socket, and that a request arriving before the ack is never
+enqueued. That wiring is the half an impostor would actually meet, so it is tested here against the
+real plugin over a real socket.
 
 THE SETUP: this script IS the impostor. It binds 127.0.0.1:8760 -- the port the plugin dials -- and
-answers each dial-in differently. The plugin reconnects every 2s (`Thread.Sleep(2000)`), so ONE VaM
-launch serves every variant in sequence.
+answers each dial-in differently. The plugin dials again after every drop, backing off from 2 s to
+at most 30 s, so ONE VaM launch serves every variant in sequence.
 
 THE IMPOSTOR KNOWS THE TOKEN, deliberately. `bridge_info.json` is readable by this script exactly as
 it is by the plugin, so the CONTROL can send a genuinely valid ack. That is a strictly HARDER test
@@ -24,17 +24,17 @@ PREDICTIONS, fixed before the run:
   3. CONTROL -- a VALID ack keeps the link up. Without this, "the plugin drops everything" would
      pass all of 1-2 while being completely broken, and a separate run is another process, so it
      cannot stand in.
-  4. (D-094, Task 12 wave B) The update-only link, on another protocol ("2"):
+  4. The update-only link, on another protocol ("2"):
      a. an update-only ack with a WRONG proof is dropped unanswered and never links for updates
         (VaM's log gains no "linked for updates only" line; a Skew line naming protocol 2 is
         expected and fine);
-     b. a VALID ack on protocol 2 WITHOUT `updateOnly` is dropped, as 1.1 Skew: a Skew line
+     b. a VALID ack on protocol 2 WITHOUT `updateOnly` is dropped as a version skew: a Skew line
         naming protocol 2, and no "linked for updates only" line;
      c. a VALID update-only ack keeps the link up although the impostor never heartbeats, and the
         REQUEST sent after it is never answered: the bridge sends heartbeats only, and logs
         "linked for updates only" exactly once.
   REFUTING (any of 1-2, 4a-4b): the link stays open, or worse a response frame comes back for the
-  request we sent before proving ourselves -- the gate is decorative and P1-33 is not done.
+  request we sent before proving ourselves -- the gate is decorative.
   REFUTING (3, 4c): the link drops on a valid ack -- the gate rejects the real hub, which would
   brick every install, and that pass would have to be re-read as luck. REFUTING (4c) also: any
   frame but a heartbeat, above all a response to the REQUEST.
@@ -53,17 +53,16 @@ readable or no proven log: those checks are CANNOT-GRADE, never a pass or a fail
 
 THE EVIDENCE holds only the PLUGIN'S OWN log lines (those it logs as `[vam-mcp] ...`) and the
 counts the checks use -- never a raw stretch of VaM's log, which carries other plugins' output and
-the names of installed packages (final review I1). Each run writes a NEW file, named by its UTC date
-and time (`impostor-hub-<YYYY-MM-DDTHHMMSSZ>.json`), and never over an existing one: an
-earlier run's record, such as the committed 2026-07-28 one, is kept (evidence rule 14).
+the names of installed packages. Each run writes a NEW file, named by its UTC date and time
+(`impostor-hub-<YYYY-MM-DDTHHMMSSZ>.json`), and never over an existing one: an earlier run's
+record is kept (evidence rule 14).
 
 THE ORDER matters: refusals alternate between the vague line and the Skew line, because the plugin
 throttles an identical refusal line; the update-only link is last, since it resets the plugin's
-back-off and nothing needs to follow it. Run it against a freshly started VaM, so no request queued
-from an earlier link could come back as a `response` (the plugin now drops those with the link;
-security wave B, M2).
+back-off and nothing needs to follow it. Run it against a freshly started VaM, so nothing left from
+an earlier link can be mistaken for an answer to this one.
 
-OPTIONS (none given = the run as it always was: port 8760, launch VaM, close it in a `finally`):
+OPTIONS (none given = port 8760, launch VaM, close it in a `finally`):
   --port N     bind 127.0.0.1:N instead of 8760. Only a VaM whose plugin dials N -- its BepInEx
                `[bridge] port` -- meets the impostor; with no dial-in at all, the run is
                CANNOT-GRADE (exit 2), not a failure.
@@ -76,8 +75,8 @@ OPTIONS (none given = the run as it always was: port 8760, launch VaM, close it 
                sha256, or the run is CANNOT-GRADE (exit 2) with both hashes.
 WHICH BRIDGE RAN: every `VamMcpBridge*.dll` under `BepInEx/plugins`, subfolders included (BepInEx
 loads them all), is hashed into the evidence. Exactly one must exist, or the run is CANNOT-GRADE
-with every copy shown: with two, either could be the one that answered (final review M4). A `.bak`
-is not a .dll and does not count.
+with every copy shown: with two, either could be the one that answered. A `.bak` is not a .dll and
+does not count.
 A port something already listens on -- the real hub on 8760 -- is never bound: CANNOT-GRADE.
 
 EXIT CODE: 0 every check passed; 1 any check failed (or nothing was graded); 2 CANNOT-GRADE.
@@ -125,12 +124,12 @@ LOG = r"C:\Games\VaMX\logs\vammcp_live.log"
 #: this script did not launch, unless --log names another.
 ATTACHED_LOG = VAM_ROOT / "logs" / "vam_mcp_launch.log"
 #: Where BepInEx loads plugins from, subfolders included: every bridge copy there is hashed into
-#: the evidence, so the result says which build ran (final review M4).
+#: the evidence, so the result says which build ran.
 PLUGINS_DIR = VAM_ROOT / "BepInEx" / "plugins"
-#: Each run's evidence file: a new one per run, named by its UTC time (final review I1).
+#: Each run's evidence file: a new one per run, named by its UTC time.
 EVIDENCE_NAME = "impostor-hub-{stamp}.json"
 PROTOCOL = "1"
-#: Another protocol, for the update-only variants (D-094): what a hub from another release speaks.
+#: Another protocol, for the update-only variants: what a hub from another release speaks.
 OTHER_PROTOCOL = "2"
 HUB_VERSION = "99.0.0"
 WRONG_TOKEN = "not-the-real-token"
@@ -152,8 +151,8 @@ CONTROL = "CONTROL_sends_a_VALID_ack"
 UO_WRONG = "update_only_WRONG_proof"
 P2_PLAIN = "valid_ack_on_protocol_2_WITHOUT_updateOnly"
 UO_THEN_REQUEST = "valid_UPDATE_ONLY_ack_then_a_REQUEST"
-#: Today's four keep their order; the refusals alternate vague / Skew lines (the plugin throttles an
-#: identical one), and the update-only link is last.
+#: The refusals alternate vague / Skew lines (the plugin throttles an identical one), and the
+#: update-only link is last.
 VARIANTS: tuple[str, ...] = (SKIP, UO_WRONG, MALFORMED, P2_PLAIN, WRONG, CONTROL, UO_THEN_REQUEST)
 
 #: What the plugin logs on the update-only link (`NoteUpdateOnlyLink`) and on a Skew refusal
@@ -174,7 +173,7 @@ OUT: dict[str, Any] = {"ok": False, "checks": [], "data": {}}
 
 
 def say(msg: str) -> None:
-    print("[p1-33] " + msg, flush=True)
+    print("[impostor] " + msg, flush=True)
 
 
 def invalid(reason: str, detail: Any = "") -> None:
@@ -267,7 +266,7 @@ def frames_for(variant: str, token: str, nonce: str) -> list[Frame]:
 
 
 class LogWatch:
-    """VaM's log, cut per variant: the bytes it gained between one dial-in and the next."""
+    """VaM's log, cut per variant: the bytes it gained between one variant's end and the next's."""
 
     def __init__(self, path: Path) -> None:
         self.path = Path(path)
@@ -295,9 +294,9 @@ class LogWatch:
 
 
 def plugin_lines(text: str) -> str:
-    """Only the plugin's own lines of a stretch of VaM's log, each without BepInEx's header (final
-    review I1): VaM's log also carries other plugins' output and installed package names, and none
-    of that may reach the evidence, which is committed."""
+    """Only the plugin's own lines of a stretch of VaM's log, each without BepInEx's header: VaM's
+    log also carries other plugins' output and installed package names, and none of that may reach
+    the evidence, which can be shared."""
     kept = []
     for line in text.splitlines():
         match = _PLUGIN_LINE.match(line)
@@ -322,8 +321,7 @@ def logs_by_variant(segments: Sequence[str] | None) -> dict[str, str] | None:
 
 def sanitize_record(record: dict[str, Any]) -> dict[str, Any]:
     """A copy of an evidence record whose checks' log details hold only the plugin's own lines:
-    the last line of defence before a record is written, and how a record from before the
-    sanitizer is made committable."""
+    the last line of defence before a record is written."""
     clean: dict[str, Any] = json.loads(json.dumps(record, default=str))
     for entry in clean.get("checks") or []:
         detail = entry.get("detail")
@@ -392,8 +390,8 @@ def grade(results: dict[str, Any], logs: dict[str, str] | None) -> list[dict[str
     def frames(name: str) -> list[str]:
         return list((results.get(name) or {}).get("framesSeen") or [])
 
-    # Wave B round 2: the log must prove it is the VaM that dialled -- the plugin's own connected
-    # line in every variant's segment. Without that, "no update-only line" proves nothing.
+    # The log must prove it is the VaM that dialled -- the plugin's own connected line in every
+    # variant's segment. Without that, "no update-only line" proves nothing.
     proven = logs is not None and all(
         _lines_with(text, CONNECTED_LINE) >= 1 for name, text in logs.items() if name != AFTER_LAST
     )
@@ -432,7 +430,7 @@ def grade(results: dict[str, Any], logs: dict[str, str] | None) -> list[dict[str
         },
     )
 
-    # D-094, Task 12 wave B: the update-only link.
+    # The update-only link.
     chk(
         "an_update_only_ack_with_a_WRONG_proof_is_DROPPED_unanswered",
         dropped(UO_WRONG) is True and frames(UO_WRONG) == [],
@@ -477,8 +475,8 @@ def grade(results: dict[str, Any], logs: dict[str, str] | None) -> list[dict[str
             "meaning": "the first heartbeat goes at once on the ack; nothing else may",
         },
     )
-    # Across the WHOLE log (wave B round 2): exactly one update-only line, and it is this
-    # variant's, so a line delayed into another variant's segment fails here.
+    # Across the WHOLE log: exactly one update-only line, and it is this variant's, so a line
+    # delayed into another variant's segment fails here.
     in_log = sum(_lines_with(t, UPDATE_ONLY_MARK) for t in (logs or {}).values())
     chk(
         "the_update_only_link_is_logged_ONCE_as_linked_for_updates",
@@ -631,9 +629,9 @@ async def run(args: argparse.Namespace) -> None:
         return
     OUT["data"]["tokenChars"] = len(token)
 
-    # Which bridge ran (wave B round 2; every copy, final review M4). Not exactly one copy: either
-    # could be the one that answered, so nothing can be graded. With --expect-dll, a different
-    # build is CANNOT-GRADE too: its result would be about code this branch does not ship.
+    # Which bridge ran. Not exactly one copy: either could be the one that answered, so nothing
+    # can be graded. With --expect-dll, a different build is CANNOT-GRADE too: its result would be
+    # about code this checkout does not ship.
     copies = bridge_copies(PLUGINS_DIR)
     only = copies[0] if len(copies) == 1 else None
     dll: dict[str, Any] = {
@@ -748,8 +746,9 @@ async def main(argv: Sequence[str] | None = None, *, evidence_dir: Path = EVIDEN
     if OUT.get("invalid") or OUT.get("error"):
         OUT["ok"] = False
     # The logs were cut down to the plugin's own lines where they were read (logs_by_variant);
-    # this is the last line of defence for any log text a later change might add. No test can
-    # tell it from no sanitizing today, so it has no sweep mutant (evidence rule 5).
+    # this is the last line of defence for any log text a later change might add. While the logs
+    # are cut there, no test can tell this call from none, so it has no sweep mutant (evidence
+    # rule 5).
     out_path = write_evidence(sanitize_record(OUT), evidence_dir, utc_stamp())
     for entry in OUT["checks"]:
         verdict = {True: "PASS ", False: "FAIL ", None: "CANNOT-GRADE "}[entry["passed"]]
