@@ -19,7 +19,8 @@ For every published tool it records these cases:
 * ``invalid:<what>`` -- a SCHEMA-VALID call a hand-written validator refuses (the table
   ``INVALID`` below, reviewed by hand, plus ``atom`` together with ``scope`` on every
   scope-capable tool);
-* ``denied:<param|storable>`` -- each writing tool aimed at a target the policy denies;
+* ``denied:param`` -- each writing tool whose caller names the param, aimed at one the policy
+  denies;
 * ``audio:<what>`` -- output state through the wrong tool, and non-output state through the right
   one;
 * ``path:<what>`` -- a path outside Saves for every path-scoped tool, and a non-image name for

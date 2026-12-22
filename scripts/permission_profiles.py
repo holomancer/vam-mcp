@@ -17,9 +17,9 @@ are combined.
 - careful: each tool that only reads, or whose effect another call undoes, is ALLOWED by name;
   every destructive or open-world tool ASKS, and so do the tools that carry a user's own decision
   (`router.CLIENT_GATED_TOOLS`, such as `vam_core_audio_output`), `vam_core_mount_package` and
-  `vam_invoke`, which can call any tool by name. The allow list is per tool on purpose:
-  `allow: mcp__vam` would also auto-allow an opted-in third-party plugin's tools, which Claude Code
-  otherwise asks about by default.
+  `vam_invoke`, which calls any published tool but the client-gated ones by name. The allow list is
+  per tool on purpose: `allow: mcp__vam` would also auto-allow an opted-in third-party plugin's
+  tools, which Claude Code otherwise asks about by default.
 
 Usage:  python scripts/permission_profiles.py [--check]
 """

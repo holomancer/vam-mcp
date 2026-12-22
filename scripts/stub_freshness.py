@@ -89,13 +89,13 @@ VAM_TYPES = {
     "MVRScript": "MVRScript",
     "MVRScriptController": "MVRScriptController",
     "MVRPlugin": "MVRPlugin",
-    # The content-mount path makes real claims about the package index, and the op's whole shape
-    # follows from how the package types behave.
     "DAZCharacterSelector": "DAZCharacterSelector",
     # worn_items reads the character and its UV set (UVname is on no storable).
     "DAZCharacter": "DAZCharacter",
     # scene-camera takes the WindowCamera RENDER camera pose and its fov.
     "CameraControl": "CameraControl",
+    # The content-mount path makes real claims about the package index, and the op's whole shape
+    # follows from how the package types behave.
     "FileManager": "MVR.FileManagement.FileManager",
     "VarPackage": "MVR.FileManagement.VarPackage",
     # The item identity fields the resolver matches on. These are the whole reason it cannot just
@@ -187,7 +187,8 @@ INHERITED_FROM = {
 #: Types that legitimately declare NO members (one-line marker classes the plugin only needs a name
 #: for). Everything else declaring nothing means the extractor stopped matching it -- which is
 #: indistinguishable from a clean pass unless it is a hard failure, so it is one. A type that grows
-#: members must leave this set: staying in it would silently exempt it from the check.
+#: members should leave this set. It is then checked like any other type, but if the extractor later
+#: stopped matching it, the entry would turn that failure into a NOTE.
 #: `UIDynamic` is the common base every UIDynamic* widget is scanned as; every field `ui tree` reads
 #: lives on a concrete subclass, each of which DOES declare members and so IS checked normally.
 EXPECTED_MEMBERLESS: frozenset[str] = frozenset(

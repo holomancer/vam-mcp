@@ -161,29 +161,28 @@ BANNED: list[tuple[re.Pattern[str], str]] = [
     # ---- VaM's AUDIO MUTATORS ------------------------------------------------------------------
     #
     # Audio OUTPUT state (mute, volume, a device) changes only through vam_core_audio_output, so the
-    # user's client can gate it, and a clip plays only through an action a caller names. Neither
-    # needs these calls, and a one-word edit -- `PlayNow` instead of `playingClip` -- would turn
-    # audio_info's read into sound from the user's speakers. The ban makes "audio_info cannot reach
-    # a write path" a property of the build.
+    # user's client can gate it, and the bridge plays a clip only through an action a caller names.
+    # Neither needs these calls, and a one-word edit -- `PlayNow` instead of `playingClip` -- would
+    # turn audio_info's read into sound from the user's speakers. The ban makes "audio_info cannot
+    # reach a write path" a property of the build.
     #
     # NARROW ON PURPOSE. Bare `Stop()` / `Pause()` are not here: they are ordinary words that appear
     # on queues, coroutines and watchdogs, and a rule that fires on those trains people to ignore
     # it. What is banned is either uniquely audio (PlayNowLoop, QueueClip, TestClip) or an
-    # ASSIGNMENT to an audio field, which is what actually changes output state.
+    # ASSIGNMENT to an audio field, which would change the sound directly.
     (
         _AUDIO_MUTATOR,
-        "VaM audio playback/queue mutator -- a clip plays only through its registered action "
-        "(vam_core_invoke_action)",
+        "VaM audio playback/queue mutator -- the bridge plays a clip only through its registered "
+        "action (vam_core_invoke_action)",
     ),
     (
         re.compile(r"\.\s*(mute|volume|pitch)\s*=[^=]"),
-        "assignment to an audio mute/volume/pitch -- output state changes only through "
-        "vam_core_audio_output",
+        "assignment to an audio mute/volume/pitch -- the bridge never sets an audio source's "
+        "fields itself; mute and volume change only through vam_core_audio_output",
     ),
     # The way to play a clip action is GetAudioClipAction(name).actionCallback(clip), so fetching
     # one is banned, and AUDIO_CLIP_ACTION_SITES names the ONE file allowed to. JSONStorable has no
-    # CallAudioClipAction; the name is banned too, so a method that exists only in the stub cannot
-    # be used.
+    # CallAudioClipAction; the name is banned too, so adding it to the stub could not open a way in.
     (
         re.compile(r"\b(CallAudioClipAction|GetAudioClipAction)\s*\("),
         "VaM's audio-clip action registry plays sound -- only the reviewed invoke_action site may "
@@ -257,7 +256,7 @@ MVRSCRIPT_BANNED: list[tuple[Matcher, str]] = [
     ),
 ]
 
-#: NARROW, NAMED exemptions to the reflection-invoke ban, as ``(file, method name)``.
+#: NARROW, NAMED exemptions to the reflection-invoke ban, as ``(file, member or type name)``.
 #:
 #: WHY THIS EXISTS AT ALL. The ban keeps the no-code-exec guarantee: nothing a CALLER says may
 #: decide what code runs. ``GetMethod`` is banned because ``GetMethod(x).Invoke(..)`` with a
@@ -318,10 +317,10 @@ REFLECTION_ALLOWLIST: frozenset[tuple[str, str]] = frozenset(
         ("bepinex/UiFileOps.cs", "displayedFileButtons"),
         # VPB's gallery USER TAGS. VPB is usually absent, and the store is INTERNAL
         # (`VPB.VpbLocalDatabase`), so there is no public surface to call. Every name below is a
-        # literal in VpbTagOps.cs, resolved ONCE by the binder; the TOOL a caller picks only selects
-        # which of these fixed calls runs, never a member name. The set covers read + per-item
-        # write: two type lookups, six methods, three fields (`name` is read off each gallery
-        # category to list VPB's valid category titles).
+        # literal in VpbTagOps.cs; the TOOL a caller picks only selects which of these fixed calls
+        # runs, never a member name. The set covers read + per-item write: two type lookups, six
+        # methods, three fields (`name` is read off each gallery category to list VPB's valid
+        # category titles).
         ("bepinex/VpbTagOps.cs", "VPB.VpbLocalDatabase"),
         ("bepinex/VpbTagOps.cs", "VPB.VamHookPlugin"),
         ("bepinex/VpbTagOps.cs", "TryReadAllGalleryUserTagNames"),
@@ -518,18 +517,18 @@ def _wire_alias_violations(source: str, path: str) -> list[Violation]:
     return out
 
 
-# AN IMGUI LAYOUT CALL PASSES ITS OPTIONS ARRAY. GUILayout's Label, Button, Toggle,
-# BeginHorizontal, Window and the rest end in `params GUILayoutOption[]`, and a call that leaves it
-# out makes the COMPILER build the empty array. Against net10.0 (the C# test tier) that is the
-# shared `Array.Empty<T>()`, so AllocProbe sees nothing; against VaM's mscorlib, which has no
-# `Array.Empty` (it is not in bepinex/refs/references.txt), Roslyn emits `new GUILayoutOption[0]`
-# for every such call, every frame, in the shipped DLL. So in the bridge every layout call passes
-# an options array itself: `NoOptions`, or a cached `...Options` array, as its LAST argument.
+# AN IMGUI LAYOUT CALL PASSES ITS OPTIONS ARRAY. GUILayout's Label, Button, Toggle, BeginHorizontal,
+# Window and the rest end in `params GUILayoutOption[]`, and a call that leaves it out makes the
+# COMPILER build the empty array. Against net10.0 (the C# test tier) that is the shared
+# `Array.Empty<T>()`, so AllocProbe sees nothing; against VaM's mscorlib, which has no `Array.Empty`
+# (it is not in bepinex/refs/references.txt), Roslyn emits `new GUILayoutOption[0]` for every such
+# call, every frame, in the shipped DLL. So in the bridge every layout call passes an options array
+# itself: `NoOptions`, or a cached `...Options` array, as its LAST argument.
 #
 # A whole-file pass, not a line rule: a call's options often sit on its next line (Window).
-# GUILayoutUtility's GetRect and GetAspectRect end in the same params array, so they are held to
-# the same rule. An alias (`using GL = UnityEngine.GUILayout;`) or a static import would hide every
-# call from it, so both are refused outright: the bridge names the class at each call.
+# GUILayoutUtility's GetRect and GetAspectRect end in the same params array, so they are held to the
+# same rule. An alias (`using GL = UnityEngine.GUILayout;`) or a static import would hide every call
+# from it, so both are refused outright: the bridge names the class at each call.
 _LAYOUT_CALL = re.compile(
     r"(?<![\w.])(?:UnityEngine\s*\.\s*)?(GUILayout(?:Utility)?)\s*\.\s*(\w+)\s*\("
 )

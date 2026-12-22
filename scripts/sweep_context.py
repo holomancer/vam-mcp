@@ -8,10 +8,10 @@ only when someone re-runs the sweep.
 
 Python uses `ast`: the INNERMOST def/class whose lines contain the anchor (code after a closure
 belongs to the outer function), and at module level the assignment it sits in (`CORE_TOOLS`), so a
-long table is not credited to the helper defined above it. C# uses a line scan for the
-nearest method/type header at or above the anchor's first line (no C# parser in the stdlib);
-ternary continuations (`? Name(`) are calls, not headers. Other files get "<file>": no drift
-protection there.
+long table is not credited to the helper defined above it. C# uses a line scan for the nearest
+method/type header at or above the anchor's first line (no C# parser in the stdlib); ternary
+continuations (`? Name(`) are calls, not headers. Other files get "<file>": no drift protection
+there.
 
     python scripts/sweep_context.py --write    # fill `within` where missing, from the current code
 """

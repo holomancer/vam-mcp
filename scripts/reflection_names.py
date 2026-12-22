@@ -7,10 +7,10 @@ feature silently -- `GetField` returns null at runtime. This maps each allowlist
 assembly, declaring type and kind, and asks a metadata-only reader (scripts/reflection_names_tool/,
 System.Reflection.Metadata -- the assembly is never loaded) which are missing.
 
-A LOCAL gate: it needs a VaM install and the .NET SDK. VPB is third-party and
-often absent; its targets are checked only when VPB.dll is present. VPB's types are looked for in
-VPB.dll alone, while the bridge searches every loaded assembly for them: right while VPB ships as
-one DLL, and the place to widen if it is ever split.
+A LOCAL gate: it needs a VaM install and the .NET SDK. VPB is third-party and often absent; its
+targets are checked only when VPB.dll is present. VPB's types are looked for in VPB.dll alone, while
+the bridge searches every loaded assembly for them: right while VPB ships as one DLL, and the place
+to widen if it is ever split.
 
     python scripts/reflection_names.py --vam-root <VaM>
 """

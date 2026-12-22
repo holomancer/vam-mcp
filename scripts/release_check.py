@@ -137,10 +137,9 @@ def check_tag(tag: str) -> Result:
 
 
 def check_release_source() -> Result:
-    """The daily update check asks this project's own repo. Read from the source, so a
-    tree whose `RELEASE_SOURCE` is "none" or another account's fails before it is released: with
-    "none" no user hears about the next release, and another account's would put its code in
-    every user's VaM."""
+    """The daily update check asks this project's own repo. Read from the source, so a tree whose
+    `RELEASE_SOURCE` is "none" or another account's fails before it is released: with "none" no user
+    hears about the next release, and another account's would put its code in every user's VaM."""
     text = (ROOT / "src" / "vam_mcp" / "updater.py").read_text(encoding="utf-8")
     source = re.search(r'^RELEASE_SOURCE: str = "([^"]*)"$', text, re.MULTILINE)
     repo = re.search(r'^DEFAULT_REPO = "([^"]*)"$', text, re.MULTILINE)

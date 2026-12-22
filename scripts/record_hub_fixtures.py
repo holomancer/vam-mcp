@@ -101,10 +101,10 @@ GATE_STAND_IN = (
 
 #: Words masked in what is kept: common adult terms, positions and body-part slang. Whole words,
 #: any case. The list is stored ROT13-encoded so this public source does not spell it out; it
-#: decodes to an ordinary regex
-#: (ROT13 leaves the syntax alone, and an encoded `\j` decodes to `\w`). Kept on purpose, because
-#: VaM uses them for ordinary things: "facial" (expressions), finger posing, "latex" and "lingerie"
-#: (clothing), "analysis", "button", "assets", a well-known motion plugin's name, "ball", "ballet".
+#: decodes to an ordinary regex (ROT13 leaves the syntax alone, and an encoded `\j` decodes to
+#: `\w`). Kept on purpose, because VaM uses them for ordinary things: "facial" (expressions), finger
+#: posing, "latex" and "lingerie" (clothing), "analysis", "button", "assets", a well-known motion
+#: plugin's name, "ball", "ballet".
 _ADULT_TERMS_ROT13 = (
     r"frk\j*|cbea\j*|ahqr\j*|anxrq|gbcyrff|afsj|kkk|rebgvp\j*|yrjq\j*|ubeal|yhfg\j*|frqhp\j*|"
     r"xvax\j*|srgvfu\j*|oqfz|obaqntr|fhozvffvir\j*|fynir\j*|fcnax\j*|shpx\j*|pbpxf?|qvpxf?|"
