@@ -229,8 +229,8 @@ dotnet test tests/csharp/                              # the tier that EXECUTES 
 `hygiene_check.py` must report nothing for the files a change touches, until the whole repo is clean.
 
 `stub_freshness`, `release_check` and `reflection_names` need a real VaM install
-(`stub_freshness` also a Cecil probe script, `VAM_MCP_PROBE_API`, or it reports SKIPPED), so they are
-LOCAL-ONLY (pytest runs reflection_names' live tests only where VaM and the .NET SDK are found).
+(`stub_freshness` also a .NET SDK, or it reports SKIPPED), so they are LOCAL-ONLY (pytest runs
+reflection_names' live tests only where VaM and the .NET SDK are found).
 `stub_freshness` grades the stand-in against the STOCK VaM it was recorded from. On a patched
 install it needs the stock files (`VAM_MCP_STOCK_DIR`, or the patcher's `.bak` beside them), or
 it exits 2, CANNOT GRADE ([bepinex/refs/README.md](bepinex/refs/README.md)).

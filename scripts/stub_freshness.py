@@ -7,10 +7,10 @@ stub is otherwise free to declare a method VaM does not have, and CI would happi
 that cannot possibly run. This guard closes that hole: it re-reads the REAL assemblies and fails if
 any VaM member in the stub is missing.
 
-It needs VaM installed, so it runs LOCALLY, not on hosted CI. It reads the assemblies with a Cecil
-probe script run by PowerShell (`find_probe` says where it is looked for; it is not in this repo);
-if the probe or the assemblies are unavailable it reports SKIPPED (exit 0) rather than inventing a
-pass or a failure.
+It needs VaM installed, so it runs LOCALLY, not on hosted CI. It reads the assembly's metadata with
+the reader reflection_names.py uses (scripts/reflection_names_tool/), so it needs a .NET SDK too.
+Without VaM or an SDK it reports SKIPPED (exit 0) rather than inventing a pass or a failure; with
+both, a reader that fails is CANNOT GRADE (exit 2), never a skip.
 
 It also keeps the release's STAND-IN honest (bepinex/refs/src, what the hosted release builds
 against): it regenerates the stand-in from a build against VaM into a temp folder and names every
@@ -23,8 +23,10 @@ because the release builds for stock VaM. An installed assembly with another SHA
 patch rewrites Assembly-CSharp.dll) is replaced, in a scratch copy, by the recorded one: from
 VAM_MCP_STOCK_DIR, or the patcher's `<name>.bak*` beside it. With no such copy the check CANNOT
 GRADE (exit 2): neither a pass nor drift, since a patch and a VaM update look the same from here.
-The member check above still probes the INSTALLED assemblies: its question is whether the plugin's
+The member check above still reads the INSTALLED assembly: its question is whether the plugin's
 stub declares anything the VaM it runs in lacks, and a patch that drops a member should fail it.
+
+The VaM folder is `VAM_MCP_VAM_ROOT`, else C:\\Games\\VaMX.
 
 Usage: python scripts/stub_freshness.py    (exit 0 OK or SKIPPED, 1 drift, 2 cannot grade)
 """
@@ -35,7 +37,6 @@ import glob
 import json
 import os
 import re
-import subprocess
 import sys
 import tempfile
 from collections.abc import Mapping
@@ -44,38 +45,23 @@ from pathlib import Path
 try:
     import build_plugin as bp  # type: ignore[import-not-found,unused-ignore]
     import plugin_refs  # type: ignore[import-not-found,unused-ignore]
+    import reflection_names  # type: ignore[import-not-found,unused-ignore]
 except ImportError:  # imported as scripts.stub_freshness (the tests)
     from scripts import build_plugin as bp
-    from scripts import plugin_refs
+    from scripts import plugin_refs, reflection_names
+
+from vam_mcp.configure import explicit_vam_root  # build_plugin put src/ on the path
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STUB = os.path.join(HERE, "bepinex", "stubs", "VamApiStub.cs")
-_PROBE_REL = ("vam-scene-builder", "scripts", "probe_api.ps1")
+VAM_ROOT = explicit_vam_root() or Path(r"C:\Games\VaMX")
+ASSEMBLY = VAM_ROOT / reflection_names.ASSEMBLIES["Assembly-CSharp"]
 
-
-def find_probe(start: Path, environ: Mapping[str, str]) -> str | None:
-    """The Cecil probe (probe_api.ps1): `VAM_MCP_PROBE_API` when set (None if that file is missing:
-    a given path is never silently replaced), else `vam-scene-builder/scripts/probe_api.ps1` in the
-    nearest folder enclosing `start` that has one, so a worktree inside the checkout finds the same
-    one as the checkout itself."""
-    given = environ.get("VAM_MCP_PROBE_API")
-    if given:
-        return given if os.path.isfile(given) else None
-    for folder in (Path(start), *Path(start).parents):
-        candidate = folder.joinpath(*_PROBE_REL)
-        if candidate.is_file():
-            return str(candidate)
-    return None
-
-
-PROBE = find_probe(Path(HERE), os.environ)
-VAM_ROOT = Path(r"C:\Games\VaMX")
-MANAGED = str(VAM_ROOT / "VaM_Data" / "Managed")
-
-#: VaM (Assembly-CSharp) types the stub models, as ``stub name -> name to probe``. They differ when
-#: the stub declares the type inside its real namespace: Cecil wants the FULL name, the stub source
-#: says the short one. BepInEx/SimpleJSON/UnityEngine are third-party shims whose shape is stable
-#: and not part of VaM's own API surface, so they are out of scope.
+#: VaM (Assembly-CSharp) types the stub models, as ``stub name -> real name``. They differ when
+#: the stub declares the type inside its real namespace: the reader wants the FULL name (a nested
+#: type is ``Outer+Inner``), the stub source says the short one. BepInEx/SimpleJSON/UnityEngine are
+#: third-party shims whose shape is stable and not part of VaM's own API surface, so they are out of
+#: scope.
 VAM_TYPES = {
     # The six PerfMon statics the frame collector reads every frame, and the callback fields its
     # MacGruber segment hooks wrap (a phantom member hooks nothing).
@@ -150,7 +136,7 @@ VAM_TYPES = {
     "FreeControllerV3": "FreeControllerV3",
     "FileBrowser": "uFileBrowser.FileBrowser",
     # `pick` reads VaM's per-directory list and clicks one of its rows.
-    "FileAndDirInfo": "uFileBrowser.FileBrowser/FileAndDirInfo",
+    "FileAndDirInfo": "uFileBrowser.FileBrowser+FileAndDirInfo",
     "FileButton": "uFileBrowser.FileButton",
     # The security toggles the UI deny compares against. A phantom field here would make the deny
     # compare against something VaM does not have -- and silently protect nothing.
@@ -173,7 +159,7 @@ VAM_TYPES = {
 }
 
 #: Stub types that also carry a member the real type INHERITS (the stub does not model the real base
-#: class), as ``stub name -> real base to probe as well``. Verified, not exempted: the member must
+#: class), as ``stub name -> real base to read as well``. Verified, not exempted: the member must
 #: exist on that real base. `JSONStorableUrl` (real base `JSONStorableString`, Cecil) carries
 #: `inputField` / `inputFieldAlt`, which `ui set` uses to find a url param's own text box.
 INHERITED_FROM = {
@@ -195,14 +181,16 @@ EXPECTED_MEMBERLESS: frozenset[str] = frozenset(
     {"DAZClothingItem", "DAZHairGroup", "UIDynamic", "DAZMergedSkinV2"}
 )
 
-#: Methods: ``public <ret> Name(``. Fields/properties: ``public <type> name;`` / ``{ get``.
+#: Methods: ``public <ret> Name(``. Fields/properties: ``public <type> name;`` / ``name = value`` /
+#: ``name { get`` (or ``set``). A comparison (``==``) or an arrow (``=>``) after the name is not an
+#: initializer.
 _METHOD_RE = re.compile(
     r"^\s*public\s+(?:static\s+|readonly\s+|virtual\s+|new\s+)*[\w<>\[\]., ]+?\s+(\w+)\s*\(",
     re.MULTILINE,
 )
 _FIELD_RE = re.compile(
     r"^\s*public\s+(?:static\s+|readonly\s+|virtual\s+|new\s+)*"
-    r"[\w<>\[\]., ]+?\s+(\w+)\s*(?:;|\{\s*get)",
+    r"[\w<>\[\]., ]+?\s+(\w+)\s*(?:;|=(?![=>])|\{\s*[gs]et\b)",
     re.MULTILINE,
 )
 
@@ -213,8 +201,8 @@ _FIELD_RE = re.compile(
 #: paths that a real VaM would only reach by accident. Those must be EXEMPT from the freshness check
 #: without being INVISIBLE to it.
 #:
-#: The exemption is an explicit, greppable naming decision, never a gap in the patterns: they match
-#: ``readonly`` too, or a genuine phantom could hide behind that keyword.
+#: The exemption is an explicit, greppable naming decision. The patterns match ``readonly`` and an
+#: initializer too, so neither hides a member VaM does not have.
 _TEST_AFFORDANCE_PREFIX = "Stub_"
 
 
@@ -274,44 +262,14 @@ def _stub_members(source: str, type_name: str) -> set[str]:
     )
     if not match:
         return set()
+    # Comment lines go too: one between a property's `{` and its `get` would hide the property.
     body = "\n".join(
-        ln for ln in _without_nested_classes(match.group("body")) if " delegate " not in ln
+        ln
+        for ln in _without_nested_classes(match.group("body"))
+        if " delegate " not in ln and not ln.lstrip().startswith("//")
     )
     found = set(_METHOD_RE.findall(body)) | set(_FIELD_RE.findall(body))
     return {m for m in found if not m.startswith(_TEST_AFFORDANCE_PREFIX)}
-
-
-def _real_members(type_name: str) -> set[str] | None:
-    """Member names (methods, properties, fields) Cecil reports on the real type, or ``None`` when
-    the probe is unavailable."""
-    if PROBE is None or not os.path.isdir(MANAGED):
-        return None
-    try:
-        out = subprocess.run(
-            [
-                "powershell",
-                "-NoProfile",
-                "-ExecutionPolicy",
-                "Bypass",
-                "-File",
-                PROBE,
-                "-Type",
-                type_name,
-            ],
-            capture_output=True,
-            text=True,
-            timeout=180,
-            check=False,
-        ).stdout
-    except (OSError, subprocess.SubprocessError):
-        return None
-    # probe lines look like: "M  ReturnType  Name(ArgTypes)" / "P  Type  name" / "F  Type  name"
-    names = set()
-    for line in out.splitlines():
-        m = re.match(r"^[MPF]\s+\S+\s+(\w+)", line.strip())
-        if m:
-            names.add(m.group(1))
-    return names or None
 
 
 _FIX = "re-record with `python scripts/plugin_refs.py record --vam-root <VaM>`"
@@ -483,16 +441,26 @@ def main() -> int:
     members = _member_main()
     stand_in = _stand_in_main()
     # Drift anywhere is a failure (1); otherwise a cannot-grade (2) is what is reported.
-    return 1 if members or stand_in == 1 else stand_in
+    return 1 if 1 in (members, stand_in) else max(members, stand_in)
 
 
 def _member_main() -> int:
+    if not ASSEMBLY.is_file() or bp.roslyn_csc() is None:
+        print("SKIPPED: the member check (needs VaM and a .NET SDK)")
+        return 0
     with open(STUB, encoding="utf-8") as f:
         source = f.read()
+    wanted = sorted({*VAM_TYPES.values(), *INHERITED_FROM.values()})
+    try:
+        real = reflection_names.members(ASSEMBLY, wanted)
+    except RuntimeError as exc:
+        print(f"--- stub freshness CANNOT GRADE: {exc} ---")
+        return 2
 
-    missing: list[str] = []
+    # A type VaM lacks is named once, not member by member.
+    missing = [f"the type {name}" for name in wanted if name not in real]
     checked = 0
-    for type_name, probe_name in VAM_TYPES.items():
+    for type_name, real_name in VAM_TYPES.items():
         declared = _stub_members(source, type_name)
         if not declared:
             if type_name in EXPECTED_MEMBERLESS:
@@ -503,17 +471,11 @@ def _member_main() -> int:
                 f"matching this type, so it is no longer being checked at all"
             )
             continue
-        real = _real_members(probe_name)
-        if real is None:
-            print(f"SKIPPED: cannot probe {probe_name} (VaM assemblies or Cecil probe unavailable)")
-            return 0
-        base = INHERITED_FROM.get(type_name)
-        if base is not None:
-            real = real | (_real_members(base) or set())
+        if real_name not in real:
+            continue
+        known = real[real_name] | real.get(INHERITED_FROM.get(type_name, ""), set())
         checked += len(declared)
-        for name in sorted(declared):
-            if name not in real:
-                missing.append(f"{type_name}.{name}")
+        missing += [f"{type_name}.{name}" for name in sorted(declared - known)]
 
     for name in missing:
         print(f"STUB DRIFT: {name} is declared in the stub but NOT in the real VaM assemblies")

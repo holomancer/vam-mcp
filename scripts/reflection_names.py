@@ -20,6 +20,7 @@ from __future__ import annotations
 import argparse
 import subprocess
 import sys
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -229,6 +230,20 @@ def _run_tool(dll: Path, lines: list[str]) -> list[str]:
     if proc.returncode != 0:
         raise RuntimeError(f"reflection_names reader failed on {dll}: {proc.stderr[-800:]}")
     return [line.strip() for line in proc.stdout.splitlines() if line.strip()]
+
+
+def members(dll: Path, types: Sequence[str]) -> dict[str, set[str]]:
+    """{type: the public methods, properties and fields it declares itself} for each of `types`
+    (namespace-qualified, nested as "Outer+Inner") that is in `dll`; one that is not is left out."""
+    proc = _sh(["dotnet", str(_tool()), "members", str(dll)], "\n".join(types) + "\n")
+    if proc.returncode != 0:
+        raise RuntimeError(f"reflection_names reader failed on {dll}: {proc.stderr[-800:]}")
+    found: dict[str, set[str]] = {}
+    for line in proc.stdout.splitlines():
+        type_name, _, member = line.strip().partition("|")
+        if type_name:
+            found.setdefault(type_name, set()).update({member} - {""})
+    return found
 
 
 def check(vam_root: Path) -> dict[str, list[str]]:

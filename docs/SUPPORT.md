@@ -7,7 +7,7 @@ Stated as tested, not as hoped. "Untested" means nobody has run it, not that it 
 | | tested | notes |
 |---|---|---|
 | **OS** | Windows 11 | VaM is Windows-only; launching and closing VaM (`vam_process`) is Windows-only by design. |
-| **VaM** | 1.22.0.13 | Recorded on 2026-10-08. The plugin is compiled against VaM's own `Assembly-CSharp.dll`, so an older VaM may lack members it calls. `scripts/stub_freshness.py` checks the committed API stub against a local install, and is a maintainer tool that also needs a Cecil probe script (`VAM_MCP_PROBE_API`). |
+| **VaM** | 1.22.0.13 | Recorded on 2026-10-08. The plugin is compiled against VaM's own `Assembly-CSharp.dll`, so an older VaM may lack members it calls. `scripts/stub_freshness.py` checks the committed API stub against a local install, and is a maintainer tool that also needs a .NET SDK. |
 | **VR mode** | untested live | Desktop mode is what is exercised. Moving the view in VR (`vam_core_camera_vr`; the ordinary camera refuses it) is unit-tested only. |
 | **BepInEx** | 5.4.23.4 (x64, Unity Mono) | BepInEx 6 is not supported. |
 | **VPB** | 0.32.688 | Optional. When present, on-demand (disabled) packages are mounted through VPB's own loader. Running without VPB is untested. |
