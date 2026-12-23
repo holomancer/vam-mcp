@@ -113,13 +113,14 @@ from vam_mcp.auth import (  # noqa: E402
     prove_token,
     read_bridge_info,
 )
-from vam_mcp.configure import explicit_vam_root  # noqa: E402
+from vam_mcp.configure import resolve_vam_root  # noqa: E402
 from vam_mcp.wire import Frame, FrameReader, FrameType, encode_frame  # noqa: E402
 
 #: Git-ignored; live_smoke.py writes its runs here too.
 EVIDENCE = ROOT / "live-evidence"
-#: `VAM_MCP_VAM_ROOT` when it names a folder.
-VAM_ROOT = explicit_vam_root() or Path(r"C:\Games\VaMX")
+#: `VAM_MCP_VAM_ROOT`, else detection, as the hub resolves it.
+_FOUND = resolve_vam_root()
+VAM_ROOT = _FOUND.root or Path("<no VaM folder>")
 VAM_EXE = VAM_ROOT / "VaM.exe"
 SCENE_ARG = "--vpb.vds.scene=Saves/scene/MeshedVR/default.json"
 LOG = str(VAM_ROOT / "logs" / "vammcp_live.log")
@@ -622,6 +623,9 @@ async def run(args: argparse.Namespace) -> None:
     launch = not args.no_launch
     log = log_path(args)
     OUT["data"]["run"] = {"port": port, "launched": launch, "log": str(log)}
+    if _FOUND.root is None:
+        invalid(f"{_FOUND.reason}. Set VAM_MCP_VAM_ROOT to the VaM folder.")
+        return
     try:
         token = read_bridge_info(hub_store_dir(VAM_ROOT)).token
     except AuthError as exc:

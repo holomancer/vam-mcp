@@ -5,11 +5,10 @@ Serves the hub's listener (the hub listens, VaM dials out), waits for the plugin
 handshake, polls ``ping`` until it reports ``ready`` (a cold VaM takes about 60 s), then sets
 ``CoreControl.GlobalLighting.masterIntensity`` (always present, a float), confirms it by read-back
 and a fresh get, and puts the original value back. After that it reads the atom with
-``describe_atom``, tries ``remove_atom`` and loads the open scene again.
+``describe_atom``, adds an Empty called ``VamMcpScratch`` and removes it, and loads the open scene
+again.
 
-It loads the open scene again from its file, so UNSAVED CHANGES IN THE SCENE ARE LOST, and an atom
-called ``ClaudeMcpScratch``, ``Empty`` or ``Empty#2`` is removed on the way (it comes back only if
-the scene file has it).
+It loads the open scene again from its file, so UNSAVED CHANGES IN THE SCENE ARE LOST.
 
 Prints a JSON summary and exits 0 on a clean round-trip, 1 otherwise. Launch VaM (with the built
 VamMcpBridge.dll deployed) AFTER this is listening; the plugin retries the dial every 2s. Stop the
@@ -33,6 +32,8 @@ from vam_mcp.transport import TransportError, VamResponse
 ATOM = "CoreControl"
 STORABLE = "GlobalLighting"
 PARAM = "masterIntensity"
+#: The atom the remove_atom check adds for itself.
+SCRATCH = "VamMcpScratch"
 POLL = 1.0
 
 _state = {"handled": False}
@@ -105,8 +106,8 @@ async def _round_trip(client: object, ready_timeout: float) -> None:
     restored = _num(r) if r.ok else None
     steps.append({"step": "restore", "restored": restored})
 
-    # 6. describe_atom (drill-down and pagination), remove_atom on a disposable atom, and load_scene
-    # on the scene that is already open.
+    # 6. describe_atom (drill-down and pagination), remove_atom on an atom of its own, and
+    # load_scene on the scene that is already open.
     ops_ok = await _verify_scene_ops(client, steps, op_timeout, scene)
 
     ok = (
@@ -126,8 +127,8 @@ async def _round_trip(client: object, ready_timeout: float) -> None:
 async def _verify_scene_ops(client: object, steps: list, op_timeout: float, scene: str) -> bool:
     """Check describe_atom, remove_atom and load_scene.
 
-    describe_atom only reads. remove_atom takes an atom with a disposable name, or a name that does
-    not exist when the scene has none. load_scene loads the open scene again.
+    describe_atom only reads. remove_atom takes the atom this check added. load_scene loads the
+    open scene again.
     """
     ok = True
 
@@ -193,35 +194,15 @@ async def _verify_scene_ops(client: object, steps: list, op_timeout: float, scen
     if not d3.ok or (expected is not None and page != expected):
         ok = False
 
-    # --- remove_atom: only an atom with a disposable name -----------------------------------------
-    victim = None
-    for candidate in ("ClaudeMcpScratch", "Empty", "Empty#2"):
-        c = await client.call("describe_atom", {"atom": candidate}, timeout=op_timeout)  # type: ignore[attr-defined]
-        if c.ok:
-            victim = candidate
-            break
-    if victim is None:
-        steps.append(
-            {
-                "step": "remove_atom",
-                "skipped": "no disposable atom in this scene (needs an Empty); op exercised by "
-                "its error path instead",
-            }
-        )
-        # Exercise the error path: removing a non-existent atom must be a clean item_missing.
-        miss = await client.call(  # type: ignore[attr-defined]
-            "remove_atom", {"atom": "NoSuchAtom__vammcp"}, timeout=op_timeout
-        )
-        steps.append(
-            {
-                "step": "remove_atom.missing",
-                "ok_expected_false": not miss.ok,
-                "category": miss.category,
-            }
-        )
-        if miss.ok or miss.category != "item_missing":
-            ok = False
+    # --- remove_atom: an atom this check adds -----------------------------------------------------
+    added = await client.call(  # type: ignore[attr-defined]
+        "add_atom", {"type": "Empty", "id": SCRATCH}, timeout=op_timeout
+    )
+    if not added.ok or not isinstance(added.content, dict):
+        steps.append({"step": "add_atom", "ok": False, "error": added.error})
+        ok = False
     else:
+        victim = str(added.content.get("created", ""))  # VaM suffixes a name already taken
         rm = await client.call("remove_atom", {"atom": victim}, timeout=op_timeout)  # type: ignore[attr-defined]
         gone = await client.call("describe_atom", {"atom": victim}, timeout=op_timeout)  # type: ignore[attr-defined]
         steps.append(
@@ -230,7 +211,7 @@ async def _verify_scene_ops(client: object, steps: list, op_timeout: float, scen
         if not rm.ok or gone.ok:
             ok = False
 
-    # --- load_scene: load the SAME scene again (an atom its file holds comes back) ----------------
+    # --- load_scene: load the SAME scene again ----------------
     if scene:
         ls = await client.call("load_scene", {"path": scene}, timeout=op_timeout)  # type: ignore[attr-defined]
         steps.append(

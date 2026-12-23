@@ -7,6 +7,9 @@ what a chat client displayed can read the wrong shape. Ground a check's fields w
 before writing it, and record what it prints in tests/fixtures/smoke/. Replies are parsed by the
 harness's own `parse_result`, so the two cannot drift apart.
 
+What it prints has the replies' shapes and made-up times, process ids, VaM and home folders and
+package names (`scrub`), so it can be committed as it is. `--raw` prints the real values.
+
 Usage (reads need no lease; a write takes it implicitly when it is free):
     python scripts/smoke_probe.py vam_core_get_state '{}' vam_lease '{"mode": "status"}'
     python scripts/smoke_probe.py tools/list '{"names": ["vam_core_get_state"]}'
@@ -22,11 +25,85 @@ from __future__ import annotations
 import asyncio
 import importlib.util
 import json
+import re
 import sys
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+
+from vam_mcp.configure import resolve_vam_root  # noqa: E402
+
 PROTOCOL_LISTING = "tools/list"
+#: The first time a recording holds becomes this one; the rest keep their distance from it.
+MADE_UP_START = datetime(2026, 1, 1, 10, tzinfo=UTC)
+_ISO = re.compile(r"\b\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z")
+_SESSION = re.compile(r"\bclaude:(\d+)")
+#: `Creator.Name` of a package, followed by its version.
+_PACKAGE = re.compile(
+    r"(?<![\w.-])([A-Za-z_][\w-]*\.[A-Za-z_][\w-]*)(?=\.(?:\d+|latest)(?!\w|\.\d))"
+)
+_PID_KEYS = ("pid", "launcher_pid")
+_FILETIME_KEYS = ("started", "launcher_started")
+_FILETIME_EPOCH = datetime(1601, 1, 1, tzinfo=UTC)
+
+
+def _ticks(moment: datetime) -> int:
+    """A Windows FILETIME: 100 ns steps since 1601."""
+    return (moment - _FILETIME_EPOCH) // timedelta(microseconds=1) * 10
+
+
+def scrub(value: Any, vam_root: Path | None, seen: dict[str, Any] | None = None) -> Any:
+    """A copy of a reply that is safe to record. Shapes, order and intervals stay.
+
+    Pass one `seen` to every reply of a recording, so a process or package keeps its made-up
+    name."""
+    seen = {} if seen is None else seen
+    pids: dict[int, int] = seen.setdefault("pids", {})
+    packages: dict[str, str] = seen.setdefault("packages", {})
+
+    def pid(real: int) -> int:
+        return pids.setdefault(real, 1001 + len(pids))
+
+    def shift(real: datetime) -> datetime:
+        offset: timedelta = seen.setdefault("offset", MADE_UP_START - real)
+        return real + offset
+
+    def moment(match: re.Match[str]) -> str:
+        real = datetime.fromisoformat(match[0].replace("Z", "+00:00"))
+        spec = "microseconds" if match[1] else "seconds"
+        return shift(real).isoformat(timespec=spec).replace("+00:00", "Z")
+
+    def text(s: str) -> str:
+        for folder, fake in ((vam_root, "C:/VaM"), (Path.home(), "C:/Users/someone")):
+            if folder is None:
+                continue
+            for sep in ("\\", "/"):
+                real = folder.as_posix().replace("/", sep)
+                made = fake.replace("/", sep)
+                s = re.sub(re.escape(real), lambda _m, made=made: made, s, flags=re.IGNORECASE)
+        s = _ISO.sub(moment, s)
+        s = _SESSION.sub(lambda m: f"claude:{pid(int(m[1]))}", s)
+        return _PACKAGE.sub(
+            lambda m: packages.setdefault(m[1], f"Creator.Package{len(packages) + 1}"), s
+        )
+
+    def walk(item: Any, key: str = "") -> Any:
+        if isinstance(item, dict):
+            return {text(str(k)): walk(v, str(k)) for k, v in item.items()}
+        if isinstance(item, list):
+            return [walk(v, key) for v in item]
+        if isinstance(item, str):
+            return text(item)
+        if isinstance(item, int) and key in _PID_KEYS:
+            return pid(item)
+        if isinstance(item, int) and key in _FILETIME_KEYS:
+            real = _FILETIME_EPOCH + timedelta(microseconds=item // 10)
+            return _ticks(shift(real)) + item % 10
+        return item
+
+    return walk(value)
 
 
 class UsageError(ValueError):
@@ -82,11 +159,17 @@ def release_at_end(err_before: bool, before: Any, after: Any) -> bool:
     return _holder(before) is None and you is not None and _holder(after) == you
 
 
-async def _probe(pairs: list[tuple[str, dict[str, Any]]]) -> None:
+async def _probe(pairs: list[tuple[str, dict[str, Any]]], raw: bool) -> None:
     from mcp import ClientSession
     from mcp.client.stdio import StdioServerParameters, stdio_client
 
     parse_result = _harness().parse_result
+    vam_root = resolve_vam_root().root
+    seen: dict[str, Any] = {}
+
+    def show(record: dict[str, Any]) -> None:
+        print(json.dumps(record if raw else scrub(record, vam_root, seen), indent=2))
+
     params = StdioServerParameters(command=sys.executable, args=["-m", "vam_mcp"])
     async with stdio_client(params) as (read, write), ClientSession(read, write) as session:
         await session.initialize()
@@ -100,20 +183,17 @@ async def _probe(pairs: list[tuple[str, dict[str, Any]]]) -> None:
                     if wanted
                     else sorted(t.name for t in listed)
                 )
-                print(json.dumps({"tool": name, "arguments": arguments, "reply": reply}, indent=2))
+                show({"tool": name, "arguments": arguments, "reply": reply})
                 continue
             err, parsed = parse_result(await session.call_tool(name, arguments))
-            print(
-                json.dumps(
-                    {
-                        "tool": name,
-                        "arguments": arguments,
-                        "isError": err,
-                        "type": type(parsed).__name__,
-                        "reply": parsed,
-                    },
-                    indent=2,
-                )
+            show(
+                {
+                    "tool": name,
+                    "arguments": arguments,
+                    "isError": err,
+                    "type": type(parsed).__name__,
+                    "reply": parsed,
+                }
             )
         _, after = parse_result(await session.call_tool("vam_lease", {"mode": "status"}))
         if release_at_end(err_before, before, after):
@@ -128,12 +208,14 @@ async def _probe(pairs: list[tuple[str, dict[str, Any]]]) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
+    words = list(sys.argv[1:] if argv is None else argv)
+    raw = "--raw" in words
     try:
-        pairs = parse_args(list(sys.argv[1:] if argv is None else argv))
+        pairs = parse_args([w for w in words if w != "--raw"])
     except UsageError as exc:
         print(f"smoke_probe: {exc}\n{__doc__}", file=sys.stderr)
         return 2
-    asyncio.run(_probe(pairs))
+    asyncio.run(_probe(pairs, raw))
     return 0
 
 

@@ -638,3 +638,21 @@ def test_a_member_failure_outranks_cannot_grade(
 ) -> None:
     _gate_world(monkeypatch, tmp_path, members=1)
     assert sf.main() == 1
+
+
+@pytest.mark.parametrize(("installs", "exit_code"), [(0, 0), (2, 2)], ids=["none", "two"])
+def test_no_single_vam_is_skipped_only_when_there_is_none(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    installs: int,
+    exit_code: int,
+) -> None:
+    found = tuple(tmp_path / f"VaM{i}" for i in range(installs))
+    monkeypatch.setattr(sf, "VAM_ROOT", None)
+    monkeypatch.setattr(sf, "ASSEMBLY", None)
+    monkeypatch.setattr(sf, "installed_vams", lambda: found, raising=False)
+    assert sf.main() == exit_code
+    out = capsys.readouterr().out
+    assert ("SKIPPED" in out) is (installs == 0)
+    assert ("CANNOT GRADE" in out) is (installs != 0)

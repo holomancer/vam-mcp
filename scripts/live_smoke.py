@@ -27,7 +27,7 @@ as SHA-stamped evidence.
 
 Usage (VaM running with any scene open, which is saved and put back -- with --no-scene, VaM's New
 scene; take the lease's turn like any other session):
-    python scripts/live_smoke.py --vam-root C:/Games/VaMX [--evidence live-evidence/live-smoke.json]
+    python scripts/live_smoke.py [--vam-root C:/VaM] [--evidence live-evidence/live-smoke.json]
         [--no-scene]
     python scripts/live_smoke.py --list
 """
@@ -56,6 +56,10 @@ from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+
+from vam_mcp.configure import resolve_vam_root  # noqa: E402
 
 Call = Callable[[str, dict[str, Any]], Awaitable[tuple[bool, Any]]]
 
@@ -5956,7 +5960,7 @@ async def under_the_lease(
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     ap = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
-    ap.add_argument("--vam-root", default="C:/Games/VaMX")
+    ap.add_argument("--vam-root", help="the VaM folder (else VAM_MCP_VAM_ROOT, else detected)")
     ap.add_argument("--evidence", default="live-evidence/live-smoke.json")
     ap.add_argument("--list", action="store_true", help="list the checks and exit")
     ap.add_argument(
@@ -5997,6 +6001,12 @@ def main(argv: list[str] | None = None) -> int:
         for fn in checks_for({"no_scene": args.no_scene}):
             print(fn.__name__)
         return 0
+    if not args.vam_root:
+        found = resolve_vam_root()
+        if found.root is None:
+            print(f"{found.reason}. Pass --vam-root <VaM folder>", file=sys.stderr)
+            raise SystemExit(2)
+        args.vam_root = str(found.root)
     try:
         results = asyncio.run(_live(args.vam_root, args.no_scene))
     except BaseExceptionGroup as group:

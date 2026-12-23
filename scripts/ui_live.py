@@ -28,7 +28,7 @@ longer matches, so a SECOND set must be refused (`readback_mismatch`) and leave 
 
 NOTHING AUDIBLE. The Person is removed in a `finally`. A checkpoint, the copied fixture in
 `Custom/Scripts/VamMcpUiFixture/` and `live-evidence/ui-live.json` stay. With no scene open it loads
-VaM's stock default scene. The VaM folder is `VAM_MCP_VAM_ROOT`, else `C:\\Games\\VaMX`.
+VaM's stock default scene. The VaM folder is `VAM_MCP_VAM_ROOT`, else detected.
 """
 
 from __future__ import annotations

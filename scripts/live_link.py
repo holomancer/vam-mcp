@@ -7,9 +7,10 @@ Kept apart from `live_capture.py`: that module imports `safety_model_live` for i
 
 from __future__ import annotations
 
-import os
 from pathlib import Path
 from typing import Any
+
+from vam_mcp.configure import resolve_vam_root
 
 # --- the authenticated live link ------------------------------------------------------------------
 #: The plugin refuses to run anything until the hub proves, over the plugin's nonce, that it knows
@@ -21,9 +22,10 @@ from typing import Any
 #: is already running or starts later.
 
 
-#: The VaM folder: `VAM_MCP_VAM_ROOT`, else the usual one. `bridge_info.json` is written there. It
-#: must be the root the plugin reads, or the token never matches.
-VAM_ROOT_FOR_LINK = Path(os.environ.get("VAM_MCP_VAM_ROOT", "").strip() or r"C:\Games\VaMX")
+#: The VaM folder: `VAM_MCP_VAM_ROOT`, else detection, as the hub resolves it. `bridge_info.json`
+#: is written there. It must be the root the plugin reads, or the token never matches.
+_FOUND = resolve_vam_root()
+VAM_ROOT_FOR_LINK = _FOUND.root or Path("<no VaM folder>")
 
 
 def provision_link_verifier(*, host: str = "127.0.0.1", port: int = 8760) -> Any:
@@ -31,6 +33,8 @@ def provision_link_verifier(*, host: str = "127.0.0.1", port: int = 8760) -> Any
     from vam_mcp.auth import HandshakeVerifier, provision
     from vam_mcp.runtime import PROTOCOL_VERSION
 
+    if _FOUND.root is None:
+        raise SystemExit(f"{_FOUND.reason}. Set VAM_MCP_VAM_ROOT to the VaM folder.")
     info = provision(VAM_ROOT_FOR_LINK, host=host, port=port, protocol=PROTOCOL_VERSION)
     return HandshakeVerifier(expected_token=info.token, expected_protocol=PROTOCOL_VERSION)
 

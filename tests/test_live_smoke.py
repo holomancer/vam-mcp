@@ -17,6 +17,8 @@ from typing import Any
 
 import pytest
 
+from vam_mcp import configure
+
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "live_smoke.py"
 _spec = importlib.util.spec_from_file_location("live_smoke", SCRIPT)
 assert _spec is not None and _spec.loader is not None
@@ -419,3 +421,19 @@ def test_a_real_error_inside_the_task_group_is_not_swallowed(
     while isinstance(leaf, BaseExceptionGroup):
         leaf = leaf.exceptions[0]
     assert isinstance(leaf, RuntimeError)
+
+
+def test_the_suite_refuses_to_start_without_a_vam_folder(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    none = configure.Detection(None, (), "no VaM install found in any known location")
+    monkeypatch.setattr(smoke, "resolve_vam_root", lambda *a, **k: none, raising=False)
+
+    async def never(*_a: Any) -> list[dict[str, Any]]:
+        raise AssertionError("the suite must not start")
+
+    monkeypatch.setattr(smoke, "_live", never)
+    with pytest.raises(SystemExit) as stop:
+        smoke.main(["--evidence", "unused.json"])
+    assert stop.value.code == 2
+    assert "no VaM install found" in capsys.readouterr().err
