@@ -8,7 +8,8 @@ before writing it, and record what it prints in tests/fixtures/smoke/. Replies a
 harness's own `parse_result`, so the two cannot drift apart.
 
 What it prints has the replies' shapes and made-up times, process ids, VaM and home folders and
-package names (`scrub`), so it can be committed as it is. `--raw` prints the real values.
+package names (`scrub`). Read it before you commit it: a creator's, scene's or look's name outside a
+package id is still the real one. `--raw` prints the real values.
 
 Usage (reads need no lease; a write takes it implicitly when it is free):
     python scripts/smoke_probe.py vam_core_get_state '{}' vam_lease '{"mode": "status"}'
@@ -55,7 +56,7 @@ def _ticks(moment: datetime) -> int:
 
 
 def scrub(value: Any, vam_root: Path | None, seen: dict[str, Any] | None = None) -> Any:
-    """A copy of a reply that is safe to record. Shapes, order and intervals stay.
+    """A copy of a reply with made-up values. Shapes, order and intervals stay.
 
     Pass one `seen` to every reply of a recording, so a process or package keeps its made-up
     name."""

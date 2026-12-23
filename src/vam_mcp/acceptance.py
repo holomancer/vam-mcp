@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 """LIVE acceptance harness policy: golden diffs, black-frame guard, drift, flakiness.
 
-The live tier is where "it worked" is *proved* rather than asserted, It guards against these
+The live tier is where "it worked" is *proved* rather than asserted. It guards against these
 failures:
 
 * **black-frame / black-skin guard** -- a Person rendered with no real-time light comes out a BLACK
