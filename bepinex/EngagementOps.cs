@@ -317,7 +317,7 @@ namespace VamMcp
         {
             float seconds, hz;
             bool capped, simClock;
-            JSONNode argError = ParseSamplingArgs(args, "engagement window", out seconds, out capped, out hz,
+            JSONNode argError = ParseSamplingArgs(args, out seconds, out capped, out hz,
                                                   out simClock);
             if (argError != null) return argError;
             JSONNode nonFinite = NonFiniteArg(args, "debounceSeconds", "reversalMin");

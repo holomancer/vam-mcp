@@ -1662,8 +1662,7 @@ namespace VamMcp
         // a self-fulfilling check.
         //
         // Instead it re-ENUMERATES the geometry's bool param names and requires a name for this
-        // item to EXIST there, then reads that name's value fresh. That view
-        // agreed with the RENDER
+        // item to EXIST there, then reads that name's value fresh. That view agreed with the RENDER
         // while `di.active` + sub-storables did not -- including one run reporting
         // worn/complete/reverified=true against 45 changed pixels out of a million.
         static bool WornAccordingToCatalog(DAZCharacterSelector dcs, string paramKey)

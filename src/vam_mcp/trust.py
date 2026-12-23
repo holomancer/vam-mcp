@@ -50,10 +50,6 @@ class TrustError(RuntimeError):
     """A trust-store operation that must fail CLOSED (e.g. an unacknowledged injection flag)."""
 
 
-#: Capabilities a third-party MVRScript CAN reach despite the sandbox, which blocks only
-#: Reflection.
-
-
 def declarations_content_hash(declarations: Iterable[Any]) -> str:
     """Hash the tools a provider ADVERTISES, so any change to them lapses its opt-in.
 

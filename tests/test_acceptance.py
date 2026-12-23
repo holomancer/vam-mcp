@@ -54,20 +54,12 @@ def test_luminance_stats_are_reported() -> None:
 # --- the gate ------------------------------------------------------------------------------------
 
 
-def test_an_advisory_failure_does_not_fail_the_gate() -> None:
-    assert not gate_failed([CheckResult(False, "looks wrong", blocking=False)])
-
-
-def test_a_blocking_failure_does_fail_the_gate() -> None:
-    assert gate_failed([black_frame_guard(BLACK)])
+def test_one_failure_among_passes_fails_the_gate() -> None:
+    assert gate_failed([CheckResult(True), black_frame_guard(BLACK)])
 
 
 def test_a_clean_set_passes_the_gate() -> None:
     assert not gate_failed([black_frame_guard(LIT)])
-
-
-def test_check_result_defaults_to_blocking() -> None:
-    assert CheckResult(True).blocking is True
 
 
 # --- harness realism -------------------------------------------------------------------------

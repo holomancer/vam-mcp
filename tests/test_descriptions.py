@@ -153,6 +153,5 @@ def test_the_instructions_name_watchs_hold_mode() -> None:
     # searches still learns a write can be checked to the drawn frame.
     from vam_mcp.server import build_instructions
 
-    # `build_instructions` does not read the router, so None will do.
     text = build_instructions()
     assert re.search(r"vam_core_watch \([^)]*\bhold\b", text)

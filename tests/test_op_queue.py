@@ -162,6 +162,24 @@ async def test_handler_error_propagates_and_lane_survives() -> None:
     await q.aclose()
 
 
+async def test_an_op_that_cancels_itself_fails_alone_and_the_lane_survives() -> None:
+    q = SerialOpQueue(per_client_cap=1)
+    q.start()
+
+    async def cancelled() -> None:
+        raise asyncio.CancelledError
+
+    with pytest.raises(OpQueueError) as exc:
+        await asyncio.wait_for(q.submit("c", OpClass.MUTATE, cancelled), 5)
+    assert exc.value.category is ErrorCategory.INTERNAL
+    # Its place is free again and the worker still drains: the cap of 1 admits the next op.
+    order: list[str] = []
+    assert (
+        await asyncio.wait_for(q.submit("c", OpClass.READ, _recorder(order, "next")), 5) == "next"
+    )
+    await q.aclose()
+
+
 async def test_capacity_is_released_after_completion() -> None:
     # After ops complete, depth/per-client counts reset so fresh submits are admitted.
     q = SerialOpQueue(max_depth=2, per_client_cap=1)

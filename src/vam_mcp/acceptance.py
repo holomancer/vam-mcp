@@ -36,12 +36,11 @@ class LuminanceStats:
 
 @dataclass(frozen=True)
 class CheckResult:
-    """A harness verdict. ``blocking`` False = advisory: it flags, never fails."""
+    """A harness verdict."""
 
     passed: bool
     reason: str = ""
     score: float | None = None
-    blocking: bool = True
 
 
 def luminance_stats(pixels: Sequence[float]) -> LuminanceStats:
@@ -188,5 +187,5 @@ def capture_gate(
 
 
 def gate_failed(results: Sequence[CheckResult]) -> bool:
-    """True when any BLOCKING check failed; advisory failures never fail the gate."""
-    return any((not r.passed) and r.blocking for r in results)
+    """True when any check failed."""
+    return any(not r.passed for r in results)

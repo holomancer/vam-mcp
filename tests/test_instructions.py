@@ -30,13 +30,13 @@ from vam_mcp.testing import MockVamTransport
 from vam_mcp.trust import TrustStore
 
 
-def _router(policy: PolicyEngine | None = None) -> HubRouter:
+def _router() -> HubRouter:
     registry = ProviderRegistry()
     registry.register("core", ProviderKind.CORE, [])
     dispatcher = CoreDispatcher(
         transport=MockVamTransport(),
         queue=SerialOpQueue(),
-        policy=policy or PolicyEngine(),
+        policy=PolicyEngine(),
         now=lambda: 1000.0,
         registry=registry,
         trust=TrustStore(),
