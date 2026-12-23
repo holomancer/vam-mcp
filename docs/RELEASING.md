@@ -16,10 +16,11 @@ else here is done by hand, in order.
    compares it with the release tag, so a plugin that lags tells every user, forever, that an update
    is waiting.
 2. **Cut the CHANGELOG, and check the user docs against it.** Rename `## [Unreleased]` to
-   `## [<version>] - <date>` and start a new, empty `## [Unreleased]` above it. Then read every entry
-   of the cut section against the docs users read: `README.md` (install, "More info", the tool list
-   and count), `bundle/README.txt`, `docs/PERMISSIONS.md` and `docs/SUPPORT.md`. Each change a user
-   would notice (a default, a setting, a tool, something shown in VaM, something that goes online or
+   `## [<version>] - <date>` and start a new, empty `## [Unreleased]` above it. Each entry is one
+   short sentence that says what changed or was fixed, and the GitHub release uses the same list. Then
+   read every entry of the cut section against the docs users read: `README.md` (install, "More
+   info", the tool list and count), `bundle/README.txt`, `docs/PERMISSIONS.md` and
+   `docs/SUPPORT.md`. Each change a user would notice (a default, a setting, a tool, something shown in VaM, something that goes online or
    changes files by itself) must be described there, not only in the CHANGELOG and
    `docs/DEVELOPMENT.md`. Fix any gap before tagging.
 3. **Run the checks.** `python scripts/release_check.py` (version agreement across all three, the
