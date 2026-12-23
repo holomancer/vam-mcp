@@ -98,26 +98,22 @@ namespace VamMcp.Tests
             {
                 Logged().Clear();
                 var trust = Verified(w.Bridge);
-                w.Bridge.T_HandleHubFrame(trust, frames[0]);
-                w.Bridge.T_ObserveUpdateNotice();
-                // The fixture's release is said only while it is newer than this bridge: once this
-                // bridge IS that release the line is dropped, and the test must hold then too.
-                SaidIfAboutAnotherBuild(frames[0].Payload);
+                SaidAsAnotherBuild(w, trust, frames[0]);
             }
         }
 
-        /// <summary>A fixture's news is logged, worded with its own release, exactly when it is
-        /// about another build than this one (`AboutAnotherBuild`); otherwise nothing is.</summary>
-        static void SaidIfAboutAnotherBuild(JSONNode payload)
+        /// <summary>The fixture's news is logged, worded with its release. The release is replaced by
+        /// one no bridge has: news about the running build is not said.</summary>
+        static void SaidAsAnotherBuild(VamWorld w, VamMcpBridge.HubTrust trust, Frame frame)
         {
-            string version = payload["latestRelease"].Value;
+            const string version = "999.0.0";
+            JSONNode payload = frame.Payload;
+            Assert.NotEqual("", payload["latestRelease"].Value);
+            payload["latestRelease"] = version;
             string state = UpdateText.KnownState(payload["updateState"].Value);
             Assert.NotNull(state);
-            if (!VamMcpBridge.AboutAnotherBuild(version, state))
-            {
-                Assert.Empty(Logged());
-                return;
-            }
+            Assert.NotEqual(VamMcpBridge.FrameAction.DropLink, w.Bridge.T_HandleHubFrame(trust, frame));
+            w.Bridge.T_ObserveUpdateNotice();
             Assert.Single(Logged());
             Assert.Equal(UpdateText.For(state, version, payload["updateControls"].Value == "1"),
                 Logged()[0]);
@@ -138,11 +134,8 @@ namespace VamMcp.Tests
             {
                 Logged().Clear();
                 var trust = Verified(w.Bridge);
-                Assert.NotEqual(
-                    VamMcpBridge.FrameAction.DropLink, w.Bridge.T_HandleHubFrame(trust, frames[0]));
+                SaidAsAnotherBuild(w, trust, frames[0]);
                 Assert.Equal(2, w.Bridge.T_AiSessions);
-                w.Bridge.T_ObserveUpdateNotice();
-                SaidIfAboutAnotherBuild(frames[0].Payload);
             }
         }
 

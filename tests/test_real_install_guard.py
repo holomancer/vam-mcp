@@ -95,7 +95,6 @@ def test_a_hit_the_hub_swallows_is_still_recorded_and_the_real_lease_is_never_ta
     assert out is None, "the hook swallowed the refusal, as it does in the hub"
     assert hits and str(lease_file) in hits[0]
     assert not lease_file.exists()
-    hits.clear()  # recorded on purpose; this list is the test's own, not the one conftest checks
 
 
 def test_other_files_are_written_as_usual(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:

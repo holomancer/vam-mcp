@@ -109,8 +109,14 @@ async def test_a_plugin_that_cannot_answer_does_not_block_the_load() -> None:
     # Not knowing is not "missing": the plugin's own check at load time still refuses a path VaM
     # cannot find.
     disp, calls = _rig({"unknown": True})
-    r = await disp.preview_irreversible("p", "vam_core_load_scene", {"path": "Saves/scene/A.json"})
+    args = {"path": "Saves/scene/A.json"}
+    prev = await disp.preview_irreversible("p", "vam_core_load_scene", args)
+    assert prev.ok, prev.error
+    r = await disp.commit_irreversible(
+        "p", "c", "vam_core_load_scene", args, str(prev.content["commit_token"])
+    )
     assert r.ok, r.error
+    assert calls[-1] == "load_scene"
 
 
 def test_the_scene_argument_says_what_a_path_is_and_what_the_check_does() -> None:

@@ -73,8 +73,9 @@ def test_a_hash_change_requires_re_opt_in() -> None:
 
 
 def test_an_earlier_hash_is_not_covered_by_a_grant_for_a_later_one() -> None:
-    # Opted in at v2's hash; serving v1 instead is refused.
+    # Opted in at v1, then at v2: the later grant replaces the earlier, so serving v1 is refused.
     store = TrustStore()
+    store.opt_in("acme", HASH_V1)
     store.opt_in("acme", HASH_V2)
     assert not authorize_provider(ProviderKind.PLUGIN, "acme", HASH_V1, store).allowed
 

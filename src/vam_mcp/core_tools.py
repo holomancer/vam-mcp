@@ -2220,6 +2220,22 @@ def _float_reply(content: Any) -> float | None:
     return value if math.isfinite(value) else None
 
 
+def _view_came_back(reset: VamResponse | None) -> tuple[bool, str | None]:
+    """Whether the user has their view back after a reset, by the bridge's own reading, and the
+    reason when they do not. A reset with nothing to put back (no drift reading) leaves the view
+    where the user had it; one deferred to a running capture has not happened yet."""
+    if reset is None or not reset.ok:
+        return False, (reset.error or None) if reset is not None else None
+    content = reset.content
+    if not isinstance(content, dict) or "restored" not in content:
+        return False, None
+    if _truthy(content["restored"]):
+        return True, None
+    if "driftMeters" not in content and not _truthy(content.get("deferred")):
+        return True, None
+    return False, str(content.get("reason") or "") or None
+
+
 def _framing_blocker(report: dict[str, Any], parts: Sequence[str] = ()) -> str | None:
     """The atom a framing named as its blocker, cut for hub prose (scene-authored text). With
     `parts`, the blocker of those rows first (what hides the HEAD, not a leg)."""
@@ -4401,7 +4417,10 @@ class CoreDispatcher:
         if restore and result.ok and isinstance(result.content, dict):
             # 'achieved' / 'hudOffsetMeters' describe the view the op made,
             # which the restore just put back; say so, so they are not read as the live view.
-            result.content["viewRestored"] = True
+            view_back, why_not = _view_came_back(reset_reply)
+            result.content["viewRestored"] = view_back
+            if why_not:
+                result.content["viewRestoreReason"] = why_not
             # The fov is part of the view the reset put back, and the reset says
             # whether it came back by effect. Only when this call set one.
             restored = reset_reply.content if reset_reply is not None else None
@@ -4534,9 +4553,11 @@ class CoreDispatcher:
                     )
         restored = reset.content if reset is not None and isinstance(reset.content, dict) else {}
         # By effect: the bridge says whether the view came back (drift under its bound).
-        view_back = bool(reset is not None and reset.ok) and _truthy(restored.get("restored"))
+        view_back, why_not = _view_came_back(reset)
         fov_back = _truthy(restored.get("fovRestored"))
         back = "the view was put back" if view_back else "the view did NOT come back"
+        if why_not:
+            back += f" ({why_not})"
         frame_report = framed.content if isinstance(framed.content, dict) else {}
         if saved is None:
             # A thumbnail without the head is worse than none.
@@ -4578,6 +4599,8 @@ class CoreDispatcher:
         if lighting is not None:
             content["lightingLift"] = lighting
         content["viewRestored"] = view_back
+        if why_not:
+            content["viewRestoreReason"] = why_not
         content["fovRestored"] = fov_back
         return VamResponse(ok=True, content=content)
 

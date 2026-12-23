@@ -11,6 +11,7 @@ command, and nothing short of it proves the grant reaches anything.
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import Any
 
@@ -197,6 +198,16 @@ class TestOnlyTheClientGatedToolCanGrant:
         hints = tool_annotations(granting[0], names)
         assert hints.destructive_hint is True and hints.open_world_hint is True
         assert "vam_trust_plugin" in CLIENT_GATED_TOOLS
+
+    def test_no_other_code_grants(self) -> None:
+        # A tool of any name could grant by calling the store itself.
+        source = Path(__file__).resolve().parents[1] / "src" / "vam_mcp"
+        granting = [
+            path.relative_to(source).as_posix()
+            for path in sorted(source.rglob("*.py"))
+            for _call in re.findall(r"\.opt_in\(", path.read_text(encoding="utf-8"))
+        ]
+        assert granting == ["cli.py", "plugin_trust.py"]
 
     def test_main_DISPATCHES_a_subcommand_instead_of_serving(self, tmp_path: Path) -> None:
         # Behaviour, not prose: main() with arguments must RETURN, having run the subcommand. If

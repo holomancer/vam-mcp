@@ -585,6 +585,7 @@ def test_the_fixture_keeps_a_1_1_hubs_heartbeats() -> None:
         "0000003f7b2274797065223a2022686561727462656174222c20226964223a206e756c6c2c20227061796c"
         "6f6164223a207b22616953657373696f6e73223a20327d7d"
     )
+    assert doc["heartbeat"] == encode_frame(hub_status_frame(2)).hex()
     assert (
         doc["heartbeatUpdate"]
         == encode_frame(hub_status_frame(2, update=UpdateNews("1.2.0", "available"))).hex()

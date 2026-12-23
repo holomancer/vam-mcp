@@ -69,7 +69,10 @@ def _hub(
     async def cam(args: dict[str, Any]) -> VamResponse:
         order.append(("camera", dict(args)))
         if args.get("mode") == "reset":
-            return VamResponse(ok=True, content={"restored": restored, "fovRestored": restored})
+            verdict = {"restored": restored, "fovRestored": restored, "driftMeters": "0"}
+            if restored != "true":
+                verdict |= {"driftMeters": "0.4", "reason": "0.4 m off"}
+            return VamResponse(ok=True, content=verdict)
         if camera_raises is not None:
             raise camera_raises
         if not camera_ok:
@@ -199,6 +202,7 @@ async def test_a_view_that_did_not_come_back_is_reported_as_not_restored() -> No
     hub, _t, _order = _hub(restored="false")
     content = await _call(hub, {**LOOK, "frame": True})
     assert content["viewRestored"] is False
+    assert content["viewRestoreReason"] == "0.4 m off"
     assert content["fovRestored"] is False
 
 

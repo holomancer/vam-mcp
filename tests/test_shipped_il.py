@@ -24,7 +24,7 @@ from scripts import build_plugin as bp
 from scripts import plugin_refs as pr
 
 VAM = Path("C:/Games/VaMX")
-_LOCAL = not (VAM / "VaM_Data" / "Managed" / "Assembly-CSharp.dll").is_file() or (
+_NO_LOCAL_VAM = not (VAM / "VaM_Data" / "Managed" / "Assembly-CSharp.dll").is_file() or (
     shutil.which("dotnet") is None
 )
 _REASON = "needs a local VaM install and the .NET SDK (like build_plugin)"
@@ -109,7 +109,7 @@ def test_the_reader_finds_a_site_in_a_dump() -> None:
     assert per_frame_sites(sites) == [("VamMcp.VamMcpBridge", "Draw")]
 
 
-@pytest.mark.skipif(_LOCAL, reason=_REASON)
+@pytest.mark.skipif(_NO_LOCAL_VAM, reason=_REASON)
 def test_the_shipped_build_makes_no_layout_array_per_frame(shipped_il: str) -> None:
     sites = layout_array_sites(shipped_il)
     assert per_frame_sites(sites) == [], "a GUILayoutOption array built per call"
@@ -118,7 +118,7 @@ def test_the_shipped_build_makes_no_layout_array_per_frame(shipped_il: str) -> N
     assert {m for _, m in sites} == {".cctor", *CACHED}
 
 
-@pytest.mark.skipif(_LOCAL, reason=_REASON)
+@pytest.mark.skipif(_NO_LOCAL_VAM, reason=_REASON)
 def test_a_planted_zero_options_call_is_caught(tmp_path: Path) -> None:
     # A temp COPY of the plugin source with one layout call that passes no options: the shape the
     # check exists for, named so no lint convention would notice. The tree is never touched.

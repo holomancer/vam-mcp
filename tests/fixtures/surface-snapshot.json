@@ -3695,7 +3695,7 @@
        "type": "number"
       },
       "mode": {
-       "description": "pov: from viewer's eyes. scene-camera: from a WindowCamera atom. Positions in a reply: driftMeters and achievedCanonical (get: positionCanonical) are at VaM's canonical view, which screenshots render from; while VaM's menu is open the live view sits hudOffsetMeters away ('achieved' / 'position'). viewRestored: the view was put back after the call.",
+       "description": "pov: from viewer's eyes. scene-camera: from a WindowCamera atom. Positions in a reply: driftMeters and achievedCanonical (get: positionCanonical) are at VaM's canonical view, which screenshots render from; while VaM's menu is open the live view sits hudOffsetMeters away ('achieved' / 'position'). viewRestored: whether the view was put back after the call.",
        "enum": [
         "get",
         "place",
@@ -3932,7 +3932,7 @@
        "type": "number"
       },
       "mode": {
-       "description": "pov: from viewer's eyes. scene-camera: from a WindowCamera atom. Positions in a reply: driftMeters and achievedCanonical (get: positionCanonical) are at VaM's canonical view, which screenshots render from; while VaM's menu is open the live view sits hudOffsetMeters away ('achieved' / 'position'). viewRestored: the view was put back after the call.",
+       "description": "pov: from viewer's eyes. scene-camera: from a WindowCamera atom. Positions in a reply: driftMeters and achievedCanonical (get: positionCanonical) are at VaM's canonical view, which screenshots render from; while VaM's menu is open the live view sits hudOffsetMeters away ('achieved' / 'position'). viewRestored: whether the view was put back after the call.",
        "enum": [
         "get",
         "place",

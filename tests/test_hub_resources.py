@@ -369,13 +369,20 @@ def test_a_search_asks_the_hub_exactly_what_was_recorded() -> None:
     assert len(replay.asked) == 3
 
 
+def test_a_tag_filter_is_sent_as_the_hubs_tags_parameter() -> None:
+    hub = Fixed(status=500)
+    with pytest.raises(HubReadError):
+        _search(hub, keyword="x", tag=" dance ")
+    assert "tags=dance" in hub.asked[0].partition("?")[2].split("&")
+
+
 def test_the_reply_budget_is_48000_characters() -> None:
     assert hub_resources.OUTPUT_BUDGET_CHARS == 48_000
     out = read(
         {"mode": "overview", "resource": "58195", "maxChars": 48000},
         Replay(["overview_spoilers"]),
     )
-    assert len(json.dumps(out)) <= 48_000 + 2_000
+    assert len(json.dumps(out)) <= 48_000
     out = _search(Replay(CONTROL), **_control(limit=100))
     assert out["items"]
     assert len(json.dumps(out)) <= 48_000

@@ -299,13 +299,21 @@ class TestAStoppingHubSaysNotRun:
 
     async def test_requests_in_flight_are_COUNTED_until_answered(self) -> None:
         gate = StopGate()
-        server, (reader, writer), seen, _ = await _serve(gate)
+        counted: list[int] = []
+
+        async def run(read: Any, write: Any) -> None:
+            async for msg in read:
+                counted.append(gate.in_flight)
+                reply = types.JSONRPCResponse(jsonrpc="2.0", id=msg.message.id, result={})
+                await write.send(SessionMessage(reply))
+
+        server, reader, writer = await _serve_with(gate, run)
         try:
             writer.write((json.dumps(REQ) + "\n").encode())
             await writer.drain()
             assert (await _line(reader))["id"] == 5
+            assert counted == [1]
             assert gate.in_flight == 0
-            assert len(seen) == 1
         finally:
             writer.close()
             server.close()

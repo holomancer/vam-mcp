@@ -301,10 +301,10 @@ namespace VamMcp.Tests
             {
                 FileManager.Stub_Install(Pkg, OnDemandPath, true, 4);
                 DAZCharacterSelector geo = w.AddPersonWithGeometry("Person");
-                // Same FILE NAME, different package.
+                // Same file name at the same relative path, different package.
                 geo.clothingItems = new[]
                 {
-                    Item("Someone.Else.1:/Custom/Clothing/Female/Someone/Heels/heels.vam"),
+                    Item("Someone.Else.1:/custom/clothing/female/creator/heels/heels.vam"),
                 };
                 var args = VerifyArgs(Pkg, ItemPath);
                 args["timeout"] = "1.0";
@@ -313,6 +313,27 @@ namespace VamMcp.Tests
 
                 Assert.False(c["mounted"].AsBool, "matched an item from a DIFFERENT package");
                 Assert.Equal("not_found", c["status"].Value);
+            }
+        }
+
+        [Fact]
+        public void TheFilenameFallbackFindsAnItemOfTheSamePackage()
+        {
+            // The catalog spells the path in another case, so no exact comparison matches it.
+            using (var w = new VamWorld())
+            {
+                FileManager.Stub_Install(Pkg, OnDemandPath, true, 4);
+                DAZCharacterSelector geo = w.AddPersonWithGeometry("Person");
+                geo.clothingItems = new[]
+                {
+                    Item(Pkg + ":/custom/clothing/female/creator/heels/heels.vam"),
+                };
+                var args = VerifyArgs(Pkg, ItemPath);
+                args["timeout"] = "1.0";
+
+                JSONNode c = Run(w, args)["content"];
+
+                Assert.True(c["mounted"].AsBool, c.ToString(""));
             }
         }
 

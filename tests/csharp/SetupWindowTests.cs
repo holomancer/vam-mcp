@@ -16,10 +16,18 @@ namespace VamMcp.Tests
             SetupState.Skew, SetupState.NoAiApp,
         };
 
-        /// <summary>The sentences a person reads in game, commands taken out. Not the update-only
-        /// screen's, nor the panel's button labels.</summary>
+        /// <summary>The sentences a person reads in game, commands taken out.</summary>
         static IEnumerable<string> Prose()
         {
+            foreach (bool restart in new[] { true, false })
+                foreach (bool offered in new[] { true, false })
+                    foreach (bool canCheck in new[] { true, false })
+                    {
+                        SetupMessage m = SetupText.ForUpdateOnly("2", "1", "1.2.0", "1.1.0", restart, offered, canCheck);
+                        yield return m.Title;
+                        yield return m.Body;
+                        foreach (SetupStep step in m.Steps) yield return step.Text;
+                    }
             foreach (SetupState s in Every)
             {
                 foreach (SetupMessage m in new[] { SetupText.For(s, "2", "1", 8760), SetupText.OnRequest(s) })
@@ -66,6 +74,7 @@ namespace VamMcp.Tests
                 GUI.Stub_Reset();
                 w.Bridge.T_OnGUI();
                 foreach (string l in GUI.Stub_Labels) yield return l;
+                foreach (string l in GUI.Stub_Buttons) yield return l;
             }
         }
 

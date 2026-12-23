@@ -32,6 +32,8 @@ def _rig(*, vr: bool | str | None) -> tuple[MockVamTransport, list[dict[str, Any
 
     async def cam(args: dict[str, Any]) -> VamResponse:
         calls.append(args)
+        if args.get("mode") == "reset":
+            return VamResponse(ok=True, content={"restored": "true", "driftMeters": "0"})
         return VamResponse(ok=True, content={"placed": {}, "allVisible": "true"})
 
     t = MockVamTransport()

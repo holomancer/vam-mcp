@@ -112,8 +112,8 @@
     {
       "name": "viewRestored ignores the bridge's verdict",
       "file": "src/vam_mcp/core_tools.py",
-      "find": "view_back = bool(reset is not None and reset.ok) and _truthy(restored.get(\"restored\"))",
-      "replace": "view_back = bool(reset is not None and reset.ok)",
+      "find": "        view_back, why_not = _view_came_back(reset)\n",
+      "replace": "        view_back, why_not = bool(reset is not None and reset.ok), None\n",
       "within": "_framed_look"
     },
     {

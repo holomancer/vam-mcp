@@ -447,7 +447,8 @@ namespace VamMcp.Tests
             // range.
             using (var w = new VamWorld())
             {
-                StageParam(w, t => 1f + 0.02f * Mathf.Sin(t * 6.2832f));
+                // Swing 0.008 and stdDev about 0.0028, either side of the tolerance.
+                StageParam(w, t => 1f + 0.004f * Mathf.Sin(t * 6.2832f));
 
                 JSONNode c = Run(w, Args1("seconds", 3f, "tolerance", 0.005f), true)["content"];
 
@@ -455,7 +456,7 @@ namespace VamMcp.Tests
                                         System.Globalization.CultureInfo.InvariantCulture);
                 float range = float.Parse(c["range"].Value,
                                           System.Globalization.CultureInfo.InvariantCulture);
-                Assert.True(std < range, "stdDev should be smaller than the swing it hides");
+                Assert.True(std < 0.005f && range > 0.005f, "stdDev " + std + ", swing " + range);
                 Assert.False(c["stable"].AsBool, "peak-to-peak must not call a live swing settled");
             }
         }

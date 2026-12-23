@@ -4,6 +4,10 @@ would block capabilities and save little)."""
 
 from __future__ import annotations
 
+import dataclasses
+
+import pytest
+
 from vam_mcp.budget import (
     ALWAYS_LISTED_WATERMARK,
     MAX_DESCRIPTION_CHARS,
@@ -141,6 +145,8 @@ def test_a_within_budget_set_is_clean() -> None:
 def test_budget_violation_is_a_frozen_record() -> None:
     v = BudgetViolation("kind", "detail")
     assert (v.kind, v.detail) == ("kind", "detail")
+    with pytest.raises(dataclasses.FrozenInstanceError):
+        v.kind = "other"  # type: ignore[misc]
 
 
 # --- the per-PROPERTY description cap --------------------------------------------------------

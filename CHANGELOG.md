@@ -32,7 +32,12 @@ release.
 - Screenshots:
   - a set of views that gets stuck inside VaM no longer blocks the camera for good;
   - a set of views that is stopped part way puts the camera back and says so;
-  - a square shot reports the scale it was really taken at.
+  - a square shot reports the scale it was really taken at;
+  - your view comes back after a set of views, also in a scene where VaM moves the camera back to its
+    old height after each move. Before, it could stay at one of the angles.
+- `vam_core_camera` says in `viewRestored` whether your view really came back. Before, it always said
+  it had. When it did not, `viewRestoreReason` says why if VaM gave a reason; saving a look with a
+  framed thumbnail does the same.
 - `vam_core_motion`: a new run is refused while the last one is still easing its target back to the
   start, and releasing the lease during that time leaves the target where it is.
 - `vam_core_mesh_delta` measures in real metres on a Person whose scale isn't 1.

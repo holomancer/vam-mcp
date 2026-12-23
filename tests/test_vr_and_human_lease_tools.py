@@ -75,16 +75,6 @@ class TestTheOrdinaryCameraInVr:
         finally:
             await queue.aclose()
 
-    async def test_a_refused_move_sends_vam_nothing(self) -> None:
-        # Only the separate tool, which a client can gate by name, moves the view in VR.
-        t, calls = _rig(vr="true")
-        disp, queue = _disp(t)
-        try:
-            res = await disp.camera("p", "c", dict(ORBIT))
-            assert not res.ok and calls == []
-        finally:
-            await queue.aclose()
-
 
 class TestTheVrTool:
     async def test_it_moves_the_view_in_vr_and_restores_it(self) -> None:

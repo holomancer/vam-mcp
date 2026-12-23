@@ -802,11 +802,14 @@ namespace VamMcp.Tests
                 allMatch["storable"] = "plugin#0_Thing";
                 Assert.Equal(1, Tree(w, allMatch)["widgets"].Count);
 
-                var wrongScope = new JSONClass();
-                wrongScope["scope"] = "scene";
-                wrongScope["atom"] = "Person";
-                wrongScope["storable"] = "plugin#0_Thing";
-                Assert.Equal(0, Tree(w, wrongScope)["widgets"].Count);
+                foreach (string[] wrong in new[] { new[] { "scope", "scene" },
+                    new[] { "atom", "Other" }, new[] { "storable", "plugin#1_Other" } })
+                {
+                    var args = new JSONClass();
+                    foreach (string k in new[] { "scope", "atom", "storable" }) args[k] = allMatch[k].Value;
+                    args[wrong[0]] = wrong[1];
+                    Assert.True(0 == Tree(w, args)["widgets"].Count, "a wrong " + wrong[0] + " still matched");
+                }
             }
         }
 

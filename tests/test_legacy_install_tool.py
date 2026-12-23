@@ -100,7 +100,12 @@ class TestExactlyOneSource:
 
     @pytest.mark.parametrize(
         "args",
-        [{"package": "A.B", "file": "C:/x.var"}, {"resource": "1", "package": "A.B"}, {}],
+        [
+            {"package": "A.B", "file": "C:/x.var"},
+            {"resource": "1", "package": "A.B"},
+            {"resource": "1", "file": "x.vac"},
+            {},
+        ],
     )
     async def test_two_sources_or_none_are_refused(
         self, tmp_path: Path, args: dict[str, Any]
@@ -354,20 +359,6 @@ class TestAHubResource:
         assert not res.ok
         assert "readable .var" in (res.error or "")  # the .var checks, not the archive lane
         assert not (vam / "AddonPackages" / "A.B.1.var").exists()
-
-
-class TestArguments:
-    @pytest.mark.parametrize(
-        "args",
-        [{}, {"package": "A.B", "resource": "1"}, {"resource": "1", "file": "x.vac"}],
-    )
-    async def test_exactly_one_input(self, tmp_path: Path, args: dict[str, str]) -> None:
-        disp, queue, _t, _vam, _hub = _make(tmp_path)
-        try:
-            with pytest.raises(CoreToolError):
-                await _call(disp, args)
-        finally:
-            await queue.aclose()
 
 
 class TestReplaceAnArchive:
