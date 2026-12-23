@@ -55,3 +55,6 @@ tests/csharp-plugin/obj/
 
 # Live-smoke run results (a default run writes here)
 live-evidence/
+
+# The evals' local settings (evals/README.md)
+eval.local.json

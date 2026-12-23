@@ -1,0 +1,148 @@
+{
+  "why": "The task eval never works on, writes back or deletes a file of the user's: it runs on its own copy of the scene, written again for each task. The user's checkpoints are copied before the run saves its first, the copies stay, and the end names what VaM deleted. The eval's own paths are deleted only while the run holds the lease; otherwise they are named and stay.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_task_eval.py"
+  ],
+  "mutations": [
+    {
+      "name": "every reload saves a checkpoint",
+      "file": "scripts/task_eval.py",
+      "find": "\"autoCheckpoint\": False}",
+      "replace": "\"autoCheckpoint\": True}",
+      "within": "reload_scene"
+    },
+    {
+      "name": "an overwritten scene is not written again",
+      "file": "scripts/task_eval.py",
+      "find": "            (root / rel).write_bytes(data)\n",
+      "replace": "            (root / rel).exists() or (root / rel).write_bytes(data)\n",
+      "within": "run_task"
+    },
+    {
+      "name": "any scene counts as unchanged",
+      "file": "scripts/task_eval.py",
+      "find": "return now is not None and now == memo.get(\"scene\"), str(path)",
+      "replace": "return now is not None, str(path)",
+      "within": "verify"
+    },
+    {
+      "name": "a missing scene counts as unchanged",
+      "file": "scripts/task_eval.py",
+      "find": "return now is not None and now == memo.get(\"scene\"), str(path)",
+      "replace": "return now is None or now == memo.get(\"scene\"), str(path)",
+      "within": "verify"
+    },
+    {
+      "name": "a run starts although the open scene has no checkpoint",
+      "file": "scripts/task_eval.py",
+      "find": "if not (vam_root / path).is_file() or saved.get(\"warning\"):",
+      "replace": "if saved.get(\"warning\"):",
+      "within": "save_open_scene"
+    },
+    {
+      "name": "a run starts although the checkpoint is incomplete",
+      "file": "scripts/task_eval.py",
+      "find": "if not (vam_root / path).is_file() or saved.get(\"warning\"):",
+      "replace": "if not (vam_root / path).is_file():",
+      "within": "save_open_scene"
+    },
+    {
+      "name": "a broken link is not seen",
+      "file": "scripts/task_eval.py",
+      "find": "lexists",
+      "replace": "exists",
+      "within": "leftovers"
+    },
+    {
+      "name": "the checkpoints are not copied before the first save",
+      "file": "scripts/task_eval.py",
+      "find": "            shutil.copy2(path, copies)\n",
+      "replace": "            pass\n",
+      "within": "evaluate"
+    },
+    {
+      "name": "the new checkpoint is not copied",
+      "file": "scripts/task_eval.py",
+      "find": "    shutil.copy2(vam_root / path, copies)\n",
+      "replace": "",
+      "within": "save_open_scene"
+    },
+    {
+      "name": "another run's folder of copies is used",
+      "file": "scripts/task_eval.py",
+      "find": "copies.mkdir(parents=True)",
+      "replace": "copies.mkdir(parents=True, exist_ok=True)",
+      "within": "evaluate"
+    },
+    {
+      "name": "a run that did not start does not say where the copies are",
+      "file": "scripts/task_eval.py",
+      "find": "        return 2\n    else:\n",
+      "replace": "        folder = copies\n        copies = Path(\".\")\n        return 2\n    else:\n",
+      "within": "evaluate"
+    },
+    {
+      "name": "nobody hears where the copies are",
+      "file": "scripts/task_eval.py",
+      "find": "        report_copies(folder, copies)\n",
+      "replace": "        pass\n",
+      "within": "evaluate"
+    },
+    {
+      "name": "a checkpoint that VaM deleted is not named",
+      "file": "scripts/task_eval.py",
+      "find": "if not (folder / p.name).exists()",
+      "replace": "if False",
+      "within": "report_copies"
+    },
+    {
+      "name": "the eval's files stay after a task",
+      "file": "scripts/task_eval.py",
+      "find": "    clear(root)\n",
+      "replace": "",
+      "within": "_clear_own"
+    },
+    {
+      "name": "files are deleted without asking who has VaM",
+      "file": "scripts/task_eval.py",
+      "find": "    await claim(h)\n    clear(root)\n",
+      "replace": "    clear(root)\n",
+      "within": "_clear_own"
+    },
+    {
+      "name": "files are deleted after the agent was refused the lease",
+      "file": "scripts/task_eval.py",
+      "find": "            row[\"not_run\"], ours = str(exc), False\n",
+      "replace": "            row[\"not_run\"], ours = str(exc), True\n",
+      "within": "run_task"
+    },
+    {
+      "name": "files are deleted when the agent was interrupted",
+      "file": "scripts/task_eval.py",
+      "find": "        ours = False  # until the agent has ended and the lease is back\n",
+      "replace": "",
+      "within": "run_task"
+    },
+    {
+      "name": "files that are left are not named",
+      "file": "scripts/task_eval.py",
+      "find": "if left := left_behind(root):",
+      "replace": "if left := None:",
+      "within": "write_summary"
+    },
+    {
+      "name": "an interrupted run writes no summary",
+      "file": "scripts/task_eval.py",
+      "find": "        finally:\n            result",
+      "replace": "        except ZeroDivisionError:\n            raise\n        else:\n            result",
+      "within": "evaluate"
+    }
+  ]
+}

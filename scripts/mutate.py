@@ -84,7 +84,7 @@ TIMEOUT_FACTOR = 5
 TIMEOUT_FLOOR_S = 120
 
 
-#: Set for every run. `_kill_tree` stops a run's whole process tree, and an MSBuild node or the C#
+#: Set for every run. `kill_tree` stops a run's whole process tree, and an MSBuild node or the C#
 #: compiler server that the run reused could belong to another session's build: so no run starts or
 #: reuses one. MSBuild reads environment variables as properties, so `UseSharedCompilation=false`
 #: reaches every project the way `-p:` would.
@@ -250,23 +250,23 @@ def subprocess_runner(spec: MutationSpec) -> int:
         try:
             stdout, stderr = process.communicate(timeout=spec.timeout_s)
         except subprocess.TimeoutExpired as exc:
-            _kill_tree(process)
+            kill_tree(process)
             LAST_FAILURE = ""
             raise MutantTimedOut(spec.timeout_s or 0.0) from exc
         except BaseException:
             # Ctrl-C (or anything else) mid-run: the run is stopped too, never left reading a
             # tree the `finally` in `run_sweep` is about to restore.
-            _kill_tree(process)
+            kill_tree(process)
             raise
     LAST_FAILURE = failure_summary(stdout + "\n" + stderr)
     LAST_COMPILE_ERROR = compile_error(spec.command, stdout + "\n" + stderr)
     return process.returncode
 
 
-def _kill_tree(process: subprocess.Popen[str]) -> None:
+def kill_tree(process: subprocess.Popen[str]) -> str:
     """Stop a run that went past its timeout, with everything it started: a test host left
     holding the output pipes would block the harness as surely as the hang did. Only this run's
-    own process tree, by its pid."""
+    own process tree, by its pid. Returns what it had printed."""
     if sys.platform == "win32":
         subprocess.run(
             ["taskkill", "/F", "/T", "/PID", str(process.pid)],
@@ -276,10 +276,11 @@ def _kill_tree(process: subprocess.Popen[str]) -> None:
     with contextlib.suppress(OSError):
         process.kill()
     try:
-        process.communicate(timeout=30)
+        return process.communicate(timeout=30)[0] or ""
     except subprocess.TimeoutExpired:
         # Something it started still holds the output pipes. Said, not leaked.
         _say(f"could not collect the stopped run's output (pid {process.pid}) within 30 s")
+        return ""
 
 
 def mutant_timeout_s(baseline_s: float) -> float:

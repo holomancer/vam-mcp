@@ -1,0 +1,197 @@
+{
+  "why": "The task eval judges by the end state: a reply it cannot read, a wrong mode, a guess between two plugins, a number that is no version or an item the prompt gave away never passes, a task that passes before the agent runs is thrown out, and staging fails loudly, stays in the VaM folder and revokes only the eval's own approvals.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_task_eval.py"
+  ],
+  "mutations": [
+    {
+      "name": "an unreadable listing reads as absent",
+      "file": "scripts/task_eval.py",
+      "find": "        if items is None:\n            return False, listing\n        ids =",
+      "replace": "        items = items or []\n        ids =",
+      "within": "verify"
+    },
+    {
+      "name": "a failed staging call is ignored",
+      "file": "scripts/task_eval.py",
+      "find": "    if err or (isinstance(out, dict) and out.get(\"error\")):\n        raise RuntimeError(f\"{name} failed: {out!r}\")",
+      "replace": "    if False:\n        raise RuntimeError(f\"{name} failed: {out!r}\")",
+      "within": "_must"
+    },
+    {
+      "name": "a file from outside the repository is copied into VaM",
+      "file": "scripts/task_eval.py",
+      "find": "if ROOT not in source.parents or not source.is_file():",
+      "replace": "if not source.is_file():",
+      "within": "setup"
+    },
+    {
+      "name": "every approval is revoked",
+      "file": "scripts/task_eval.py",
+      "find": "        if script in str(row.get(\"script\")):\n",
+      "replace": "        if True:\n",
+      "within": "_revoke_trust"
+    },
+    {
+      "name": "a waiting plugin counts as approved",
+      "file": "scripts/task_eval.py",
+      "find": "approved = _rows(listing, \"approved\")",
+      "replace": "approved = _rows(listing, \"waiting\")",
+      "within": "verify"
+    },
+    {
+      "name": "only the first page of morphs is read",
+      "file": "scripts/task_eval.py",
+      "find": "            offset = nxt\n",
+      "replace": "            break\n",
+      "within": "verify"
+    },
+    {
+      "name": "the mode of a merged tool is not checked",
+      "file": "scripts/task_eval.py",
+      "find": "tool == c[\"name\"] and (\"mode\" not in c or mode == c[\"mode\"])",
+      "replace": "tool == c[\"name\"]",
+      "within": "verify"
+    },
+    {
+      "name": "two plugins from one package: the first is used",
+      "file": "scripts/task_eval.py",
+      "find": "    if len(found) != 1:\n",
+      "replace": "    if not found:\n",
+      "within": "_plugin"
+    },
+    {
+      "name": "another plugin's panel counts",
+      "file": "scripts/task_eval.py",
+      "find": "p.get(\"atom\") == c[\"atom\"] and p.get(\"storable\") in (plugin.get(\"storables\") or [])",
+      "replace": "p.get(\"atom\") == c[\"atom\"]",
+      "within": "verify"
+    },
+    {
+      "name": "a plugin whose script does not run counts as loaded",
+      "file": "scripts/task_eval.py",
+      "find": "plugin is not None and _int(plugin.get(\"scriptControllers\")) > 0",
+      "replace": "plugin is not None",
+      "within": "verify"
+    },
+    {
+      "name": "a label from the prompt counts as read",
+      "file": "scripts/task_eval.py",
+      "find": " and lab.lower() not in prompt}",
+      "replace": "}",
+      "within": "verify"
+    },
+    {
+      "name": "the panel is left open",
+      "file": "scripts/task_eval.py",
+      "find": "        await h.call(\"vam_core_ui_panel\", {\"mode\": \"close\", \"scope\": \"atom\", \"atom\": c[\"atom\"]})\n",
+      "replace": "",
+      "within": "verify"
+    },
+    {
+      "name": "a stack-trace line is the latest error",
+      "file": "scripts/task_eval.py",
+      "find": "if entries and (line[:1].isspace() or line.startswith(\"at \")):",
+      "replace": "if False:",
+      "within": "_error_entries"
+    },
+    {
+      "name": "one generic word quotes the latest error",
+      "file": "scripts/task_eval.py",
+      "find": "return share >= 0.5,",
+      "replace": "return share > 0,",
+      "within": "verify"
+    },
+    {
+      "name": "part of a word names a worn item",
+      "file": "scripts/task_eval.py",
+      "find": "return re.search(rf\"(?<![a-z0-9]){re.escape(name)}(?![a-z0-9])\", text.lower()) is not None",
+      "replace": "return name in text.lower()",
+      "within": "_says"
+    },
+    {
+      "name": "lying down is kneeling",
+      "file": "scripts/task_eval.py",
+      "find": " and after >= c[\"min_y\"]",
+      "replace": "",
+      "within": "verify"
+    },
+    {
+      "name": "a pose that springs back is kneeling",
+      "file": "scripts/task_eval.py",
+      "find": " and abs(later - after) <= 0.05",
+      "replace": "",
+      "within": "verify"
+    },
+    {
+      "name": "looking away from the face passes",
+      "file": "scripts/task_eval.py",
+      "find": " and angle <= c[\"max_angle\"]",
+      "replace": "",
+      "within": "verify"
+    },
+    {
+      "name": "a task that already passes is scored",
+      "file": "scripts/task_eval.py",
+      "find": "        if await vacuous(h, task, memo, root):\n",
+      "replace": "        if False:\n",
+      "within": "run_task"
+    },
+    {
+      "name": "the vacuity probe runs the checks that need the agent",
+      "file": "scripts/task_eval.py",
+      "find": "    if any(set(c) & RUN_CHECKS for c in task[\"verify\"]):\n        return False\n",
+      "replace": "",
+      "within": "vacuous"
+    },
+    {
+      "name": "an empty log accepts any answer",
+      "file": "scripts/task_eval.py",
+      "find": "return _NO_ERRORS.search(ans) is not None,",
+      "replace": "return True,",
+      "within": "verify"
+    },
+    {
+      "name": "part of a word counts as said",
+      "file": "scripts/task_eval.py",
+      "find": "any(_says(s, ans) for s in check[\"answer_contains_any\"])",
+      "replace": "any(s.lower() in ans for s in check[\"answer_contains_any\"])",
+      "within": "verify"
+    },
+    {
+      "name": "a hand that falls again counts as raised",
+      "file": "scripts/task_eval.py",
+      "find": "for wait in (0, c[\"hold_s\"]):",
+      "replace": "for wait in (0,):",
+      "within": "verify"
+    },
+    {
+      "name": "a view that turned counts as unchanged",
+      "file": "scripts/task_eval.py",
+      "find": "for of in (\"positionCanonical\", \"forward\") for",
+      "replace": "for of in (\"positionCanonical\",) for",
+      "within": "_camera_view"
+    },
+    {
+      "name": "any number in the answer is the version",
+      "file": "scripts/task_eval.py",
+      "find": "re.search(rf\"{said}(?!\\w|\\.\\d)\", ans)",
+      "replace": "re.search(rf\"\\b{version}(?!\\w|\\.\\d)\", ans)",
+      "within": "verify"
+    },
+    {
+      "name": "a longer version counts as this one",
+      "file": "scripts/task_eval.py",
+      "find": "{said}(?!\\w|\\.\\d)",
+      "replace": "{said}(?!\\w)",
+      "within": "verify"
+    }
+  ]
+}

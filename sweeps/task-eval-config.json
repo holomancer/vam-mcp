@@ -1,0 +1,239 @@
+{
+  "why": "The task eval takes the VaM folder, the scene and the plugin from eval.local.json: a missing or wrong file is refused with the reason before anything touches VaM, the placeholders in the tasks are filled from it, and a task that needs a plugin is skipped, with the reason, when none is set. A run also needs an open VaM, the hub for that folder and none of the eval's own files in place, and its agents get the same hub and no tool that a person must approve.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_task_eval.py"
+  ],
+  "mutations": [
+    {
+      "name": "a missing file is a bare traceback",
+      "file": "scripts/task_eval.py",
+      "find": "    except FileNotFoundError:\n        raise bad(\"does not exist. Create it as a JSON object.\") from None\n",
+      "replace": "",
+      "within": "load_config"
+    },
+    {
+      "name": "the message leaves out the keys",
+      "file": "scripts/task_eval.py",
+      "find": "return ConfigError(f\"{path} {problem}\\nIts keys:\\n{CONFIG_KEYS}\")",
+      "replace": "return ConfigError(f\"{path} {problem}\")",
+      "within": "bad"
+    },
+    {
+      "name": "an unknown key is ignored",
+      "file": "scripts/task_eval.py",
+      "find": "if unknown := sorted(set(raw) - {\"scene\", \"vam_root\", \"plugin\"}):",
+      "replace": "if unknown := sorted(set()):",
+      "within": "load_config"
+    },
+    {
+      "name": "an empty value is accepted",
+      "file": "scripts/task_eval.py",
+      "find": "if not (isinstance(v, str) and v.strip())",
+      "replace": "if not isinstance(v, (str, type(None)))",
+      "within": "load_config"
+    },
+    {
+      "name": "the environment wins over the file",
+      "file": "scripts/task_eval.py",
+      "find": "root = raw.get(\"vam_root\") or env.get(\"VAM_MCP_VAM_ROOT\", \"\").strip()",
+      "replace": "root = env.get(\"VAM_MCP_VAM_ROOT\", \"\").strip() or raw.get(\"vam_root\")",
+      "within": "load_config"
+    },
+    {
+      "name": "any folder is taken for VaM",
+      "file": "scripts/task_eval.py",
+      "find": "    if not (vam_root / \"VaM.exe\").is_file():",
+      "replace": "    if False:",
+      "within": "load_config"
+    },
+    {
+      "name": "a plugin outside a package version is accepted",
+      "file": "scripts/task_eval.py",
+      "find": "if plugin is not None and not _PLUGIN.fullmatch(plugin):",
+      "replace": "if False:",
+      "within": "load_config"
+    },
+    {
+      "name": "a scene with several people is accepted",
+      "file": "scripts/task_eval.py",
+      "find": "    if len(people) != 1:\n",
+      "replace": "    if not people:\n",
+      "within": "load_config"
+    },
+    {
+      "name": "a path outside the VaM folder is accepted",
+      "file": "scripts/task_eval.py",
+      "find": "    if root not in p.parents:\n",
+      "replace": "    if False:\n",
+      "within": "_under"
+    },
+    {
+      "name": "a placeholder in a list stays",
+      "file": "scripts/task_eval.py",
+      "find": "        return [fill(v, values) for v in node]\n",
+      "replace": "        return node\n",
+      "within": "fill"
+    },
+    {
+      "name": "an unknown placeholder stays in the text",
+      "file": "scripts/task_eval.py",
+      "find": "lambda m: values[m[1]]",
+      "replace": "lambda m: values.get(m[1], m[0])",
+      "within": "fill"
+    },
+    {
+      "name": "a plugin task runs without a plugin",
+      "file": "scripts/task_eval.py",
+      "find": "if config.plugin is None and \"{plugin\" in json.dumps(task):",
+      "replace": "if False:",
+      "within": "prepare"
+    },
+    {
+      "name": "a skipped task is run anyway",
+      "file": "scripts/task_eval.py",
+      "find": "        if \"skip\" in task:\n            row[\"not_run\"] = task[\"skip\"]\n        elif lost:",
+      "replace": "        if lost:",
+      "within": "run_all"
+    },
+    {
+      "name": "the reason for a skip is not said",
+      "file": "scripts/task_eval.py",
+      "find": "print(f\"NOT RUN {row['id']}: {row['not_run']}\", flush=True)",
+      "replace": "print(f\"NOT RUN {row['id']}\", flush=True)",
+      "within": "_say"
+    },
+    {
+      "name": "the server is not told the VaM folder",
+      "file": "scripts/task_eval.py",
+      "find": "\"env\": {**hub, \"VAM_MCP_VAM_ROOT\": str(vam_root)},",
+      "replace": "\"env\": hub,",
+      "within": "server_config"
+    },
+    {
+      "name": "a relative VaM folder stays relative",
+      "file": "scripts/task_eval.py",
+      "find": "vam_root = Path(root).resolve()",
+      "replace": "vam_root = Path(root)",
+      "within": "load_config"
+    },
+    {
+      "name": "a scene in the eval's own folders is accepted",
+      "file": "scripts/task_eval.py",
+      "find": "if any(vam_root / own in path_in_vam.parents for own in EVAL_PATHS):",
+      "replace": "if False:",
+      "within": "load_config"
+    },
+    {
+      "name": "the agents get another hub than the one asked for",
+      "file": "scripts/task_eval.py",
+      "find": "hub = {k: env[k] for k in HUB_ENV if k in env}",
+      "replace": "hub: dict[str, str] = {}",
+      "within": "server_config"
+    },
+    {
+      "name": "a run starts without VaM",
+      "file": "scripts/task_eval.py",
+      "find": "if not (isinstance(health, dict) and health.get(\"vam_connected\") is True):",
+      "replace": "if not isinstance(health, dict):",
+      "within": "preflight"
+    },
+    {
+      "name": "an agent can close VaM",
+      "file": "scripts/task_eval.py",
+      "find": "| {\"vam_process\", \"vam_invoke\"}",
+      "replace": "| {\"vam_invoke\"}",
+      "within": "DENIED_TOOLS"
+    },
+    {
+      "name": "an agent can call a denied tool through vam_invoke",
+      "file": "scripts/task_eval.py",
+      "find": "| {\"vam_process\", \"vam_invoke\"}",
+      "replace": "| {\"vam_process\"}",
+      "within": "DENIED_TOOLS"
+    },
+    {
+      "name": "every agent gets the tools that a person must approve",
+      "file": "scripts/task_eval.py",
+      "find": "DENIED_TOOLS = CLIENT_GATED_TOOLS | {",
+      "replace": "DENIED_TOOLS = {",
+      "within": "DENIED_TOOLS"
+    },
+    {
+      "name": "a task about a gated tool does not get it",
+      "file": "scripts/task_eval.py",
+      "find": " - set(task.get(\"allow\", []))",
+      "replace": "",
+      "within": "command"
+    },
+    {
+      "name": "the user's settings are loaded",
+      "file": "scripts/task_eval.py",
+      "find": "        \"--setting-sources\", \"project\",\n",
+      "replace": "",
+      "within": "command"
+    },
+    {
+      "name": "the agent gets Claude Code's own tools",
+      "file": "scripts/task_eval.py",
+      "find": "        \"--tools\", \"ToolSearch\",\n",
+      "replace": "",
+      "within": "command"
+    },
+    {
+      "name": "a scene that uses files in folders beside it is accepted",
+      "file": "scripts/task_eval.py",
+      "find": "if path.startswith(\"./\") or path.lower() in names:",
+      "replace": "if path.lower() in names:",
+      "within": "_beside"
+    },
+    {
+      "name": "a scene that uses files in its own folder is accepted",
+      "file": "scripts/task_eval.py",
+      "find": "if path.startswith(\"./\") or path.lower() in names:",
+      "replace": "if path.startswith(\"./\"):",
+      "within": "_beside"
+    },
+    {
+      "name": "the thumbnail is not copied",
+      "file": "scripts/task_eval.py",
+      "find": "if picture.is_file():",
+      "replace": "if False:",
+      "within": "load_config"
+    },
+    {
+      "name": "a hub for another VaM folder is used",
+      "file": "scripts/task_eval.py",
+      "find": "if folder.name == LEASE_DIR and folder.parent.resolve() != config.vam_root:",
+      "replace": "if False:",
+      "within": "preflight"
+    },
+    {
+      "name": "another name for the same VaM folder is refused",
+      "file": "scripts/task_eval.py",
+      "find": "if folder.name == LEASE_DIR and folder.parent.resolve() != config.vam_root:",
+      "replace": "if folder.name == LEASE_DIR and folder.parent != config.vam_root:",
+      "within": "preflight"
+    },
+    {
+      "name": "files that are already there are taken for the run's own",
+      "file": "scripts/task_eval.py",
+      "find": "if left := left_behind(config.vam_root):",
+      "replace": "if left := None:",
+      "within": "preflight"
+    },
+    {
+      "name": "the start checks are not run",
+      "file": "scripts/task_eval.py",
+      "find": "if problem := await preflight(h, config):",
+      "replace": "if problem := None:",
+      "within": "evaluate"
+    }
+  ]
+}

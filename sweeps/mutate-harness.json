@@ -182,7 +182,7 @@
       "file": "scripts/mutate.py",
       "find": "        _say(f\"could not collect the stopped run's output (pid {process.pid}) within 30 s\")\n",
       "replace": "        pass\n",
-      "within": "_kill_tree"
+      "within": "kill_tree"
     },
     {
       "name": "a Python mutant that does not compile is run, and killed for free",

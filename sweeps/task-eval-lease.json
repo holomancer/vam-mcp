@@ -1,0 +1,148 @@
+{
+  "why": "A task that could not run because another session has VaM is NOT RUN, never failed: at the reset, during the agent's run, or when the checks begin. A lost lease stops the run and marks it incomplete, and what is in VaM then is left alone. A task that was never staged is not cleaned up, and a failed cleanup or an agent that broke off is said.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_task_eval.py"
+  ],
+  "mutations": [
+    {
+      "name": "the agent's lease refusals are ignored",
+      "file": "scripts/task_eval.py",
+      "find": "        if run.get(\"lease_refused\"):\n",
+      "replace": "        if False:\n",
+      "within": "run_task"
+    },
+    {
+      "name": "a refused claim is not retried",
+      "file": "scripts/task_eval.py",
+      "find": "CLAIM_TRIES = 3\n",
+      "replace": "CLAIM_TRIES = 1\n",
+      "within": "CLAIM_TRIES"
+    },
+    {
+      "name": "any claim reply counts as granted",
+      "file": "scripts/task_eval.py",
+      "find": "if isinstance(got, dict) and got.get(\"granted\") is True:",
+      "replace": "if isinstance(got, dict):",
+      "within": "claim"
+    },
+    {
+      "name": "the run goes on after a lost lease",
+      "file": "scripts/task_eval.py",
+      "find": "lost = \"lease_lost\" in row",
+      "replace": "lost = False",
+      "within": "run_all"
+    },
+    {
+      "name": "a task that did not run counts in the total",
+      "file": "scripts/task_eval.py",
+      "find": "        \"total\": len(ran),\n",
+      "replace": "        \"total\": len(rows),\n",
+      "within": "summarize"
+    },
+    {
+      "name": "a halted run is not incomplete",
+      "file": "scripts/task_eval.py",
+      "find": " or any(\"lease_lost\" in r for r in rows)",
+      "replace": "",
+      "within": "summarize"
+    },
+    {
+      "name": "an incomplete run has the normal name",
+      "file": "scripts/task_eval.py",
+      "find": "return \"-incomplete\" if incomplete else (\"-partial\" if partial else \"\")",
+      "replace": "return \"-partial\" if partial else \"\"",
+      "within": "suffix"
+    },
+    {
+      "name": "lease refusals in a text block are missed",
+      "file": "scripts/task_eval.py",
+      "find": "        return \" \".join(str(b.get(\"text\", \"\")) for b in content if isinstance(b, dict))\n",
+      "replace": "        return \"\"\n",
+      "within": "_result_text"
+    },
+    {
+      "name": "an interrupted run is not incomplete",
+      "file": "scripts/task_eval.py",
+      "find": "len(rows) < len(tasks) or any(",
+      "replace": "any(",
+      "within": "summarize"
+    },
+    {
+      "name": "a task that was never staged is cleaned up",
+      "file": "scripts/task_eval.py",
+      "find": "task.get(\"cleanup\", []) if staged else []",
+      "replace": "task.get(\"cleanup\", [])",
+      "within": "run_task"
+    },
+    {
+      "name": "a failed cleanup is not in the exit code",
+      "file": "scripts/task_eval.py",
+      "find": "int(result[\"cleanup_errors\"] != [] or not",
+      "replace": "int(not",
+      "within": "evaluate"
+    },
+    {
+      "name": "a failed task is not in the exit code",
+      "file": "scripts/task_eval.py",
+      "find": " or not 0 < result[\"passed\"] == result[\"total\"])",
+      "replace": ")",
+      "within": "evaluate"
+    },
+    {
+      "name": "a timeout loses what the agent did",
+      "file": "scripts/tool_choice.py",
+      "find": "return kill_tree(process), False,",
+      "replace": "kill_tree(process)\n            return \"\", False,",
+      "within": "run_claude"
+    },
+    {
+      "name": "an agent that failed does not say why",
+      "file": "scripts/tool_choice.py",
+      "find": "f\"exit {code}: {stderr[-800:]}\" if code else None",
+      "replace": "None",
+      "within": "run_claude"
+    },
+    {
+      "name": "no claim after the agent's run",
+      "file": "scripts/task_eval.py",
+      "find": "        await claim(h)\n        ours = True\n        checks",
+      "replace": "        ours = True\n        checks",
+      "within": "run_task"
+    },
+    {
+      "name": "a scene is staged without the lease",
+      "file": "scripts/task_eval.py",
+      "find": "        await claim(h)\n        ours = True\n        for",
+      "replace": "        ours = True\n        for",
+      "within": "run_task"
+    },
+    {
+      "name": "a lease lost at the reset is a harness fault",
+      "file": "scripts/task_eval.py",
+      "find": " or \"lease_held\" in str(exc):",
+      "replace": ":",
+      "within": "run_task"
+    },
+    {
+      "name": "a cleanup changes the other session's VaM",
+      "file": "scripts/task_eval.py",
+      "find": "if ours or \"call\" not in step",
+      "replace": "if True",
+      "within": "run_task"
+    },
+    {
+      "name": "a run that lost the hub goes on",
+      "file": "scripts/task_eval.py",
+      "find": "    row[\"lease_lost\"] = True\n",
+      "replace": "",
+      "within": "run_task"
+    }
+  ]
+}

@@ -1,10 +1,11 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 """Replay the recorded Hub answers (`tests/fixtures/hub_read/`) with no network.
 
-`scripts/record_hub_fixtures.py` recorded them read-only through the production read opener.
-Afterwards these parts were replaced with made-up ones: the names of most people and resources, the
-tag lines of those resources, and people's member ids and their avatar, invite, video and Patreon
-links. Resource and review ids, counts, dates and page structure are as recorded.
+`scripts/record_hub_fixtures.py` records them read-only through the production read opener. What
+people wrote is invented: names, titles, tag lines, tags, descriptions, reviews and release notes.
+So are the ids of reviews, updates and every resource but Timeline, and the day of every review and
+update. Timeline itself (a public plugin) is real, and so are the Hub's markup, counts, sizes,
+ratings, versions, categories and licences, and the dates in the API's answers.
 
 A `Replay` answers a request only with the recording made for that exact address (its query
 parameters in any order), and fails the test on any other, so a test also proves what the code
