@@ -93,7 +93,7 @@ class MetaVaM:
             encoding="utf-8",
         )
         self.listed = dict(SCHEMAS)
-        self.os_pids: set[int] | None = {3556}
+        self.os_pids: set[int] | None = {1002}
         self.scale = "1"
         self.invoke_takes = True
         self.capabilities = copy.deepcopy(SHAPES["vam_list_capabilities"])
@@ -459,7 +459,7 @@ def test_process_status_agreeing_with_tasklist_PASSES(tmp_path: Path) -> None:
 
 def test_process_status_missing_a_vam_tasklist_sees_FAILS(tmp_path: Path) -> None:
     vam = MetaVaM(tmp_path)
-    vam.os_pids = {3556, 4000}
+    vam.os_pids = {1002, 4000}
     assert run(smoke.check_process, vam)["passed"] is False
     vam.process["untracked"] = [4000]
     assert run(smoke.check_process, vam)["passed"] is True

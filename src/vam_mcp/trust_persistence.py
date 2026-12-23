@@ -199,8 +199,8 @@ def write_pending(path: str | os.PathLike[str], entries: list[dict[str, Any]]) -
 def trust_path_from_env(env: dict[str, str] | None = None) -> Path | None:
     """The operator's configured trust-file path, or None when they have not set one.
 
-    None means "do not persist", which keeps trust in memory only rather than forcing a file on
-    an operator who has not asked for one.
+    `build_hub` then keeps trust in memory; the production entry points use `resolve_trust_path`,
+    which falls back to `<state dir>/trust.json`.
     """
     source = os.environ if env is None else env
     value = (source.get(ENV_TRUST_FILE) or "").strip()

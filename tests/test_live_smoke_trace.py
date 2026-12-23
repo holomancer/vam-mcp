@@ -747,7 +747,7 @@ def test_the_exit_code_and_evidence_agree_with_a_cannot_grade(
 
     monkeypatch.setattr(smoke, "_live", fake_live)
     out = tmp_path / "evidence.json"
-    assert smoke.main(["--evidence", str(out)]) == code
+    assert smoke.main(["--vam-root", "C:/VaM", "--evidence", str(out)]) == code
     doc = json.loads(out.read_text(encoding="utf-8"))
     assert doc["passed"] is (code == 0)
     assert doc["cannotGradeChecks"] == ["frames trace"]

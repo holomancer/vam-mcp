@@ -12,7 +12,7 @@ verify-by-effect (a read-back, a captured PNG's luminance, a refusal that never 
 
 Run: start this, then launch VaM; pass `--preset` with a look preset you have (required). Exits 0
 only if every criterion passed. Stop the shared hub first (``python -m vam_mcp hub stop``): this
-script serves the bridge port itself. The VaM folder is `VAM_MCP_VAM_ROOT`, else `C:\\Games\\VaMX`.
+script serves the bridge port itself. The VaM folder is `VAM_MCP_VAM_ROOT`, else detected.
 
 It changes the open scene, so save yours first: the Person keeps the preset's look, and the camera
 stays where the check put it. The scene's UI atoms are turned off for the screenshot and back on at
@@ -39,6 +39,7 @@ from vam_mcp.acceptance import (
     golden_capture_gate,
 )
 from vam_mcp.commit_token import CommitTokenStore
+from vam_mcp.configure import resolve_vam_root
 from vam_mcp.core_tools import CoreDispatcher
 from vam_mcp.errors import _is_true
 from vam_mcp.golden import derive_golden_tolerance, load_baseline
@@ -54,7 +55,8 @@ from vam_mcp.tools.schema_parts import DESCRIBE_MAX_PAGE
 from vam_mcp.transport import TransportError
 from vam_mcp.trust import TrustStore
 
-VAM_ROOT = os.environ.get("VAM_MCP_VAM_ROOT", "").strip() or r"C:\Games\VaMX"
+_FOUND = resolve_vam_root()
+VAM_ROOT = str(_FOUND.root or "<no VaM folder>")
 SHOT_DIR = os.path.join(VAM_ROOT, "Saves", "screenshots", "vam-mcp")
 ATOM, STORABLE, PARAM = "CoreControl", "GlobalLighting", "masterIntensity"
 #: The stored golden baseline, with the noise floor measured when it was captured.
@@ -611,6 +613,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "(Custom/Atom/Person/Appearance/Preset_<name>.vap)",
     )
     args = ap.parse_args(argv)
+    if _FOUND.root is None:
+        ap.error(f"{_FOUND.reason}. Set VAM_MCP_VAM_ROOT to the VaM folder.")
     # VaM ignores a missing preset without an error, so a wrong name would pass and apply nothing.
     if not (Path(VAM_ROOT) / args.preset).is_file():
         ap.error(f"no such preset under {VAM_ROOT}: {args.preset}")

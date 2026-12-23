@@ -1,8 +1,9 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 """Find internal references in the tracked text files.
 
-It looks for ids, private record names, process labels, home paths, email addresses and links to
-files that do not exist. It names those patterns itself, so ALLOW exempts this file and its test.
+It looks for ids, private record names, process labels, notes on how a fact was proved, home
+paths, email addresses, dates in documents and links to files that do not exist. It names those
+patterns itself, so ALLOW exempts this file and its test.
 
 Usage:  python scripts/hygiene_check.py [--report] [--paths GLOB ...]
 
@@ -35,17 +36,30 @@ SNIFF_BYTES = 8192
 #: (path, rule) -> why that file may name the pattern. Suppresses exactly that path and rule.
 _SELF = "the checker's own patterns and examples name what it looks for"
 ALLOW: dict[tuple[str, str], str] = {
+    ("docs/lease/SPEC.md", "date"): "the example lease file holds times",
     **{
         (path, rule): _SELF
         for path in ("scripts/hygiene_check.py", "tests/test_hygiene_check.py")
         for rule in ("internal-record", "process-label")
     },
+    ("AGENTS.md", "proof-note"): "the writing rules quote one as an example",
+    ("tests/test_hygiene_check.py", "proof-note"): "positive cases for the proof-note rule",
     ("tests/test_hygiene_check.py", "internal-id"): "positive cases for the internal-id rule",
     # The home-path and email rules need these literals to be tested at all.
     ("scripts/hygiene_check.py", "home-path"): "names the working-folder marker it looks for",
     ("tests/test_hygiene_check.py", "home-path"): "positive cases for the home-path rule",
     ("tests/test_hygiene_check.py", "email"): "the positive case for the email rule",
 }
+
+
+#: A date in a document says when something was done. The CHANGELOG is where that goes, and the MCP
+#: protocol's revisions are names.
+_DATE = re.compile(r"(?<!\d)20\d\d-\d\d-\d\d(?!\d)")
+_PROTOCOL_REVISIONS = ("2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25", "2026-07-28")
+
+
+def _has_date(line: str) -> bool:
+    return any(d not in _PROTOCOL_REVISIONS for d in _DATE.findall(line))
 
 
 class Hit(NamedTuple):
@@ -96,6 +110,13 @@ _PATTERN_RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
             r"|\bPhase \d+ [A-Z]-\d|\bPhase \d+[a-z]\b|\binventory (S\d|#\d)"
             r"|\baudit \d\d\b|\bRound \d\b"
             r"|(?<![\w.])\([A-EG-Z]\d{1,2}\)"
+        ),
+    ),
+    (
+        "proof-note",
+        re.compile(
+            r"(?i)\b(measured|seen|proven|proved|verified|observed|confirmed|probed)[ ,]+live\b"
+            r"|\blive-(verified|proven|measured)\b"
         ),
     ),
 )
@@ -260,6 +281,8 @@ def scan(
                 not _exists(t, tracked, folders) for t in _link_targets(line, name)
             ):
                 found.append("dead-link")
+            if is_markdown and name != "CHANGELOG.md" and _has_date(line):
+                found.append("date")
             # The lease protocol's own folder may name its spec file.
             checked = line.replace("SPEC.md", "") if name.startswith("docs/lease/") else line
             found += [rule for rule, pattern in _PATTERN_RULES if pattern.search(checked)]

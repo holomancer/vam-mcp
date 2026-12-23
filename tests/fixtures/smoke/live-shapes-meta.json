@@ -1,27 +1,27 @@
 {
-  "_about": "Meta-tool replies as the live smoke harness parsed them (scripts/smoke_probe.py, VaM running, the lease held by the probing session). vam_invoke returns the invoked tool's own reply unchanged. The bare 1.25 below is not what set_param answers: it answers an object {value, before, undo}, the shape in tests/fixtures/dispatch/vam_core_set_param.json, case probe:default. The two '#unknown' entries are isError replies (a plain string), recorded with the name the check sends (live_smoke.UNKNOWN_TOOL).",
+  "_about": "Meta-tool replies as the live smoke harness parsed them (scripts/smoke_probe.py, VaM running, the lease held by the probing session). Times, process ids and paths are made up. vam_invoke returns the invoked tool's own reply unchanged. The bare 1.25 below is not what set_param answers: it answers an object {value, before, undo}, the shape in tests/fixtures/dispatch/vam_core_set_param.json, case probe:default. The two '#unknown' entries are isError replies (a plain string), recorded with the name the check sends (live_smoke.UNKNOWN_TOOL).",
   "vam_lease": {
-    "path": "C:\\Games\\VaMX\\claude_coord\\vam_lease.json",
+    "path": "C:\\VaM\\claude_coord\\vam_lease.json",
     "generation": 520,
     "holder": {
-      "session": "claude:6296",
-      "pid": 6296,
+      "session": "claude:1001",
+      "pid": 1001,
       "kind": "agent",
       "label": "smoke-meta: ground meta tool shapes live",
       "via": "vam-mcp",
-      "acquired_utc": "2026-11-16T00:37:43Z",
-      "heartbeat_utc": "2026-11-16T00:40:23Z"
+      "acquired_utc": "2026-01-01T10:00:00Z",
+      "heartbeat_utc": "2026-01-01T10:02:40Z"
     },
     "queue": [],
     "vam": {
-      "pid": 3556,
-      "launched_by": "claude:6296",
-      "started": 134392630631108571,
-      "launcher_pid": 6296,
-      "launcher_started": 134391279532433407
+      "pid": 1002,
+      "launched_by": "claude:1001",
+      "started": 134117352001108571,
+      "launcher_pid": 1001,
+      "launcher_started": 134116000902433407
     },
     "available": true,
-    "you": "claude:6296"
+    "you": "claude:1001"
   },
   "vam_list_capabilities": [
     {
@@ -61,11 +61,11 @@
   },
   "vam_process": {
     "vam": {
-      "pid": 3556,
-      "launched_by": "claude:6296",
-      "started": 134392630631108571,
-      "launcher_pid": 6296,
-      "launcher_started": 134391279532433407
+      "pid": 1002,
+      "launched_by": "claude:1001",
+      "started": 134117352001108571,
+      "launcher_pid": 1001,
+      "launcher_started": 134116000902433407
     },
     "recordedIsRunning": true,
     "untracked": []

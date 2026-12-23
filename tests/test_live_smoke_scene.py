@@ -16,6 +16,7 @@ import copy
 import importlib.util
 import json
 import sys
+import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -411,6 +412,15 @@ REPLACING = {
     "vam_core_game_mode",
     "vam_core_repair_scene",
 }
+
+
+@pytest.fixture(autouse=True)
+def _own_temp_folder(
+    monkeypatch: pytest.MonkeyPatch, tmp_path_factory: pytest.TempPathFactory
+) -> None:
+    # The audio check writes its clip to the system temp folder under the run's time stamp, so two
+    # test processes sharing that folder can take each other's file.
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path_factory.mktemp("temp")))
 
 
 # --- the honest run ---------------------------------------------------------------------------

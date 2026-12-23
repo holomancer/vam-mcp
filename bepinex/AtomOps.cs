@@ -771,9 +771,8 @@ namespace VamMcp
         /// `PresetManager.StoreStorablesInList` skips any storable whose `exclude` flag is set, so
         /// what a preset contains is decided WHEN IT IS SAVED and written into the file.
         ///
-        /// MEASURED over a corpus of 3,139 packaged pose presets: 205 (6.5%) carry a
-        /// `control` storable with a transform -- and so did all 5 loose poses checked. So
-        /// "poses do not move the atom" is true 93.5% of the time and will surprise you the rest.
+        /// A minority of pose presets (about 1 in 15) carry a `control` storable with a transform,
+        /// so applying one can move the atom.
         ///
         /// The file answers the question BEFORE the apply, which turns "did my Person just
         /// teleport?" into something the reply predicts. Best-effort: unreadable or unparseable

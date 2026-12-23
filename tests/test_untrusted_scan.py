@@ -11,10 +11,14 @@ PUBLISHED tool list, so a new tool cannot arrive unclassified.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import importlib.util
+import itertools
 import json
 import sys
+from collections.abc import Iterator
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -299,12 +303,21 @@ def _walk(value: Any, path: str = ""):  # type: ignore[no-untyped-def]
         yield path, value
 
 
-def _replay(planted: bool) -> dict[str, list[Any]]:
+def _replay(planted: bool, folder: Path) -> dict[str, list[Any]]:
     """Every wire probe, the bridge answering from its recorded replies (planted or not): the
     results each tool returned through the router, by tool name."""
     results: dict[str, list[Any]] = {}
     original: Any = wire
     real_load, real_action = original.load_replies, original._tool_action
+    real_tempfile = original.tempfile
+    numbers = itertools.count()
+
+    @contextlib.contextmanager
+    def numbered_folder() -> Iterator[str]:
+        # Replies hold these paths, and a random name can spell a token the scan flags ("sudo").
+        made = folder / f"probe{next(numbers)}"
+        made.mkdir()
+        yield str(made)
 
     def load(name: str) -> dict[str, list[dict[str, Any]]]:
         recorded = real_load(name)
@@ -327,23 +340,25 @@ def _replay(planted: bool) -> dict[str, list[Any]]:
 
     patched: Any = wire  # the script module is loaded at run time, so it is untyped here
     patched.load_replies, patched._tool_action = load, action
+    patched.tempfile = SimpleNamespace(TemporaryDirectory=numbered_folder)
     try:
         for name, kind, label, _args, act in wire.all_probes():
             if kind == "tool":
                 wire.run_probe(name, label, act, strict=False)
     finally:
         patched.load_replies, patched._tool_action = real_load, real_action
+        patched.tempfile = real_tempfile
     return results
 
 
 @pytest.fixture(scope="module")
-def planted() -> dict[str, list[Any]]:
-    return _replay(planted=True)
+def planted(tmp_path_factory: pytest.TempPathFactory) -> dict[str, list[Any]]:
+    return _replay(True, tmp_path_factory.mktemp("planted"))
 
 
 @pytest.fixture(scope="module")
-def clean() -> dict[str, list[Any]]:
-    return _replay(planted=False)
+def clean(tmp_path_factory: pytest.TempPathFactory) -> dict[str, list[Any]]:
+    return _replay(False, tmp_path_factory.mktemp("clean"))
 
 
 def test_real_replies_raise_no_flags(clean: dict[str, list[Any]]) -> None:

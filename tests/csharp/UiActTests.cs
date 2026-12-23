@@ -66,15 +66,15 @@ namespace VamMcp.Tests
             // caller names WHICH plugin.
             using (var w = new VamWorld())
             {
-                Transform panel = StageSessionPlugin(w, "plugin#14_Holomancer.PossessionManager.PossessionManager");
+                Transform panel = StageSessionPlugin(w, "plugin#14_Acme.ProfileTool.ProfileTool");
 
                 JSONNode r = Act(w, Args.Of("mode", "activate", "scope", "session",
-                    "storable", "plugin#14_Holomancer.PossessionManager.PossessionManager"));
+                    "storable", "plugin#14_Acme.ProfileTool.ProfileTool"));
 
                 Assert.True(r["ok"].AsBool, r.ToString(""));
                 Assert.True(panel.gameObject.activeSelf, "the plugin's own panel was not opened");
                 Assert.Equal("TabSessionPlugins", SuperController.singleton.Stub_LastMainMenuTab);
-                Assert.Equal("plugin#14_Holomancer.PossessionManager.PossessionManager",
+                Assert.Equal("plugin#14_Acme.ProfileTool.ProfileTool",
                              r["content"]["storable"].Value);
                 Assert.True(r["content"]["panelActive"].AsBool, r.ToString(""));
             }

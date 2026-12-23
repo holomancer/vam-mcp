@@ -46,7 +46,7 @@ def test_an_open_that_fails_is_dead_only_when_there_is_no_such_process(
 
 
 def test_the_error_codes_are_windows_own() -> None:
-    # Pinned as literals: a constant checked against itself proves nothing (AGENTS.md, rule 2).
+    # Literals: a constant checked against itself proves nothing (AGENTS.md, evidence rule 2).
     assert (procs.ERROR_ACCESS_DENIED, procs.ERROR_INVALID_PARAMETER) == (5, 87)
 
 

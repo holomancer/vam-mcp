@@ -1,16 +1,16 @@
-# excerpt of a real SteamVR log, serial and user name replaced (make_vr_fixtures.py)
-Wed Nov 11 2026 13:13:27.154 [Info] - vrserver 2.18.4 startup with PID=20304, config=C:\Program Files (x86)\Steam\config, runtime=C:\Program Files (x86)\Steam\steamapps\common\SteamVR, arch=win64
-Wed Nov 11 2026 13:13:28.205 [Info] - VirtualDesktop: Failed to open DriverData (is the Streamer running?)
-Wed Nov 11 2026 13:13:28.205 [Error] - Unable to load driver VirtualDesktop because of error VRInitError_Init_HmdNotFound(108). Skipping.
-Wed Nov 11 2026 13:13:28.240 [Info] - Loaded server driver vrlink (IServerTrackedDeviceProvider_004) from C:\Program Files (x86)\Steam\steamapps\common\SteamVR\drivers\vrlink\bin\win64\driver_vrlink.dll
-Wed Nov 11 2026 13:13:28.240 [Warning] - Driver vrlink has no suitable devices.
-Wed Nov 11 2026 13:13:28.369 [Info] - Loaded server driver lighthouse (IServerTrackedDeviceProvider_004) from C:\Program Files (x86)\Steam\steamapps\common\SteamVR\drivers\lighthouse\bin\win64\driver_lighthouse.dll
-Wed Nov 11 2026 13:13:28.369 [Warning] - Driver lighthouse has no suitable devices.
-Wed Nov 11 2026 13:13:28.376 [Info] - Loaded server driver oculus (IServerTrackedDeviceProvider_004) from C:\Program Files (x86)\Steam\steamapps\common\SteamVR\drivers\oculus\bin\win64\driver_oculus.dll
-Wed Nov 11 2026 13:13:28.376 [Warning] - Driver oculus has no suitable devices.
-Wed Nov 11 2026 13:13:28.386 [Info] - Loaded server driver oculus_legacy (IServerTrackedDeviceProvider_004) from C:\Program Files (x86)\Steam\steamapps\common\SteamVR\drivers\oculus_legacy\bin\win64\driver_oculus_legacy.dll
-Wed Nov 11 2026 13:13:28.386 [Warning] - Driver oculus_legacy has no suitable devices.
-Wed Nov 11 2026 13:13:28.389 [Info] - VirtualDesktop: Failed to open DriverData (is the Streamer running?)
-Wed Nov 11 2026 13:13:28.389 [Error] - Unable to load driver VirtualDesktop because of error VRInitError_Init_HmdNotFound(108). Skipping.
-Wed Nov 11 2026 13:13:28.389 [Info] - No connected devices found. Returning best error VRInitError_Init_HmdNotFound
-Wed Nov 11 2026 13:13:52.554 [Info] - [vrserver] Graceful exit
+# a SteamVR log excerpt; times, process ids, serial and user name are made up
+Thu Jan 01 2026 13:04:34.211 [Info] - vrserver 2.18.4 startup with PID=1004, config=C:\Program Files (x86)\Steam\config, runtime=C:\Program Files (x86)\Steam\steamapps\common\SteamVR, arch=win64
+Thu Jan 01 2026 13:04:35.262 [Info] - VirtualDesktop: Failed to open DriverData (is the Streamer running?)
+Thu Jan 01 2026 13:04:35.262 [Error] - Unable to load driver VirtualDesktop because of error VRInitError_Init_HmdNotFound(108). Skipping.
+Thu Jan 01 2026 13:04:35.297 [Info] - Loaded server driver vrlink (IServerTrackedDeviceProvider_004) from C:\Program Files (x86)\Steam\steamapps\common\SteamVR\drivers\vrlink\bin\win64\driver_vrlink.dll
+Thu Jan 01 2026 13:04:35.297 [Warning] - Driver vrlink has no suitable devices.
+Thu Jan 01 2026 13:04:35.426 [Info] - Loaded server driver lighthouse (IServerTrackedDeviceProvider_004) from C:\Program Files (x86)\Steam\steamapps\common\SteamVR\drivers\lighthouse\bin\win64\driver_lighthouse.dll
+Thu Jan 01 2026 13:04:35.426 [Warning] - Driver lighthouse has no suitable devices.
+Thu Jan 01 2026 13:04:35.433 [Info] - Loaded server driver oculus (IServerTrackedDeviceProvider_004) from C:\Program Files (x86)\Steam\steamapps\common\SteamVR\drivers\oculus\bin\win64\driver_oculus.dll
+Thu Jan 01 2026 13:04:35.433 [Warning] - Driver oculus has no suitable devices.
+Thu Jan 01 2026 13:04:35.443 [Info] - Loaded server driver oculus_legacy (IServerTrackedDeviceProvider_004) from C:\Program Files (x86)\Steam\steamapps\common\SteamVR\drivers\oculus_legacy\bin\win64\driver_oculus_legacy.dll
+Thu Jan 01 2026 13:04:35.443 [Warning] - Driver oculus_legacy has no suitable devices.
+Thu Jan 01 2026 13:04:35.446 [Info] - VirtualDesktop: Failed to open DriverData (is the Streamer running?)
+Thu Jan 01 2026 13:04:35.446 [Error] - Unable to load driver VirtualDesktop because of error VRInitError_Init_HmdNotFound(108). Skipping.
+Thu Jan 01 2026 13:04:35.446 [Info] - No connected devices found. Returning best error VRInitError_Init_HmdNotFound
+Thu Jan 01 2026 13:04:59.611 [Info] - [vrserver] Graceful exit

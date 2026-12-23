@@ -18,8 +18,8 @@ FIXTURES = Path(__file__).parent / "fixtures" / "vr"
 FAKE = "1FAKESERIAL0042"
 LOGS = r"C:\Program Files (x86)\Steam\logs"
 CONFIG = r"C:\Program Files (x86)\Steam\config"
-#: 30 s after the vd_connected session's startup (Fri Oct 30 2026 22:48:51.308, local time).
-AFTER_VD_START = datetime(2026, 10, 30, 22, 49, 21, 308000).timestamp()
+#: 30 s after the vd_connected session's startup (Thu Jan 01 2026 11:00:07.033, local time).
+AFTER_VD_START = datetime(2026, 1, 1, 11, 0, 37, 33000).timestamp()
 
 
 def lines(name: str) -> list[str]:
@@ -55,13 +55,13 @@ STEAMVR_SETTINGS = {
 }
 VD_SETTINGS = {
     "DeviceName": "Meta Quest 3",
-    "LastConnectDate": "2026-11-11T00:00:00Z",
+    "LastConnectDate": "2026-01-01T00:00:00Z",
     "CodecName": "HEVC 10-bit",
     "Accounts": {"POISON-ACCOUNT": "x"},
     "ProtectedComputerID": "POISON-COMPUTER-ID",
 }
 ALL_UP = {
-    "vrserver.exe": [17236],
+    "vrserver.exe": [1003],
     "virtualdesktop.streamer.exe": [1],
     "virtualdesktop.service.exe": [2],
 }
@@ -157,7 +157,7 @@ def test_steamvr_not_running_gives_unknown_and_the_last_session_as_past() -> Non
     assert b["reasons"]["hmd"].startswith("SteamVR is not running")
     last = b["lastSession"]
     assert last["hmd"] == "connected" and last["streamer"] == "virtualdesktop"
-    assert last["startedAt"] == "Fri Oct 30 2026 22:48:51.308"
+    assert last["startedAt"] == "Thu Jan 01 2026 11:00:07.033"
     assert last["evidence"]
     assert "sessionUpS" not in b["steamvr"]
 
@@ -171,8 +171,8 @@ def test_a_truncated_tail_without_a_startup_line_is_too_large() -> None:
 
 
 def test_standby_reports_how_long_the_headset_has_slept() -> None:
-    cut = [ln for ln in LIVE_VD if "23:53:17.446" not in ln]
-    asleep_at = datetime(2026, 10, 30, 23, 48, 33, 624000).timestamp()
+    cut = [ln for ln in LIVE_VD if "12:04:33.171" not in ln]
+    asleep_at = datetime(2026, 1, 1, 11, 59, 49, 349000).timestamp()
     b = vr_block(fake_ops(cut, now=asleep_at + 12.0))
     assert b["hmd"] == "standby"
     assert b["standbySinceS"] == pytest.approx(12.0)
@@ -191,7 +191,7 @@ def test_virtual_desktop_keeps_only_three_settings() -> None:
         "streamerRunning": True,
         "serviceRunning": True,
         "lastHeadset": "Meta Quest 3",
-        "lastConnect": "2026-11-11T00:00:00Z",
+        "lastConnect": "2026-01-01T00:00:00Z",
         "codec": "HEVC 10-bit",
         "notOnPc": ["bitrate", "refreshRate"],
     }
@@ -259,7 +259,7 @@ def test_hints_name_what_the_user_must_do() -> None:
     off = vr_block(fake_ops(procs={"virtualdesktop.service.exe": [2]}))
     assert any("SteamVR is not running" in h for h in off["hints"])
     assert any("Streamer" in h for h in off["hints"])
-    none = vr_block(fake_ops(running("no_headset.txt"), procs={"vrserver.exe": [20304]}))
+    none = vr_block(fake_ops(running("no_headset.txt"), procs={"vrserver.exe": [1004]}))
     assert none["hmd"] == "not_found"
     assert any("no headset" in h.lower() for h in none["hints"])
     assert vr_block(fake_ops())["hints"] == []
@@ -280,7 +280,7 @@ def test_preflight_never_tells_the_user_to_start_steamvr() -> None:
         ({}, "vd_connected.txt", True),  # nothing running: no streamer
         ({"virtualdesktop.streamer.exe": [1]}, "vd_connected.txt", False),
         ({"vrserver.exe": [4100]}, "steamlink_synthetic.txt", False),  # Steam Link has a headset
-        ({"vrserver.exe": [20304]}, "no_headset.txt", True),
+        ({"vrserver.exe": [1004]}, "no_headset.txt", True),
     ],
 )
 def test_no_streamer_only_when_neither_streamer_nor_a_steamvr_headset(

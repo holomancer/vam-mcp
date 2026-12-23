@@ -26,7 +26,9 @@ GRADE (exit 2): neither a pass nor drift, since a patch and a VaM update look th
 The member check above still reads the INSTALLED assembly: its question is whether the plugin's
 stub declares anything the VaM it runs in lacks, and a patch that drops a member should fail it.
 
-The VaM folder is `VAM_MCP_VAM_ROOT`, else C:\\Games\\VaMX.
+The VaM folder is `VAM_MCP_VAM_ROOT`, else detected, as the hub resolves it. With no VaM at all
+the checks are SKIPPED; with one that cannot be picked (two installs, or a setting that names no
+VaM) they CANNOT GRADE.
 
 Usage: python scripts/stub_freshness.py    (exit 0 OK or SKIPPED, 1 drift, 2 cannot grade)
 """
@@ -50,12 +52,18 @@ except ImportError:  # imported as scripts.stub_freshness (the tests)
     from scripts import build_plugin as bp
     from scripts import plugin_refs, reflection_names
 
-from vam_mcp.configure import explicit_vam_root  # build_plugin put src/ on the path
+from vam_mcp.configure import (  # build_plugin put src/ on the path
+    default_candidates,
+    explicit_vam_root,
+    looks_like_vam_root,
+    resolve_vam_root,
+)
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STUB = os.path.join(HERE, "bepinex", "stubs", "VamApiStub.cs")
-VAM_ROOT = explicit_vam_root() or Path(r"C:\Games\VaMX")
-ASSEMBLY = VAM_ROOT / reflection_names.ASSEMBLIES["Assembly-CSharp"]
+_FOUND = resolve_vam_root()
+VAM_ROOT = _FOUND.root
+ASSEMBLY = VAM_ROOT / reflection_names.ASSEMBLIES["Assembly-CSharp"] if VAM_ROOT else None
 
 #: VaM (Assembly-CSharp) types the stub models, as ``stub name -> real name``. They differ when
 #: the stub declares the type inside its real namespace: the reader wants the FULL name (a nested
@@ -414,6 +422,7 @@ def stand_in_fresh(vam_root: Path, environ: Mapping[str, str] | None = None) -> 
 
 
 def _stand_in_main() -> int:
+    assert VAM_ROOT is not None
     if not (VAM_ROOT / "VaM_Data" / "Managed").is_dir() or bp.roslyn_csc() is None:
         print("SKIPPED: the stand-in check (needs VaM and a .NET SDK)")
         return 0
@@ -437,7 +446,21 @@ def _stand_in_main() -> int:
     return 0
 
 
+def installed_vams() -> tuple[Path, ...]:
+    """The VaM folders there are to grade: the one the setting names, else every one found."""
+    named = explicit_vam_root()
+    if named is not None:
+        return (named,)
+    return tuple(p for p in default_candidates() if looks_like_vam_root(p))
+
+
 def main() -> int:
+    if VAM_ROOT is None:
+        if installed_vams():
+            print(f"--- stub freshness CANNOT GRADE: {_FOUND.reason}. Set VAM_MCP_VAM_ROOT ---")
+            return 2
+        print(f"SKIPPED: the member and stand-in checks ({_FOUND.reason})")
+        return 0
     members = _member_main()
     stand_in = _stand_in_main()
     # Drift anywhere is a failure (1); otherwise a cannot-grade (2) is what is reported.
@@ -445,6 +468,7 @@ def main() -> int:
 
 
 def _member_main() -> int:
+    assert ASSEMBLY is not None
     if not ASSEMBLY.is_file() or bp.roslyn_csc() is None:
         print("SKIPPED: the member check (needs VaM and a .NET SDK)")
         return 0

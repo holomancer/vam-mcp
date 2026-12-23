@@ -439,7 +439,7 @@ The first public release. Highlights of the surface it ships (the full catalogue
 - The release builds the VaM plugin on a GitHub-hosted runner, no longer on a self-hosted runner. It compiles against a published stand-in for VaM's, Unity's and
   BepInEx's assemblies (`bepinex/refs`: names, signatures and constants only, no VaM code) and is
   checked against every reference the build against VaM makes, and the stand-in against the one
-  that proof recorded, before it is attested. It builds with the .NET SDK the proof used, with
+  recorded from the build against VaM, before it is attested. It builds with the .NET SDK that build used, with
   which the two builds are byte-identical. Anyone with VaM can check a release DLL against their own install:
   `python scripts/build_plugin.py --verify VamMcpBridge.dll.buildinfo.json --vam-root <VaM>`
   (docs/RELEASING.md).
@@ -642,3 +642,7 @@ The first public release. Highlights of the surface it ships (the full catalogue
   the two-call install. The Hub refuses to serve a paid package nobody bought, and VaM MCP says so.
 
 [Unreleased]: https://github.com/holomancer/vam-mcp/commits/main
+[1.2.0]: https://github.com/holomancer/vam-mcp/releases/tag/v1.2.0
+[1.1.0]: https://github.com/holomancer/vam-mcp/releases/tag/v1.1.0
+[1.0.1]: https://github.com/holomancer/vam-mcp/releases/tag/v1.0.1
+[1.0.0]: https://github.com/holomancer/vam-mcp/releases/tag/v1.0.0

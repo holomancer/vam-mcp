@@ -2,8 +2,9 @@
 """Which software fed a VR session, read from SteamVR's own log -- never a guess, never a serial or
 a user name. (test_vr_block.py adds the settings and the process table.)
 
-The fixtures under tests/fixtures/vr are excerpts of REAL SteamVR logs (built by
-scripts/make_vr_fixtures.py, serial and user replaced) plus synthetic ones headed `# synthetic`.
+The fixtures under tests/fixtures/vr are excerpts of SteamVR logs, built by
+scripts/make_vr_fixtures.py with the serial, user, times and process ids made up, plus synthetic
+ones headed `# synthetic`.
 """
 
 from __future__ import annotations
@@ -24,6 +25,26 @@ def lines(name: str) -> list[str]:
     return (FIXTURES / name).read_text(encoding="utf-8").splitlines()
 
 
+# --- what a fixture may keep -------------------------------------------------------------------
+
+
+def test_a_new_recording_gets_made_up_times_and_process_ids() -> None:
+    from scripts.make_vr_fixtures import make_up
+
+    real = [
+        "Tue Mar 03 2031 08:15:00.250 [Info] - vrserver 2.18.4 startup with PID=777, config=x\n",
+        "Tue Mar 03 2031 08:15:06.250 [Info] - [vrserver] Graceful exit\n",
+        "Fri Mar 14 2031 23:59:59.000 [Info] - vrserver 2.18.4 startup with PID=888, config=x\n",
+        "Sat Mar 15 2031 00:00:30.500 [Info] - 0 - entering standby\n",
+    ]
+    assert make_up(real) == [
+        "Thu Jan 01 2026 10:00:00.000 [Info] - vrserver 2.18.4 startup with PID=1001, config=x\n",
+        "Thu Jan 01 2026 10:00:06.000 [Info] - [vrserver] Graceful exit\n",
+        "Thu Jan 01 2026 11:00:06.000 [Info] - vrserver 2.18.4 startup with PID=1002, config=x\n",
+        "Thu Jan 01 2026 11:00:37.500 [Info] - 0 - entering standby\n",
+    ]
+
+
 # --- the parser --------------------------------------------------------------------------------
 
 
@@ -32,8 +53,8 @@ def test_a_virtual_desktop_session_is_connected_through_virtual_desktop() -> Non
     assert v.hmd == "connected"
     assert v.hmd_driver == "oculus"
     assert v.streamer == "virtualdesktop"
-    assert v.startup_pid == 17236
-    assert v.startup_at == datetime(2026, 10, 30, 22, 48, 51, 308000)
+    assert v.startup_pid == 1003
+    assert v.startup_at == datetime(2026, 1, 1, 11, 0, 7, 33000)
 
 
 def test_devices_are_counted_by_driver_not_classified_by_serial_suffix() -> None:
@@ -46,10 +67,10 @@ def test_devices_are_counted_by_driver_not_classified_by_serial_suffix() -> None
 
 def test_the_last_standby_event_of_device_zero_decides_standby() -> None:
     all_lines = lines("vd_connected.txt")
-    cut = [ln for ln in all_lines if "23:53:17.446" not in ln and "Graceful" not in ln]
+    cut = [ln for ln in all_lines if "12:04:33.171" not in ln and "Graceful" not in ln]
     v = parse_vrserver_log(cut)
     assert v.hmd == "standby"
-    assert v.standby_since == datetime(2026, 10, 30, 23, 48, 33, 624000)
+    assert v.standby_since == datetime(2026, 1, 1, 11, 59, 49, 349000)
     awake = parse_vrserver_log(all_lines)
     assert awake.hmd == "connected" and awake.standby_since is None
 
@@ -69,19 +90,20 @@ def test_no_headset_is_not_found_with_no_streamer() -> None:
     v = parse_vrserver_log(lines("no_headset.txt"))
     assert v.hmd == "not_found"
     assert v.streamer == "none"
-    assert v.startup_pid == 20304
+    assert v.startup_pid == 1004
     assert any("HmdNotFound" in e["line"] for e in v.evidence)
 
 
 def test_only_the_last_startup_block_counts() -> None:
-    # One log file can hold several startups. This one has three: two on Oct 17 that found no
-    # headset, and one on Oct 30 that connected.
+    # One log file can hold several startups. This one has three: two that found no headset, and
+    # then one that connected.
     v = parse_vrserver_log(lines("three_startups.txt"))
-    assert v.startup_pid == 17236
+    assert v.startup_pid == 1003
     assert v.hmd == "connected"
-    only_1017 = [ln for ln in lines("three_startups.txt") if not ln.startswith("Fri Oct 30")]
-    assert parse_vrserver_log(only_1017).startup_pid == 1324
-    assert parse_vrserver_log(only_1017).hmd == "not_found"
+    all_lines = lines("three_startups.txt")
+    third = next(i for i, ln in enumerate(all_lines) if "PID=1003" in ln)
+    assert parse_vrserver_log(all_lines[:third]).startup_pid == 1002
+    assert parse_vrserver_log(all_lines[:third]).hmd == "not_found"
 
 
 def test_the_last_event_wins_a_session_that_fails_then_connects() -> None:
@@ -122,7 +144,7 @@ def test_empty_or_garbage_is_unknown_with_a_reason(junk: list[str]) -> None:
 
 def test_a_startup_with_no_verdict_yet_is_unknown() -> None:
     v = parse_vrserver_log(lines("no_headset.txt")[:2])
-    assert v.hmd == "unknown" and v.startup_pid == 20304
+    assert v.hmd == "unknown" and v.startup_pid == 1004
     assert v.reason and "no headset" in v.reason.lower()
 
 
@@ -179,10 +201,8 @@ def test_the_user_profile_path_is_masked(raw: str, want: str) -> None:
 
 
 def test_log_time_parses_steamvrs_format_and_rejects_others() -> None:
-    assert parse_log_time("Wed Nov 11 2026 13:13:27.478") == datetime(
-        2026, 11, 11, 13, 13, 27, 478000
-    )
-    assert parse_log_time("2026-11-11 13:13") is None
+    assert parse_log_time("Thu Jan 01 2026 13:04:34.478") == datetime(2026, 1, 1, 13, 4, 34, 478000)
+    assert parse_log_time("2026-01-01 13:04") is None
     assert parse_log_time("") is None
 
 
@@ -237,10 +257,10 @@ def test_a_steam_link_headset_is_steam_link_even_with_virtual_desktop_loaded() -
 def test_a_new_active_headset_clears_an_older_standby() -> None:
     # A standby from before a re-activation is not the new headset's.
     asleep = [
-        ln for ln in lines("vd_connected.txt") if "23:53:17.446" not in ln and "Graceful" not in ln
+        ln for ln in lines("vd_connected.txt") if "12:04:33.171" not in ln and "Graceful" not in ln
     ]
     again = asleep + [
-        "Fri Oct 30 2026 23:59:00.000 [Info] - Active HMD set to oculus.1FAKESERIAL0042"
+        "Thu Jan 01 2026 12:10:00.000 [Info] - Active HMD set to oculus.1FAKESERIAL0042"
     ]
     v = parse_vrserver_log(again)
     assert v.hmd == "connected" and v.standby_since is None

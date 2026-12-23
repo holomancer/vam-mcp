@@ -50,6 +50,10 @@ POSITIVES = [
     ("the QA persona found it", "process-label"),
     ("as the user ruling says", "process-label"),
     ("found by Review B M-3", "process-label"),
+    ("// Measured live: it drifts", "proof-note"),
+    ("a pooled atom (seen live, twice)", "proof-note"),
+    ("live-verified on a Person", "proof-note"),
+    ("proven live on VaM 1.22", "proof-note"),
     ("[x](DECISIONS.md)", "dead-link"),
     ("path C:\\Users\\Someone2\\x", "home-path"),
     ("write to a@b.example", "email"),
@@ -79,17 +83,24 @@ def test_each_rule_fires_on_its_positive_case(tmp_path: Path, line: str, rule: s
         "https://example.com/x",
         "noreply@localhost",
         "git@github.com:holomancer/vam-mcp.git",
-        "1.1.0 - 2026-12-13",
+        "protocol revision 2026-07-28",
         "C:\\Users\\<you>\\x",
         "a personal scene, no personality",
         "a code review",
         "review 3 files",
         "review the diff",
+        "a stalled peer is seen while live links stay up",
+        "read it back live",
     ],
 )
 def test_legitimate_text_is_not_a_hit(tmp_path: Path, line: str) -> None:
     make_repo(tmp_path, {"README.md": "# r\n", "doc.md": line + "\n"})
     assert scan(root=tmp_path) == []
+
+
+def test_a_date_in_a_markdown_file_is_found(tmp_path: Path) -> None:
+    make_repo(tmp_path, {"docs/a.md": "Tested on 2026-10-08.\n", "a.json": '"2026-10-08"\n'})
+    assert scan(root=tmp_path) == [Hit("docs/a.md", 1, "date", "Tested on 2026-10-08.")]
 
 
 def test_a_changelog_release_heading_is_not_a_hit(tmp_path: Path) -> None:
@@ -262,6 +273,13 @@ def test_an_allow_entry_suppresses_exactly_its_path_and_rule(tmp_path: Path) -> 
         ("a.md", "internal-record"),
         ("b.md", "internal-id"),
     ]
+
+
+def test_CI_checks_the_whole_repo_on_every_pull_request() -> None:
+    # Without `--paths`, and without `--report`, which exits 0 with hits too.
+    ci = SCRIPT.parents[1] / ".github" / "workflows" / "ci.yml"
+    runs = [line.strip() for line in ci.read_text(encoding="utf-8").splitlines()]
+    assert "run: python scripts/hygiene_check.py" in runs
 
 
 def test_the_allow_table_gives_a_reason_for_every_entry() -> None:

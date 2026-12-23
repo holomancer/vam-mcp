@@ -18,6 +18,8 @@ from typing import Any
 import pytest
 
 from tests.test_png_sampler import _write_png
+from vam_mcp import auth, configure
+from vam_mcp.configure import Detection
 from vam_mcp.errors import ErrorCategory
 from vam_mcp.testing import MockVamTransport, plugin_result
 from vam_mcp.transport import VamResponse
@@ -58,19 +60,136 @@ def _by_name(rows: list[dict[str, Any]], key: str) -> dict[str, bool]:
 # --- the VaM folder -------------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize(
-    ("script", "constant"),
-    [
-        ("live_link", "VAM_ROOT_FOR_LINK"),
-        ("ui_live", "VAM_ROOT"),
-        ("safety_model_live", "VAM_ROOT"),
-    ],
-)
+CONSTANTS = [
+    ("live_link", "VAM_ROOT_FOR_LINK"),
+    ("ui_live", "VAM_ROOT"),
+    ("safety_model_live", "VAM_ROOT"),
+    ("impostor_hub", "VAM_ROOT"),
+    ("stub_freshness", "VAM_ROOT"),
+]
+
+
+def _a_vam(root: Path) -> Path:
+    (root / "VaM_Data").mkdir(parents=True)
+    (root / "VaM.exe").write_text("", encoding="utf-8")
+    return root
+
+
+@pytest.mark.parametrize(("script", "constant"), CONSTANTS)
 def test_the_vam_folder_comes_from_the_environment(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, script: str, constant: str
 ) -> None:
-    monkeypatch.setenv("VAM_MCP_VAM_ROOT", str(tmp_path))
+    monkeypatch.setenv("VAM_MCP_VAM_ROOT", str(_a_vam(tmp_path)))
     assert Path(getattr(_load(monkeypatch, script), constant)) == tmp_path
+
+
+@pytest.mark.parametrize(("script", "constant"), CONSTANTS)
+def test_without_the_setting_the_vam_folder_is_detected(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, script: str, constant: str
+) -> None:
+    found = Detection(tmp_path, (tmp_path,), "found")
+    monkeypatch.delenv("VAM_MCP_VAM_ROOT", raising=False)
+    monkeypatch.setattr(configure, "resolve_vam_root", lambda *a, **k: found)
+    assert Path(getattr(_load(monkeypatch, script), constant)) == tmp_path
+
+
+def _no_vam(monkeypatch: pytest.MonkeyPatch) -> None:
+    none = Detection(None, (), "no VaM install found in any known location")
+    monkeypatch.delenv("VAM_MCP_VAM_ROOT", raising=False)
+    monkeypatch.setattr(configure, "resolve_vam_root", lambda *a, **k: none)
+
+
+def test_the_link_writes_no_token_without_a_vam_folder(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _no_vam(monkeypatch)
+    link = _load(monkeypatch, "live_link")
+    wrote: list[Any] = []
+    monkeypatch.setattr(auth, "provision", lambda *a, **k: wrote.append(a))
+    with pytest.raises(SystemExit, match="no VaM install found"):
+        link.provision_link_verifier()
+    assert wrote == []
+
+
+def test_the_safety_check_refuses_to_start_without_a_vam_folder(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _no_vam(monkeypatch)
+    driver = _load(monkeypatch, "safety_model_live")
+    with pytest.raises(SystemExit) as stop:
+        driver.parse_args(["--preset", PRESET])
+    assert stop.value.code == 2
+    assert "no VaM install found" in capsys.readouterr().err
+
+
+# --- live_verify: the atom it removes is its own --------------------------------------------------
+
+
+async def test_live_verify_adds_and_removes_only_its_own_atom(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    vam = MockVamTransport()
+    atoms = {"Empty", "Empty#2"}  # the user's own
+
+    async def add_atom(args: dict[str, Any]) -> VamResponse:
+        atoms.add(args["id"])
+        return _ok({"created": args["id"], "type": args["type"]})
+
+    async def remove_atom(args: dict[str, Any]) -> VamResponse:
+        atoms.remove(args["atom"])
+        return _ok({"removed": args["atom"]})
+
+    async def describe(args: dict[str, Any]) -> VamResponse:
+        if args["atom"] == "CoreControl":
+            return _ok({"items": ["masterIntensity"], "total": 1})
+        if args["atom"] in atoms:
+            return _ok({"items": [], "total": 0})
+        return VamResponse(ok=False, error="no such atom", category=ErrorCategory.ITEM_MISSING)
+
+    vam.on_call("add_atom", add_atom)
+    vam.on_call("remove_atom", remove_atom)
+    vam.on_call("describe_atom", describe)
+    steps: list[dict[str, Any]] = []
+    driver = _load(monkeypatch, "live_verify")
+    await driver._verify_scene_ops(vam, steps, 5.0, "")
+    removed = [args["atom"] for op, args in vam.sent_frames if op == "remove_atom"]
+    assert removed == ["VamMcpScratch"]
+    assert atoms == {"Empty", "Empty#2"}
+    assert {"step": "remove_atom", "atom": "VamMcpScratch", "ok": True, "confirmed_gone": True} in (
+        steps
+    )
+
+
+# --- smoke_probe: what a recording may keep -------------------------------------------------------
+
+
+def test_a_recorded_reply_gets_made_up_times_processes_paths_and_packages(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    probe = _load(monkeypatch, "smoke_probe")
+    reply: dict[str, Any] = {
+        "path": "Q:\\Somewhere\\Install\\claude_coord\\vam_lease.json",
+        "holder": {"session": "claude:4321", "pid": 4321},
+        "acquired_utc": "2031-05-06T07:08:09Z",
+        "heartbeat_utc": "2031-05-06T07:10:49Z",
+        "vam": {"pid": 987, "started": 135000000600000000, "launcher_started": 135000000000000000},
+        "items": ["Maker.Thing.7:/Saves/scene/a.json", "Maker.Thing.7.var", "1.22.0.13"],
+    }
+    got = probe.scrub(reply, Path("Q:\\Somewhere\\Install"))
+    assert got["path"] == "C:\\VaM\\claude_coord\\vam_lease.json"
+    pid = got["holder"]["pid"]
+    assert pid != 4321 and got["holder"]["session"] == f"claude:{pid}"
+    assert got["vam"]["pid"] not in (987, pid)
+    assert got["acquired_utc"] == "2026-01-01T10:00:00Z"
+    assert got["heartbeat_utc"] == "2026-01-01T10:02:40Z"
+    assert got["vam"]["started"] - got["vam"]["launcher_started"] == 600000000
+    assert got["vam"]["launcher_started"] != 135000000000000000
+    assert got["items"] == [
+        "Creator.Package1.7:/Saves/scene/a.json",
+        "Creator.Package1.7.var",
+        "1.22.0.13",
+    ]
+    assert reply["holder"]["pid"] == 4321  # the live reply is left as it was
 
 
 # --- safety_model_live ----------------------------------------------------------------------------
@@ -84,7 +203,7 @@ def test_the_safety_check_refuses_to_start_without_a_preset_that_exists(
     argv: list[str],
 ) -> None:
     # VaM ignores a missing preset without an error, so the check would pass and apply nothing.
-    monkeypatch.setenv("VAM_MCP_VAM_ROOT", str(tmp_path))
+    monkeypatch.setenv("VAM_MCP_VAM_ROOT", str(_a_vam(tmp_path)))
     driver = _load(monkeypatch, "safety_model_live")
     with pytest.raises(SystemExit) as stop:
         driver.parse_args(argv)
@@ -95,7 +214,7 @@ def test_the_safety_check_refuses_to_start_without_a_preset_that_exists(
 def test_the_safety_check_accepts_a_preset_that_exists(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    monkeypatch.setenv("VAM_MCP_VAM_ROOT", str(tmp_path))
+    monkeypatch.setenv("VAM_MCP_VAM_ROOT", str(_a_vam(tmp_path)))
     (tmp_path / PRESET).parent.mkdir(parents=True)
     (tmp_path / PRESET).write_text("{}", encoding="utf-8")
     driver = _load(monkeypatch, "safety_model_live")
@@ -157,7 +276,7 @@ def _safety_vam(root: Path) -> tuple[MockVamTransport, dict[str, bool]]:
 async def _run_safety(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, vam: MockVamTransport
 ) -> dict[str, Any]:
-    monkeypatch.setenv("VAM_MCP_VAM_ROOT", str(tmp_path))
+    monkeypatch.setenv("VAM_MCP_VAM_ROOT", str(_a_vam(tmp_path)))
     driver = _load(monkeypatch, "safety_model_live")
     await driver._run_acceptance(vam, 5.0, PRESET)
     return dict(driver._result)

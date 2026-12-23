@@ -84,7 +84,7 @@ def test_the_production_hub_supplies_EVERY_dependency_its_irreversible_ops_need(
 def test_every_published_irreversible_op_can_reach_its_PREVIEW_on_a_production_hub(
     tmp_path: Any,
 ) -> None:
-    """The end-to-end version.
+    """Each irreversible op issues a preview on a hub built as in production.
 
     Asserting the fields are non-None is necessary but not sufficient -- a resolver that raises, or
     a store that refuses to issue, would pass that and fail in a real session. So every

@@ -827,12 +827,12 @@ async def test_ui_file_shortcut_forwards_its_name_and_needs_no_write_scope(tmp_p
             "p",
             "c",
             "vam_core_ui_file",
-            {"mode": "shortcut", "shortcut": "Holomancer.PossessionManager.1"},
+            {"mode": "shortcut", "shortcut": "Acme.ProfileTool.1"},
         )
     finally:
         await queue.aclose()
     assert res.ok, res.error
-    assert calls[0]["shortcut"] == "Holomancer.PossessionManager.1"
+    assert calls[0]["shortcut"] == "Acme.ProfileTool.1"
 
 
 # --- scroll a plugin panel ----------------------------------------------------------------------

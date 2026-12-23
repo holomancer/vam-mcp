@@ -165,8 +165,8 @@ class TestScan:
     def test_a_multi_file_plugins_COMPONENTS_are_not_listed_as_plugins(
         self, tmp_path: Path
     ) -> None:
-        # MEASURED: classifying every .cs gave 17,111 "plugins" across the real library, mostly
-        # components that cannot be loaded on their own. The .cslist is the entry point; a caller
+        # Classifying every .cs would list a multi-file plugin's components as plugins; they cannot
+        # be loaded on their own. The .cslist is the entry point; a caller
         # searching for a plugin should not have to guess which of nine .cs files to load.
         var = make_var(
             tmp_path / "Creator.Plug.1.var",
@@ -398,9 +398,10 @@ class TestDisabledMarker:
     it, a package the user disabled in the VaM UI would be reported as ready to use, and a caller
     following that answer would get the silent-drop failure this whole field exists to prevent.
 
-    NOT VERIFIED LIVE: a development install that uses VPB has no such markers (VPB relocates
-    packages instead of marking them), so there was nothing to reproduce it against. The behaviour
-    is grounded in the IL fact and covered here, and that is a weaker claim than "observed".
+    NOT CHECKED IN A RUNNING VAM: a development install that uses VPB has no such markers (VPB
+    relocates packages instead of marking them), so there was nothing to reproduce it against. The
+    behaviour is grounded in the IL fact and covered here, and that is a weaker claim than
+    "observed".
     """
 
     def test_a_disabled_package_in_AddonPackages_is_NOT_addressable(self, tmp_path: Path) -> None:

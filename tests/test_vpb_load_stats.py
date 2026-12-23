@@ -2,9 +2,10 @@
 """VPB's own per-load timings, read from its log.
 
 An OPT-IN read in the VPB adapter (`vam_adapter_vpb_load_stats`): core never parses VPB's log.
-`two-loads.txt` holds the lines VPB 0.32.688 wrote for two loads of MacGruber's Benchmark scene,
-verbatim, with unrelated lines interleaved; `profile-line.txt` is the per-phase line built from
-VPB's emit code (VamSceneLoadPhaseProfiler.Emit), which VPB writes only with ProfileScenePhases on.
+`two-loads.txt` holds the lines VPB 0.32.688 wrote for two loads of one scene, with unrelated
+lines interleaved and with made-up times and package names. `profile-line.txt` is the per-phase
+line built from VPB's emit code (VamSceneLoadPhaseProfiler.Emit), which VPB writes only with
+ProfileScenePhases on.
 """
 
 from __future__ import annotations
@@ -24,14 +25,14 @@ from vam_mcp.vpb_load_stats import PROFILE_REASON, load_stats, newest_log, parse
 FIXTURES = Path(__file__).parent / "fixtures" / "vpb"
 TWO = (FIXTURES / "two-loads.txt").read_text(encoding="utf-8")
 PROFILE = (FIXTURES / "profile-line.txt").read_text(encoding="utf-8")
-SCENE = "MacGruber.Benchmark.5:/Saves/scene/MacGruber/Benchmark/Benchmark.json"
+SCENE = "Creator.Scene.1:/Saves/scene/Creator/Scene/Scene.json"
 
 
 def test_two_real_loads_are_grouped_by_their_start_lines() -> None:
     loads = parse(TWO)
     assert [ld["scene"] for ld in loads] == [SCENE, SCENE]
-    assert loads[0]["at"] == "2026-11-20T09:29:20.9240925Z"
-    assert loads[1]["at"] == "2026-11-20T09:31:51.3997180Z"
+    assert loads[0]["at"] == "2026-01-01T10:00:00.9240925Z"
+    assert loads[1]["at"] == "2026-01-01T10:02:31.3997180Z"
     assert loads[0]["durS"] == pytest.approx(36.88024)
     assert loads[1]["durS"] == pytest.approx(24.81906)
     assert loads[0]["internalMs"] == pytest.approx(1003.84)
@@ -105,7 +106,7 @@ def test_a_load_without_a_start_line_is_grouped_by_scene() -> None:
     tail = "\n".join(lines[3:9])  # first load from SCENE_LOAD_TOTAL on: its start line is gone
     (load,) = parse(tail)
     assert load["scene"] == SCENE and load["total"]["ms"] == 36880.24
-    assert load["at"] == "2026-11-20T09:29:56.8270711Z"
+    assert load["at"] == "2026-01-01T10:00:36.8270711Z"
 
 
 def test_a_parenthetical_annotates_the_field_before_it() -> None:
@@ -166,9 +167,7 @@ def test_path_filter_and_last_bounds(tmp_path: Path) -> None:
     assert [ld["scene"] for ld in out["loads"]] == ["Saves/scene/Other.json", SCENE]
     assert out["log"] == "BepInEx/VPB/logs/VPB-x.log"
     assert len(load_stats(root, None, last=1, path=None)["loads"]) == 1
-    only = load_stats(
-        root, None, last=10, path="Saves\\scene\\MacGruber\\Benchmark\\Benchmark.json"
-    )
+    only = load_stats(root, None, last=10, path="Saves\\scene\\Creator\\Scene\\Scene.json")
     assert [ld["scene"] for ld in only["loads"]] == [SCENE]
 
 

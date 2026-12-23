@@ -297,8 +297,8 @@ async def test_a_discovered_plugin_tool_routes_to_the_plugin_call_abi_op() -> No
 
         # SECURITY: a caller-supplied argument named "tool" must NOT be able to redirect dispatch.
         # The caller's args must not be splatted AFTER the hub's own `tool` key: invoking a
-        # published `echo_upper` could then execute a different, undeclared handler, making the
-        # manifest useless as the audit surface the human opted in against.
+        # published `echo_upper` could then execute a different, undeclared handler, so the user
+        # would have approved one tool and run another.
         seen.clear()
         res2 = await disp.invoke(
             "p", "c", tool, {"text": "hi", "tool": "delete_everything", "callId": "forged"}

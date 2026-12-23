@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 """The README's diagram: how the pieces connect.
 
-The AI app, the vam-mcp hub and the BepInEx plugin in VaM, in the logo's (VaM's) colours.
+The AI app, the vam-mcp hub and the BepInEx plugin in VaM, in blue,
+magenta and violet on a dark background.
 Writes branding/hub/01_how_it_connects.png (1200x520). Needs Pillow.
     python branding/hub/gen_diagram.py
 """

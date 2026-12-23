@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 //
 // Binding VPB's internal tag store by reflection, and saying in `ping` whether it bound. The fakes
-// in FakeVpb.cs copy the installed VPB's member shapes, so what runs here is the REAL reflection
+// in FakeVpb.cs copy the member shapes of VPB 0.32.688, so what runs here is the REAL reflection
 // the plugin ships -- the binding is the risk, so the binding is what is tested.
 using System;
 using SimpleJSON;

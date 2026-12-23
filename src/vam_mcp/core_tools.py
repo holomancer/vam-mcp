@@ -3345,8 +3345,8 @@ class CoreDispatcher:
                 # `tool` is spliced in LAST so the HUB's choice always wins. With the caller's
                 # arguments splatted last, an argument literally named "tool" silently OVERWRITES
                 # the dispatch target, so invoking a published `echo_upper` could execute some other
-                # (possibly undeclared) handler inside the plugin -- defeating the manifest as the
-                # audit surface a human opted in against.
+                # (possibly undeclared) handler inside the plugin -- so the user would
+                # have approved one tool and run another.
                 # `tool` AND `callId` are spliced last: the plugin only ever sees this envelope, so
                 # the id has to travel inside it to be echoable, and a caller-supplied key of
                 # either name must never win.

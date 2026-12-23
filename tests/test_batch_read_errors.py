@@ -137,7 +137,7 @@ def test_the_get_transform_refusal_names_its_REASON_and_points_somewhere() -> No
 
 async def test_the_DISPATCHER_raises_these_messages_not_just_the_helper() -> None:
     """THE WIRING. A helper nothing calls would leave the error exactly as it was -- and
-    an untested composition point is the bug this repo keeps rediscovering."""
+    a test of the helper alone would not notice."""
     from vam_mcp.core_tools import CoreDispatcher
     from vam_mcp.op_queue import SerialOpQueue
     from vam_mcp.policy import PolicyEngine
