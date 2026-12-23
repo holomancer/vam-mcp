@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 // Open a web page in a WebBrowser or WebPanel atom. Every other route
 // keeps refusing a web address in a url param; this op is published only as vam_core_browser, which
-// the user's MCP client gates BY NAME (vam_invoke refuses it), so the user is asked about the exact
+// the user's MCP client gates BY NAME (vam_invoke refuses it), so it can ask the user about the exact
 // address, every time.
 //
 // GROUNDED, NOT GUESSED (Mono.Cecil + IL on Assembly-CSharp). A browser atom's storable
@@ -13,7 +13,7 @@
 // list. This op asks both questions FIRST and changes nothing when VaM would refuse, naming the
 // route, so a refused page never pops VaM's menu or blanks the browser.
 //
-// VaM'S SITE CHECK IS SPOOFABLE (confirmed live). ExtractTopDomain
+// VaM'S SITE CHECK IS SPOOFABLE. ExtractTopDomain
 // strips a lowercase scheme and "/.*", then takes the FIRST match of \.([^\.]+\.[^\.]+): the 2nd and
 // 3rd labels, never stopping at '?' or '#'. So "https://x.virtamate.com.example.com/" and
 // "http://2130706433?.virtamate.com" read as virtamate.com while the browser loads another site.
@@ -229,7 +229,7 @@ namespace VamMcp
             content["before"] = before;
             content["after"] = after;
             content["changed"].AsBool = before != after;
-            // Measured live: until the new page commits, VaM's browser loop writes the page it
+            // Until the new page commits, VaM's browser loop writes the page it
             // still shows back into the param, so a re-read can briefly show the OLD address.
             content["note"] = "VaM loads the page itself; it can take a moment to appear (until "
                 + "then BrowserGUI.url may still read the old page), and a site may redirect: "
@@ -243,7 +243,7 @@ namespace VamMcp
         {
             if (owner is VRWebBrowser && paramName == BrowserUrlParam)
                 return ". To open a web page in this browser, use vam_core_browser (the user's "
-                    + "client asks them)";
+                    + "client can ask them)";
             return "";
         }
     }

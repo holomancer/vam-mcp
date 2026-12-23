@@ -90,7 +90,7 @@
     {
       "name": "the commit descriptions do not say it",
       "file": "src/vam_mcp/router.py",
-      "find": " Name the target again; options you \"\n                \"leave out are the preview's (state autoCheckpoint:false or merge:true).\",",
+      "find": " Name the target again; options you \"\n                f\"leave out are the preview's{state}.\",",
       "replace": "\",",
       "within": "hub_tool_definitions"
     },

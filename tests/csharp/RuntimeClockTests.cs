@@ -1,7 +1,7 @@
 // The bridge's heartbeat carries HOW FAST VaM IS RUNNING, so vam_health can say it.
 //
-// Measured live: unfocused, VaM rendered ~10-15 fps and the simulation ran at ~40% of real time (at
-// most 2 physics steps per rendered frame), so a wall-clock wait chosen for full speed was ~2.4x
+// Unfocused, VaM renders ~10-15 fps and the simulation runs at ~40% of real time (at
+// most 2 physics steps per rendered frame), so a wall-clock wait chosen for full speed is ~2.4x
 // too short. The measurement is taken on the MAIN thread (only it may read Unity's clocks) over a
 // rolling window, and copied into the heartbeat the connection thread sends.
 using SimpleJSON;

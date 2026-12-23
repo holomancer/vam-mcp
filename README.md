@@ -284,7 +284,7 @@ Every tool VaM MCP offers, grouped by area. Your AI app shows them with these na
 |---|---|
 | `vam_core_audio_info` | What an atom is playing |
 | `vam_core_audio_import` | Add a sound file to the scene |
-| `vam_core_audio_output` | Mute, unmute, or change the volume or audio device (the other tools refuse and point here) |
+| `vam_core_audio_output` | Mute, unmute, or change the volume or audio device (the tools that set a value, fire an action or click a control refuse and point here; a scene, preset, plugin or button can still change them) |
 
 #### Only with VPB installed
 | Tool | What it does |

@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 """The command-line way to approve plugins -- `vam-mcp trust list|pending|opt-in|opt-out`.
 
-The MCP client is the only human gate, so a person can also
-approve a plugin by asking their agent: `vam_trust_list` then `vam_trust_plugin`, a tool every
-client asks about and `vam_invoke` refuses. This command line stays as a convenience; it edits the
-same trust file, and a running hub merges either kind of change (`app.HubApp.refresh_trust`).
+The MCP client is the only human gate, so a person can also approve a plugin by asking their agent:
+`vam_trust_list` then `vam_trust_plugin`, a tool a client can gate by name and `vam_invoke` refuses.
+This command line stays as a convenience; it edits the same trust file, and a running hub merges
+either kind of change (`app.HubApp.refresh_trust`).
 
 WHAT IT OPERATES ON. The trust FILE, not a running hub -- by default `<hub state dir>/trust.json`.
 A running hub re-reads that file within seconds, so a grant takes effect live and
@@ -87,6 +87,11 @@ from vam_mcp.vam_benchmark import NAMES as _BENCHMARKS
 
 #: How long a CLI trust change waits for the hub to finish writing the trust file.
 CLI_LOCK_TIMEOUT_SEC = 5.0
+
+#: The help of every `trust --file`, naming the file used without it (`resolve_trust_path`).
+TRUST_FILE_HELP = (
+    f"trust file (default: ${ENV_TRUST_FILE}, else trust.json in the hub's state folder)"
+)
 
 
 def usage_epilog() -> str:
@@ -481,17 +486,19 @@ def build_parser() -> argparse.ArgumentParser:
     trust_sub = trust.add_subparsers(dest="trust_command", required=True)
 
     listing = trust_sub.add_parser("list", help="show current grants and quarantine flags")
-    listing.add_argument("--file", help=f"trust file (default: ${ENV_TRUST_FILE})")
+    listing.add_argument("--file", help=TRUST_FILE_HELP)
 
     pending = trust_sub.add_parser(
         "pending", help="plugins the hub discovered that are not opted in, with the command"
     )
-    pending.add_argument("--file", help=f"trust file (default: ${ENV_TRUST_FILE})")
+    pending.add_argument("--file", help=TRUST_FILE_HELP)
 
-    opt_in = trust_sub.add_parser("opt-in", help="grant a plugin version")
+    opt_in = trust_sub.add_parser(
+        "opt-in", help="approve a plugin's declared tools (any version that declares the same ones)"
+    )
     opt_in.add_argument("provider", help="the plugin's package, e.g. 'Acme.EchoTools'")
     opt_in.add_argument("--hash", required=True, help="the hash `trust pending` printed")
-    opt_in.add_argument("--file", help=f"trust file (default: ${ENV_TRUST_FILE})")
+    opt_in.add_argument("--file", help=TRUST_FILE_HELP)
     opt_in.add_argument(
         "--acknowledge-flagged",
         action="store_true",
@@ -500,7 +507,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     opt_out = trust_sub.add_parser("opt-out", help="revoke a plugin's grant")
     opt_out.add_argument("provider", help="the plugin's package, e.g. 'Acme.EchoTools'")
-    opt_out.add_argument("--file", help=f"trust file (default: ${ENV_TRUST_FILE})")
+    opt_out.add_argument("--file", help=TRUST_FILE_HELP)
 
     plugin = sub.add_parser("plugin", help="tools for VaM plugin AUTHORS")
     plugin_sub = plugin.add_subparsers(dest="plugin_command", required=True)
@@ -596,7 +603,7 @@ def build_parser() -> argparse.ArgumentParser:
     hub_sub = hub.add_subparsers(dest="hub_command", required=True)
     hub_sub.add_parser("serve", help="run the daemon in the foreground (sessions spawn it)")
     hub_sub.add_parser(
-        "stdio", help="the old single-session in-process hub, for a client that cannot share one"
+        "stdio", help="a hub inside this one process, for a client that cannot share one"
     )
     hub_sub.add_parser("status", help="is a shared hub running, and where")
     hub_sub.add_parser("stop", help="ask the running shared hub to shut down")
@@ -1158,7 +1165,10 @@ def _check_manifest(path: Path, *, strict: bool = False) -> int:
         )
     for problem in problems:
         print(f"  WARNING: {problem}")
-    print("Every plugin tool is floored to `destructive`: the user's client asks before each call.")
+    print(
+        "Every plugin tool counts as `destructive`, so a client that goes by the hints asks before "
+        "each call."
+    )
     return 1 if strict and problems else 0
 
 

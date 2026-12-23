@@ -74,8 +74,8 @@
     {
       "name": "a tiny swing prints as 0.0000",
       "file": "bepinex/SamplingOps.cs",
-      "find": "still swings \" + range.ToString(\"G4\")",
-      "replace": "still swings \" + range.ToString(\"F4\")",
+      "find": "+ range.ToString(\"G4\") + \". Do NOT",
+      "replace": "+ range.ToString(\"F4\") + \". Do NOT",
       "within": "SampleCo"
     }
   ]

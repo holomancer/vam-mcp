@@ -231,7 +231,7 @@ def test_the_CONSENT_OPENER_refuses_a_non_https_or_off_host_url() -> None:
 
 class TestThereIsNoInstallConsentSwitch:
     """There is no VAM_MCP_ALLOW_HUB_INSTALL setting. The install tool is open-world, so the
-    user's MCP client asks before it; that prompt is the human gate, and no server switch
+    user's MCP client can ask before it; that prompt is the human gate, and no server switch
     exists."""
 
     def test_there_is_no_install_switch_or_loader(self) -> None:

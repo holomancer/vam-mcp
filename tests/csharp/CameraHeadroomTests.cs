@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 // The headroom above the head body part, a CROWN estimate. The fit's margin already adds room in
 // proportion to the shot, so the headroom shrinks with the shot size: with the full-body 0.24 m, a
-// face shot puts the top of the hair about 23% down the frame (measured live). Orbit and place fit
+// face shot puts the top of the hair about 23% down the frame. Orbit and place fit
 // nothing, so they get no headroom point.
 using SimpleJSON;
 using Xunit;

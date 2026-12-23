@@ -128,7 +128,7 @@ namespace VamMcp.Tests
 
         // ------------------------------------------------ a url param is never a WEB address
         // The install-root check alone would let one through. Mono's Path.GetFullPath keeps a
-        // mid-path colon (seen live), so "<root>\zz:\x.png" looks inside the install, and VaM would
+        // mid-path colon, so "<root>\zz:\x.png" looks inside the install, and VaM would
         // store the raw value. "https://..." has the same shape, so set_param could send a
         // WebBrowser or ImagePanel to the network. The tool for a web page is vam_core_browser,
         // which the user's client can gate by name. The test runtime keeps the colon too, so this
@@ -168,7 +168,7 @@ namespace VamMcp.Tests
                 Assert.Null(w.Bridge.T_UrlScopeError(want));
         }
 
-        // VaM loads an image url from a local file OUTSIDE its folder (probed live). That is a read
+        // VaM loads an image url from a local file OUTSIDE its folder. That is a read
         // the user asked for. A network share is refused: it makes Windows offer the user's
         // credentials to that server.
         [Theory]

@@ -204,9 +204,9 @@ namespace VamMcp
             if (d.Ctrl != null) content["startPosition"] = Vec3Node(d.StartPos);
             else EngagementWindow.PutFinite(content, "startValue", d.StartVal);
             content["engagement"].AsBool = d.EngWin != null;
-            content["meansWhat"] = "Running on VaM's physics tick, off the serial lane. Poll action 'status'; "
+            content["meansWhat"] = "Running on VaM's physics tick, off the serial lane. Poll mode 'status'; "
                 + "it stops by itself at 'seconds', or on a grab/possession of the target, a scene load, the "
-                + "target going away, or the hub disconnecting.";
+                + "target going away, the VaM lease being released, or the hub disconnecting.";
             return Ok(content);
         }
 

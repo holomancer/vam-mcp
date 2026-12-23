@@ -1012,9 +1012,9 @@ async def run_daemon(
             )
 
     try:
-        # A SIMULTANEOUS START CAN LEAVE NO WINNER (seen on Linux CI): two daemons started in the
-        # same millisecond both BIND the VaM port -- SO_REUSEADDR, asyncio's POSIX default,
-        # permits that while neither listens -- then call listen() concurrently and BOTH get
+        # A SIMULTANEOUS START CAN LEAVE NO WINNER: where SO_REUSEADDR is set (asyncio's default
+        # outside Windows), two daemons started in the same millisecond can both BIND the VaM port
+        # while neither listens, then call listen() concurrently and BOTH get
         # EADDRINUSE. Retrying after a RANDOM delay breaks the tie: one wins, and the other's
         # retry then meets a real listener. A port that stays held still fails after
         # BIND_ATTEMPTS, with the same readable reason. Startup only: once
@@ -1515,9 +1515,9 @@ def spawn_detached(argv: list[str], env: Mapping[str, str], log: Path) -> subpro
         "cwd": str(log.parent),
     }
     try:
-        # A HIDDEN console, not none: with DETACHED_PROCESS the daemon had no console, so the venv
-        # launcher's child interpreter -- and every icacls/netstat/tasklist it ran -- each opened a
-        # new visible window. Children inherit a hidden one.
+        # A HIDDEN console, not none (DETACHED_PROCESS): without one, the venv launcher's child
+        # interpreter -- and every icacls/netstat/tasklist it runs -- opens a visible window of its
+        # own. Children inherit a hidden one.
         hidden = CREATE_NO_WINDOW
         new_group = 0x00000200  # CREATE_NEW_PROCESS_GROUP
         breakaway = 0x01000000  # CREATE_BREAKAWAY_FROM_JOB

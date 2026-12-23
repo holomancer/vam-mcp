@@ -23,7 +23,7 @@ from vam_mcp.core_tools import (
     core_tool_definitions,
     validate_args,
 )
-from vam_mcp.errors import D011Category, OpClass
+from vam_mcp.errors import ErrorCategory, OpClass
 from vam_mcp.models import PermissionClass
 from vam_mcp.op_queue import SerialOpQueue
 from vam_mcp.paths import WriteScope
@@ -368,7 +368,7 @@ async def test_ui_click_refuses_a_mute_labelled_widget_before_the_wire() -> None
         queue,
     )
     assert not res.ok
-    assert res.category == D011Category.PERMISSION_DENIED.value
+    assert res.category == ErrorCategory.PERMISSION_DENIED.value
     assert "Unmute" in (res.error or "")
     assert calls == []  # refused BEFORE the wire -- the click never fired
 
@@ -387,7 +387,7 @@ async def test_ui_set_refuses_a_volume_labelled_widget_before_the_wire() -> None
         queue,
     )
     assert not res.ok
-    assert res.category == D011Category.PERMISSION_DENIED.value
+    assert res.category == ErrorCategory.PERMISSION_DENIED.value
     assert "Master Volume" in (res.error or "")
     assert calls == []
     # The refusal must not IMPLY audio work is impossible: it names the audio tool's mode that sets
@@ -438,7 +438,7 @@ async def test_invoke_binding_refuses_an_audio_named_command_before_the_wire() -
         queue,
     )
     assert not res.ok
-    assert res.category == D011Category.PERMISSION_DENIED.value
+    assert res.category == ErrorCategory.PERMISSION_DENIED.value
     assert "Toggle Mute" in (res.error or "")
     assert calls == []  # refused BEFORE the wire -- the command never ran
 
@@ -502,7 +502,7 @@ async def test_ui_file_goto_requires_a_configured_write_scope() -> None:
         disp.dispatch("p", "c", "vam_core_ui_file", {"mode": "goto", "path": "Saves/scene"}),
         queue,
     )
-    assert not res.ok and res.category == D011Category.PERMISSION_DENIED.value
+    assert not res.ok and res.category == ErrorCategory.PERMISSION_DENIED.value
     assert calls == []
 
 
@@ -538,7 +538,7 @@ async def test_ui_file_goto_path_is_scoped_and_a_traversal_never_reaches_vam(
                 "p", "c", "vam_core_ui_file", {"mode": "goto", "path": escape_path}
             )
             assert not escape.ok
-            assert escape.category == D011Category.PERMISSION_DENIED.value
+            assert escape.category == ErrorCategory.PERMISSION_DENIED.value
             if escape_path.startswith(str(root.parent)):
                 # The refusal names a route that works.
                 assert "VaM's own dialogs" in (escape.error or "")
@@ -886,7 +886,7 @@ async def test_ui_file_goto_refuses_the_hubs_own_folder(tmp_path: Path) -> None:
         )
     finally:
         await queue.aclose()
-    assert res.category == D011Category.PERMISSION_DENIED.value
+    assert res.category == ErrorCategory.PERMISSION_DENIED.value
     assert calls == []
 
 
@@ -909,7 +909,7 @@ async def test_ui_file_goto_refuses_a_junction_out_of_saves(tmp_path: Path) -> N
         )
     finally:
         await queue.aclose()
-    assert res.category == D011Category.PERMISSION_DENIED.value
+    assert res.category == ErrorCategory.PERMISSION_DENIED.value
     assert calls == []
 
 
@@ -929,7 +929,7 @@ async def test_ui_file_goto_sends_a_package_to_its_shortcut(tmp_path: Path) -> N
         )
     finally:
         await queue.aclose()
-    assert res.category == D011Category.PERMISSION_DENIED.value
+    assert res.category == ErrorCategory.PERMISSION_DENIED.value
     assert "shortcut" in (res.error or "")
     assert calls == []
 

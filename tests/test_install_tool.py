@@ -22,7 +22,7 @@ from typing import Any
 import pytest
 
 from vam_mcp.core_tools import IRREVERSIBLE_OPS, CoreDispatcher, CoreToolError
-from vam_mcp.errors import D011Category, is_retriable
+from vam_mcp.errors import ErrorCategory, is_retriable
 from vam_mcp.models import PermissionClass
 from vam_mcp.op_queue import SerialOpQueue
 from vam_mcp.paths import WriteScope
@@ -173,7 +173,7 @@ class TestWhatAnInstallNeeds:
 
     async def test_an_install_needs_no_operator_switch(self, tmp_path: Path) -> None:
         # There is no VAM_MCP_ALLOW_HUB_INSTALL switch. The tool is open-world, so every MCP client
-        # asks before it by default; that prompt is the human gate. So a plain dispatcher installs.
+        # can ask before it; that prompt is the human gate. So a plain dispatcher installs.
         disp, queue, opener, _transport = _make(tmp_path)
         try:
             resp = await _install(disp)
@@ -183,7 +183,7 @@ class TestWhatAnInstallNeeds:
         assert opener.calls  # it really reached the Hub
 
     async def test_an_install_needs_no_grant_and_refreshes(self, tmp_path: Path) -> None:
-        # The user's MCP client asks before this open-world tool; nothing server-side grants it.
+        # The user's MCP client can ask before this open-world tool; nothing server-side grants it.
         disp, queue, opener, _transport = _make(tmp_path)
         try:
             resp = await _install(disp)
@@ -324,7 +324,7 @@ class TestTheLegitimateCaseActuallyWORKS:
         finally:
             await queue.aclose()
         assert not resp.ok
-        assert resp.category == D011Category.NOT_FOUND
+        assert resp.category == ErrorCategory.NOT_FOUND
         assert not is_retriable(resp.category)  # retrying will never make the Hub publish it
         body = resp.content if isinstance(resp.content, dict) else {}
         assert body["found"] is False

@@ -183,8 +183,8 @@
     {
       "name": "a first result that does not echo the call is accepted",
       "file": "src/vam_mcp/core_tools.py",
-      "find": "        if response.ok and not _echoes(response, call_id):\n            return _deny(D011Category.PROVIDER_ERROR, NO_ECHO_REFUSAL)\n",
-      "replace": "        if False:\n            return _deny(D011Category.PROVIDER_ERROR, NO_ECHO_REFUSAL)\n",
+      "find": "        if response.ok and not _echoes(response, call_id):\n            return _deny(ErrorCategory.PROVIDER_ERROR, NO_ECHO_REFUSAL)\n",
+      "replace": "        if False:\n            return _deny(ErrorCategory.PROVIDER_ERROR, NO_ECHO_REFUSAL)\n",
       "within": "_drain_pending"
     },
     {

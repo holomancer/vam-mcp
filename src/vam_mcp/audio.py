@@ -1,11 +1,12 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 """Audio target CLASSIFICATION. Pure logic: it never plays, mutes or reads anything.
 
-Audio OUTPUT state -- a mute flag, a volume, an audio device -- is changed only by
-`vam_core_audio_output`, so a user's MCP client can gate "change my sound" on its own; every other
-write route refuses it with a pointer (`CoreDispatcher._authorize_op`). The server does not decide
-whether an unmute or a louder volume is allowed: the client's gate does. Playing a clip stays an
-ordinary control.
+Audio OUTPUT state -- a mute flag, a volume, an audio device -- is set only by
+`vam_core_audio_output`, so a user's MCP client can gate "change my sound" on its own; the other
+tools that set a value, fire an action or click a control refuse it with a pointer
+(`CoreDispatcher._authorize_op`). A scene, preset, plugin or button can still change it. The server
+does not decide whether an unmute or a louder volume is allowed: the client's gate does. Playing a
+clip stays an ordinary control.
 
 Detection is deliberately LIBERAL about what is audio: over-detecting only routes MORE writes to the
 audio tool. LIMIT: a plugin whose audio action is arbitrarily named

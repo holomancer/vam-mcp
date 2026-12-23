@@ -378,7 +378,7 @@ def _replace_in_flight(path: Path) -> bool:
 
     Measured on Windows 11 10.0.26300:
     beside a rewriting process the name is sometimes GONE while `<file>.tmp` is still there, for as
-    long as the rename call blocks (gaps up to 81 ms seen), with os.replace, FileRenameInfo and
+    long as the rename call blocks (gaps up to 82 ms), with os.replace, FileRenameInfo and
     POSIX FileRenameInfoEx alike, and never for a file nobody renames. Read as "missing", that is a
     held lease read as free and a VaM record read as gone (the memory monitor then stops).
 
@@ -762,7 +762,7 @@ def set_human(
     """The user takes VaM for themselves (``on``) or gives it back (``off``).
 
     Set by a person: at a terminal (`vam-mcp lease human`) or by asking their agent
-    (`vam_lease_human`, which every MCP client asks about and `vam_invoke` refuses).
+    (`vam_lease_human`, which a client can gate by name and `vam_invoke` refuses).
     It lapses after ``hours`` (default 4, at most 24), so a forgotten one cannot block every
     session for ever.
 

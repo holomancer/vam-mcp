@@ -5,7 +5,7 @@ from __future__ import annotations
 from vam_mcp.errors import (
     RETRIABLE,
     TIMEOUT_TIERS,
-    D011Category,
+    ErrorCategory,
     OpClass,
     is_retriable,
     map_op_result,
@@ -20,7 +20,7 @@ def test_success_result_maps_to_ok() -> None:
 
 
 def test_each_known_category_maps_through() -> None:
-    for category in D011Category:
+    for category in ErrorCategory:
         resp = map_op_result({"ok": False, "error": "boom", "category": category.value})
         assert not resp.ok
         assert resp.category == category.value
@@ -30,19 +30,19 @@ def test_each_known_category_maps_through() -> None:
 def test_unknown_category_fails_closed_to_internal() -> None:
     resp = map_op_result({"ok": False, "category": "totally_made_up"})
     assert not resp.ok
-    assert resp.category == D011Category.INTERNAL.value  # NOT silently ok
+    assert resp.category == ErrorCategory.INTERNAL.value  # NOT silently ok
 
 
 def test_failure_without_category_fails_closed_to_internal() -> None:
     resp = map_op_result({"ok": False, "error": "no category given"})
     assert not resp.ok
-    assert resp.category == D011Category.INTERNAL.value
+    assert resp.category == ErrorCategory.INTERNAL.value
 
 
 def test_missing_ok_is_treated_as_failure() -> None:
     resp = map_op_result({})
     assert not resp.ok
-    assert resp.category == D011Category.INTERNAL.value
+    assert resp.category == ErrorCategory.INTERNAL.value
 
 
 def test_retriable_categories() -> None:
@@ -85,7 +85,7 @@ def test_unknown_or_none_category_is_not_retriable() -> None:
 
 
 def test_retriable_set_is_subset_of_known_categories() -> None:
-    assert RETRIABLE <= set(D011Category)
+    assert RETRIABLE <= set(ErrorCategory)
 
 
 def test_timeout_tiers_cover_all_op_classes() -> None:

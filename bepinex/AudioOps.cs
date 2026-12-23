@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// audio_info -- READ audio state. Audio OUTPUT state (mute, unmute, volume, device) changes only
+// audio_info -- READ audio state. Audio OUTPUT state (mute, unmute, volume, device) is set only
 // through vam_core_audio_output, which the user's MCP client gates; this op only inspects.
 //
 // Inspecting audio was never a risk, and playing a clip is an ordinary control
@@ -192,8 +192,8 @@ namespace VamMcp
 
         /// <summary>VaM's BUILT-IN clip library (EmbeddedAudioClipManager) -- the clips
         /// that ship with the game. invoke_action's audio branch resolves uids from both libraries
-        /// and points callers here, so both have to be reachable. SUMMARISED by default, measured
-        /// live: 332 clips in 11 categories cost ~20 KB per call, so the default is the categories
+        /// and points callers here, so both have to be reachable. SUMMARISED by default:
+        /// 332 clips in 11 categories cost ~20 KB per call, so the default is the categories
         /// and the real total, and `clipCategory` lists one category's uids.</summary>
         static JSONNode BuiltInClips(string category, out bool truncated)
         {
@@ -288,8 +288,8 @@ namespace VamMcp
             content["readOnly"].AsBool = true;
             content["readOnlyMeans"] =
                 "NOTHING was played, stopped, muted, unmuted or re-volumed. This op has no write "
-                + "path: the plugin's lint gate bans VaM's audio mutators outright, and the hub "
-                + "publishes this as a READ with no write target.";
+                + "path: it calls none of VaM's audio mutators (a lint gate checks this file), and the "
+                + "hub publishes it as a READ with no write target.";
             content["pluginsMeans"] =
                 "Plugin storables whose param NAMES look like sound (a keyword heuristic, not a "
                 + "registry -- VaM has none), plus any audio-clip ACTIONS they register. Those "

@@ -99,8 +99,9 @@ TOOL_HINTS: dict[str, HintEntry] = {
     ),
     "vam_lease_human": HintEntry(
         "takes VaM for the user so every agent session waits (or gives it back), for hours: "
-        "destructive so every client asks. Not idempotent: each 'on' tells every agent someone "
-        "else used VaM and starts the time limit again",
+        "destructive, so a client that goes by hints asks, and any client can gate it by name. "
+        "Not idempotent: each 'on' tells every agent someone else used VaM and starts the time "
+        "limit again",
         read_only=False,
         destructive=True,
         idempotent=False,
@@ -122,7 +123,8 @@ TOOL_HINTS: dict[str, HintEntry] = {
     ),
     "vam_trust_plugin": HintEntry(
         "approving lets a third-party plugin's code run as tools, and plugin code can do anything "
-        "VaM can, the network included: destructive and open-world so every client asks. "
+        "VaM can, the network included: destructive and open-world, so a client that goes by hints "
+        "asks, and any client can gate it by name. "
         "Approving or revoking the same plugin again changes nothing more. clear_quarantine "
         "lets a plugin that once froze VaM run again (what a VaM restart does)",
         read_only=False,
@@ -132,8 +134,9 @@ TOOL_HINTS: dict[str, HintEntry] = {
     ),
     "vam_mcp_update": HintEntry(
         "apply downloads a VaM MCP release from GitHub (open-world) and replaces the hub's version "
-        "and VaM's plugin DLL, keeping the previous for rollback: destructive so every client "
-        "asks, with the version in its prompt. check only asks GitHub; rollback is offline",
+        "and VaM's plugin DLL, keeping the previous for rollback: destructive, so a client that "
+        "goes by hints asks, and any client can gate it by name (the version is an argument it can "
+        "show). check only asks GitHub; rollback is offline",
         read_only=False,
         destructive=True,
         idempotent=False,
@@ -343,7 +346,8 @@ TOOL_HINTS: dict[str, HintEntry] = {
     ),
     "vam_core_install_package": HintEntry(
         "downloads Hub content (open-world), or copies a file the user has, into AddonPackages, "
-        "Custom/ or Saves/, never over a different file; a failed install removes what it wrote. "
+        "Custom/ or Saves/. A different file already there is refused, or with replace: true moved "
+        "to Saves/vam_mcp/replaced/. A failed install removes what it wrote. "
         'A Hub install refuses while VaM\'s own "Enable Package Downloader" setting is off. '
         "Additive: delete the .var, or use the install record in Saves/vam_mcp/installs/ to "
         "remove an unpacked archive (one call, not destructive)"
@@ -417,7 +421,7 @@ TOOL_HINTS: dict[str, HintEntry] = {
         "mode changes nothing",
         idempotent=True,
     ),
-    # Destructive from its class; client-gated, so the user's client asks for it by its own name.
+    # Destructive from its class; client-gated: the user's client can ask about it by its own name.
     "vam_adapter_vpb_tag_delete": HintEntry(
         "deletes a VPB tag (and its item links) or a tag category (its tags keep, uncategorised), "
         "or merges tags into another, deleting them; no one call undoes it -- the reply lists the "

@@ -16,7 +16,7 @@ import pytest
 
 from vam_mcp.commit_token import CommitTokenStore
 from vam_mcp.core_tools import CoreDispatcher, CoreToolError
-from vam_mcp.errors import D011Category
+from vam_mcp.errors import ErrorCategory
 from vam_mcp.op_queue import SerialOpQueue
 from vam_mcp.policy import PolicyEngine
 from vam_mcp.testing.mock_transport import MockVamTransport
@@ -228,7 +228,7 @@ async def test_an_option_GIVEN_differently_at_commit_is_still_refused() -> None:
         res = await _commit(disp, "vam_core_load_scene", {"path": SCENE, "strict": False}, token)
     finally:
         await queue.aclose()
-    assert not res.ok and res.category == D011Category.PERMISSION_DENIED.value
+    assert not res.ok and res.category == ErrorCategory.PERMISSION_DENIED.value
     assert "wrong_op" in (res.error or "")
     assert _sent(transport, "load_scene") == []
 
@@ -350,6 +350,18 @@ def test_every_commit_tool_says_it_takes_the_previews_other_arguments() -> None:
     for op in IRREVERSIBLE_OPS:
         text = defs[op + "_commit"].description
         assert "leave out" in text and "preview" in text, op
+
+
+def test_a_commit_tool_names_only_the_options_it_takes() -> None:
+    from vam_mcp.core_tools import IRREVERSIBLE_OPS
+    from vam_mcp.router import hub_tool_definitions
+
+    defs = {d.name: d for d in hub_tool_definitions()}
+    for op in IRREVERSIBLE_OPS:
+        tool = defs[op + "_commit"]
+        takes = tool.input_schema["properties"]
+        assert ("autoCheckpoint:false" in tool.description) == ("autoCheckpoint" in takes), op
+        assert ("merge:true" in tool.description) == ("merge" in takes), op
 
 
 # --- the store lends arguments only to the token's own live, unused commit ----------------------

@@ -326,18 +326,18 @@ class TestPhotobombers:
 
 
 class TestSlowTierMembership:
-    """Our tiers are checked against the measured slow set (`SIBLING_MEASURED_SLOW_OPS`)."""
+    """Our tiers are checked against the reference list of slow ops (`REFERENCE_SLOW_OPS`)."""
 
     def test_every_shared_op_we_publish_is_tiered_SLOW(self) -> None:
         from vam_mcp.core_tools import CORE_TOOLS
-        from vam_mcp.errors import SIBLING_MEASURED_SLOW_OPS, OpClass
+        from vam_mcp.errors import REFERENCE_SLOW_OPS, OpClass
 
-        # That set names ops hyphenated; ours are underscored, so compare on a normal form.
-        theirs = {name.replace("-", "_") for name in SIBLING_MEASURED_SLOW_OPS}
+        # The list names ops hyphenated; ours are underscored, so compare on a normal form.
+        slow = {name.replace("-", "_") for name in REFERENCE_SLOW_OPS}
         for spec in CORE_TOOLS.values():
-            if spec.wire_tool in theirs:
+            if spec.wire_tool in slow:
                 assert spec.op_class is OpClass.SLOW, (
-                    f"{spec.wire_tool} is in the measured slow set but we tier it "
+                    f"{spec.wire_tool} is on the slow list but we tier it "
                     f"{spec.op_class.name}; under-tiering EVICTS an op mid-flight"
                 )
 

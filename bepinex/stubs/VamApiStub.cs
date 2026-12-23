@@ -89,8 +89,8 @@ namespace UnityEngine
     public sealed class WaitForEndOfFrame { }
 
     // WHERE A BODY PART ACTUALLY IS. A FreeControllerV3 is a HANDLE at a joint centre and is
-    // NOT the anatomy: measured live, a Person's hipControl sat 2mm from another's penisTipControl
-    // while the real pelvis and penis tip were 784mm apart. The rigidbody is the thing with a
+    // NOT the anatomy: a Person's hipControl can sit 2mm from another's penisTipControl while the
+    // real pelvis and penis tip are 784mm apart. The rigidbody is the thing with a
     // position you can trust.
     //
     // `position` is settable in real Unity; it is READ-ONLY through this plugin (see AnatomyOps),
@@ -536,7 +536,7 @@ namespace UnityEngine
         // Real Unity: `Time.time` is GAME time -- each frame advances it by min(unscaledDeltaTime,
         // maximumDeltaTime) x timeScale, so it falls behind real time when frames are slow (VaM
         // caps maximumDeltaTime at 2 physics steps). Modelled as real time x a settable rate, so a
-        // test can stage the ~40% sim speed measured live.
+        // test can stage the ~40% sim speed of an unfocused VaM.
         public static float Stub_SimRate = 1f;
         public static float time { get { return realtimeSinceStartup * Stub_SimRate; } }
         // The physics-step clock the motion driver ticks on (FixedUpdate). The stub derives it from
@@ -1398,7 +1398,7 @@ namespace UnityEngine
         }
 
         /// <summary>Lets a test model a HOLD SPRING that cancels part of an incremental move.
-        /// Measured live: the same commanded 0.05m achieved 100% on the root and 10% on a sprung
+        /// In VaM the same commanded 0.05m achieves 100% on the root and 10% on a sprung
         /// controller. Without a seam the unit tier can only model a transform that keeps whatever
         /// it is given, so "achieved != commanded" would be untestable and the warning that reports
         /// it could never be shown to fire.</summary>
@@ -3271,8 +3271,8 @@ public class JSONStorable : UnityEngine.MonoBehaviour
     public List<string> GetFloatParamNames() { return new List<string>(Stub_FloatParams.Keys); }
     /// <summary>
     /// Frame at which the catalog stops LISTING its bool params, while any reference already handed
-    /// out keeps answering. This models the measured live failure: the op activated through the
-    /// bool param, and afterwards content-status found no param for the item at all.
+    /// out keeps answering. This models a failure VaM has: the op activates through the
+    /// bool param, and afterwards content-status finds no param for the item at all.
     /// </summary>
     public int Stub_BoolParamsVanishAtFrame;
 
@@ -3598,7 +3598,7 @@ public class FreeControllerV3 : JSONStorable
     public bool selected { get; set; }
 
     // Real: `F Transform[] UITransforms` -- the atom's built-in panel roots, which VaM's
-    // SelectController (ShowGUI) activates. Measured live: a Person has ONE, "UIPlaceHolderModel".
+    // SelectController (ShowGUI) activates. A Person has ONE, "UIPlaceHolderModel".
     public UnityEngine.Transform[] UITransforms;
 
     // Real (FreeControllerV3): `P Rigidbody followWhenOffRB`, the body part this controller drives
@@ -4080,7 +4080,7 @@ public class Atom : JSONStorable
     public int Stub_StorablesArriveAtFrame;
 
     /// <summary>
-    /// Frame at which the item's storables VANISH again. Models the measured live case: an item can
+    /// Frame at which the item's storables VANISH again. Models what VaM can do: an item can
     /// satisfy every load signal and then be gone seconds later, because a package scan unregistered
     /// its package underneath it. Without this the false-positive path is untestable.
     /// </summary>
@@ -4103,7 +4103,7 @@ public class Atom : JSONStorable
     }
 
     /// <summary>
-    /// Storables this atom RESOLVES BY ID but does NOT enumerate. Measured live, not invented: on
+    /// Storables this atom RESOLVES BY ID but does NOT enumerate. In VaM, on
     /// the SESSION host atom `GetStorableIDs()` comes back EMPTY while
     /// `GetStorableByID("plugin#0_<creator>.<plugin>")` returns the real script. A bindings sweep
     /// that walked the listed ids would therefore report `probed: 0` on a host whose plugin it
@@ -6164,8 +6164,8 @@ public class UIPopup : UnityEngine.MonoBehaviour
     public UnityEngine.UI.Button topButton;
 
     // All real members (UIPopup): `F Text labelText`, `P String label` (IL: labelText != null ?
-    // labelText.text : null -- and VaM's own preference popups leave labelText NULL, as measured
-    // live, captioning themselves with a plain child "Text" instead), `P String[] popupValues`, `F
+    // labelText.text : null -- and VaM's own preference popups leave labelText NULL,
+    // captioning themselves with a plain child "Text" instead), `P String[] popupValues`, `F
     // OnValueChange onValueChangeHandlers`.
     public UnityEngine.UI.Text labelText;
     public string label { get { return labelText != null ? labelText.text : null; } }
@@ -6252,7 +6252,7 @@ public class HSVColorPicker
 
 // Real (UITabSelector): M SetActiveTab(String), P String activeTabName. VaM's main menu runs its
 // own default-tab (File) init some frames after a fresh open, which can switch the tab back after
-// `ui activate` set it (seen live, some frames after the open). `Stub_OnSetActiveTab` lets a test
+// `ui activate` set it. `Stub_OnSetActiveTab` lets a test
 // model that clobber or a selector that refuses.
 public class UITabSelector : UnityEngine.MonoBehaviour
 {

@@ -37,7 +37,7 @@ from vam_mcp.core_tools import (
     CoreDispatcher,
     _write_target,
 )
-from vam_mcp.errors import D011Category
+from vam_mcp.errors import ErrorCategory
 from vam_mcp.op_queue import SerialOpQueue
 from vam_mcp.policy import PolicyEngine, TargetDenyList, WriteTarget
 from vam_mcp.testing.mock_transport import MockVamTransport
@@ -183,7 +183,7 @@ async def test_set_param_REFUSES_output_state_with_a_pointer_and_sends_nothing(
     storable: str, param: str, value: float
 ) -> None:
     res, sent = await _write("vam_core_set_param", storable, param, value)
-    assert not res.ok and res.category == D011Category.PERMISSION_DENIED.value
+    assert not res.ok and res.category == ErrorCategory.PERMISSION_DENIED.value
     assert "vam_core_audio_output" in (res.error or "")
     assert sent == []
 
@@ -269,10 +269,10 @@ async def test_an_UNLABELLED_dropdown_set_is_guarded_by_the_CHOICE() -> None:
     finally:
         await queue.aclose()
     assert not refused.ok
-    assert refused.category == D011Category.PERMISSION_DENIED.value
+    assert refused.category == ErrorCategory.PERMISSION_DENIED.value
     assert "Mute all" in (refused.error or "")
     # The labelled set is refused as well.
-    assert not allowed.ok and allowed.category == D011Category.PERMISSION_DENIED.value
+    assert not allowed.ok and allowed.category == ErrorCategory.PERMISSION_DENIED.value
 
 
 async def test_an_UNLABELLED_set_FROM_an_audio_state_is_refused_at_the_hub_too() -> None:
@@ -289,7 +289,7 @@ async def test_an_UNLABELLED_set_FROM_an_audio_state_is_refused_at_the_hub_too()
         )
     finally:
         await queue.aclose()
-    assert res.category == D011Category.PERMISSION_DENIED.value
+    assert res.category == ErrorCategory.PERMISSION_DENIED.value
     assert not [f for f in t.sent_frames if f[0] == "ui"]  # refused before the wire
 
 
@@ -307,5 +307,5 @@ async def test_an_UNLABELLED_set_identified_by_its_ROW_reads_the_row_at_the_hub_
         )
     finally:
         await queue.aclose()
-    assert res.category == D011Category.PERMISSION_DENIED.value
+    assert res.category == ErrorCategory.PERMISSION_DENIED.value
     assert not [f for f in t.sent_frames if f[0] == "ui"]  # refused before the wire

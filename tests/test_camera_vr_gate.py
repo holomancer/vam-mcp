@@ -8,7 +8,7 @@ from typing import Any
 import pytest
 
 from vam_mcp.core_tools import CoreDispatcher, core_tool_definitions
-from vam_mcp.errors import D011Category
+from vam_mcp.errors import ErrorCategory
 from vam_mcp.models import ProviderKind
 from vam_mcp.op_queue import SerialOpQueue
 from vam_mcp.paths import WriteScope
@@ -81,7 +81,7 @@ async def test_vr_without_consent_is_refused_before_the_view_moves() -> None:
     try:
         res = await disp.camera("p", "c", {"mode": "orbit", "lookAt": {"x": 0, "y": 1, "z": 0}})
         assert not res.ok
-        assert res.category == D011Category.PERMISSION_DENIED.value
+        assert res.category == ErrorCategory.PERMISSION_DENIED.value
         assert calls == []  # nothing reached the camera op
     finally:
         await queue.aclose()
@@ -493,7 +493,7 @@ async def test_a_view_set_capture_path_is_scoped_from_the_CAMERA_route(tmp_path:
         escape = await disp.camera(
             "p", "c", {**_VIEW_SET, "path": str(tmp_path / "AddonPackages" / "evil.jpg")}
         )
-        assert not escape.ok and escape.category == D011Category.PERMISSION_DENIED.value
+        assert not escape.ok and escape.category == ErrorCategory.PERMISSION_DENIED.value
         assert calls == []
         good = await disp.camera("p", "c", {**_VIEW_SET, "path": str(tmp_path / "Saves" / "v.jpg")})
         assert good.ok, good.error
@@ -511,7 +511,7 @@ async def test_a_view_set_capture_cannot_write_over_a_SCENE(tmp_path: Path) -> N
         res = await disp.camera(
             "p", "c", {**_VIEW_SET, "path": str(tmp_path / "Saves" / "scene" / "Mine.json")}
         )
-        assert not res.ok and res.category == D011Category.PERMISSION_DENIED.value
+        assert not res.ok and res.category == ErrorCategory.PERMISSION_DENIED.value
         assert "image" in (res.error or "") and calls == []
     finally:
         await queue.aclose()
@@ -522,7 +522,7 @@ async def test_a_capture_path_with_no_write_scope_is_refused(tmp_path: Path) -> 
     disp, queue = _disp(t)  # no write scope configured
     try:
         res = await disp.camera("p", "c", {**_VIEW_SET, "path": "Saves/v.jpg"})
-        assert not res.ok and res.category == D011Category.PERMISSION_DENIED.value
+        assert not res.ok and res.category == ErrorCategory.PERMISSION_DENIED.value
         assert calls == []
     finally:
         await queue.aclose()
@@ -536,7 +536,7 @@ async def test_a_path_on_get_or_reset_is_refused(tmp_path: Path, mode: str) -> N
     disp, queue = _scoped(t, tmp_path)
     try:
         res = await disp.camera("p", "c", {"mode": mode, "path": "Saves/x.jpg"})
-        assert not res.ok and res.category == D011Category.BAD_REQUEST.value
+        assert not res.ok and res.category == ErrorCategory.BAD_REQUEST.value
         assert "vam_core_capture (mode view)" in (res.error or "")
         assert calls == []
     finally:
@@ -554,7 +554,7 @@ async def test_a_path_on_a_move_is_scoped_and_reaches_the_bridge(tmp_path: Path,
         escape = await disp.camera(
             "p", "c", {**move, "path": str(tmp_path / "AddonPackages" / "evil.jpg")}
         )
-        assert not escape.ok and escape.category == D011Category.PERMISSION_DENIED.value
+        assert not escape.ok and escape.category == ErrorCategory.PERMISSION_DENIED.value
         assert calls == []
         good = await disp.camera("p", "c", {**move, "path": str(tmp_path / "Saves" / "m.jpg")})
         assert good.ok, good.error
@@ -577,7 +577,7 @@ async def test_a_move_capture_is_refused_in_VR(tmp_path: Path) -> None:
             vr_viewpoint=True,
             tool="vam_core_camera_vr",
         )
-        assert not res.ok and res.category == D011Category.PERMISSION_DENIED.value
+        assert not res.ok and res.category == ErrorCategory.PERMISSION_DENIED.value
         assert "capture is refused in VR" in (res.error or ""), res.error
         assert calls == []
     finally:

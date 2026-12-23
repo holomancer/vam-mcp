@@ -297,8 +297,8 @@ namespace VamMcp
 
                 // HOW MUCH OF THE COMMAND SURVIVED. `held` and drift describe where the controller
                 // ENDED UP; this describes how much of what was asked for actually happened, and the
-                // two come apart badly on a sprung controller. Measured live: the SAME commanded
-                // 0.05m achieved 100% on the root (held=true) and 10% on a controller whose hold
+                // two come apart badly on a sprung controller. The SAME commanded
+                // 0.05m achieves 100% on the root (held=true) and 10% on a controller whose hold
                 // spring cancels incremental moves, so a caller could not tell "it moved" from "it
                 // barely moved" without this.
                 float commandedM = Vector3.Distance(before, targetPos);
@@ -335,7 +335,7 @@ namespace VamMcp
                     content["note"] = "PHYSICS IS FROZEN on '" + atom.uid + "': only the TARGET was "
                         + "stored. The body has not moved (bodyMovedM) and will move toward the target "
                         + "once the atom is unfrozen -- check it then with vam_core_watch mode 'hold' or "
-                        + "list_body_parts, not from this reply.";
+                        + "vam_core_list_body_parts, not from this reply.";
                 else if (triedToMove && pstate == "Off")
                     // NAMED SEPARATELY because it is the DEFAULT on knee and elbow controllers: the
                     // write is simply ignored (the reply can still read as if it worked), and the

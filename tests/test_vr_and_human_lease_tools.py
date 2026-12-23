@@ -25,7 +25,7 @@ from tests.test_camera_vr_gate import _disp, _rig
 from vam_mcp.annotations import tool_annotations
 from vam_mcp.app import HubApp, build_hub
 from vam_mcp.cli import run_cli
-from vam_mcp.errors import D011Category
+from vam_mcp.errors import ErrorCategory
 from vam_mcp.lease import (
     HUMAN_DEFAULT_HOURS,
     HUMAN_MAX_HOURS,
@@ -70,7 +70,7 @@ class TestTheOrdinaryCameraInVr:
         try:
             res = await disp.camera("p", "c", dict(ORBIT))
             assert not res.ok and calls == []
-            assert res.category == D011Category.PERMISSION_DENIED.value
+            assert res.category == ErrorCategory.PERMISSION_DENIED.value
             assert VR_TOOL in (res.error or "")
         finally:
             await queue.aclose()

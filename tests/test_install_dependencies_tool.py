@@ -18,7 +18,7 @@ import pytest
 
 from tests.test_install_tool import CountingOpener, _make
 from vam_mcp.core_tools import CoreDispatcher, CoreToolError
-from vam_mcp.errors import D011Category
+from vam_mcp.errors import ErrorCategory
 from vam_mcp.router import hub_tool_definitions
 from vam_mcp.transport import VamResponse
 
@@ -264,7 +264,7 @@ class TestWhatGoesWrong:
         finally:
             await queue.aclose()
         assert not res.ok
-        assert res.category == D011Category.PERMISSION_DENIED.value  # the size gate refused it
+        assert res.category == ErrorCategory.PERMISSION_DENIED.value  # the size gate refused it
         assert "1 of 4 dependencies" in (res.error or "")
         assert isinstance(res.content, dict)
         assert res.content["installed"] is True  # the package itself is in
@@ -297,7 +297,7 @@ class TestWhatGoesWrong:
         finally:
             await queue.aclose()
         assert not res.ok
-        assert res.category == D011Category.PROVIDER_ERROR.value
+        assert res.category == ErrorCategory.PROVIDER_ERROR.value
         assert isinstance(res.content, dict)
         assert res.content["installed"] is True
         assert "503" in res.content["dependenciesError"]
@@ -507,7 +507,7 @@ class TestEdgeCases:
             res = await _call(disp)
         finally:
             await queue.aclose()
-        assert res.category == D011Category.PERMISSION_DENIED.value
+        assert res.category == ErrorCategory.PERMISSION_DENIED.value
 
     async def test_false_with_a_file_is_not_refused(self, tmp_path: Path) -> None:
         disp, queue, _o, _t = _make(tmp_path, opener=DepsHub())

@@ -179,7 +179,7 @@ namespace VamMcp.Tests
 
                 Assert.Contains("refused us", message);
                 Assert.Contains("releases", message);
-                Assert.Contains("tokens", message);
+                Assert.Contains("link token", message);
                 Assert.Contains("log", message);
             }
         }

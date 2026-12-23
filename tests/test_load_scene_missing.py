@@ -115,7 +115,7 @@ async def test_a_plugin_that_cannot_answer_does_not_block_the_load() -> None:
 
 def test_the_scene_argument_says_what_a_path_is_and_what_the_check_does() -> None:
     # An agent with no description to go by may pass a bare scene name, which VaM skips silently.
-    # The existence check makes VPB register a package scene's package (live: an on-demand register
+    # The existence check makes VPB register a package scene's package (an on-demand register
     # and a package refresh), so the description says so.
     published = {t.name: t for t in hub_tool_definitions()}
     text = published["vam_core_load_scene"].input_schema["properties"]["path"]["description"]

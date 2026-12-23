@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 """Hub browse/download install guardrail.
 
-* **user intent** - the user's MCP client asks before the open-world install tool runs (the
+* **user intent** - the user's MCP client can ask before the open-world install tool runs (the
   client is the only human gate); this module holds no grant of its own;
 * **provenance** - the size the Hub API declared, compared with the bytes that arrived. Where they
   came from is checked by the caller (`hub_install`: HTTPS to the Hub, HTTPS on every redirect). The
@@ -38,7 +38,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from enum import StrEnum, auto
 
-from vam_mcp.errors import D011Category
+from vam_mcp.errors import ErrorCategory
 
 #: Runs on the downloaded artifact; returns True if it is CLEAN (passes the malware scan).
 #:
@@ -75,12 +75,12 @@ class InstallDecision:
 
     allowed: bool
     denial: InstallDenial | None = None
-    category: D011Category | None = None
+    category: ErrorCategory | None = None
     reason: str = ""
 
 
 def _deny(denial: InstallDenial, reason: str) -> InstallDecision:
-    return InstallDecision(False, denial, D011Category.PERMISSION_DENIED, reason)
+    return InstallDecision(False, denial, ErrorCategory.PERMISSION_DENIED, reason)
 
 
 def authorize_install(
@@ -111,7 +111,7 @@ def authorize_install(
         )
     if scan is not None and not scan():
         return _deny(InstallDenial.SCAN_FAILED, "the artifact failed the caller-supplied scan")
-    return InstallDecision(True, reason=f"{request.package_id!r} verified and authorized")
+    return InstallDecision(True, reason=f"{request.package_id!r} passed the install checks")
 
 
 class InstallLedger:

@@ -321,7 +321,7 @@ async def test_a_discovered_plugin_tool_routes_to_the_plugin_call_abi_op() -> No
 
 async def test_a_plugin_without_a_route_is_refused_not_guessed() -> None:
     from vam_mcp.core_tools import CoreDispatcher
-    from vam_mcp.errors import D011Category
+    from vam_mcp.errors import ErrorCategory
     from vam_mcp.op_queue import SerialOpQueue
     from vam_mcp.policy import PolicyEngine
     from vam_mcp.testing import MockVamTransport
@@ -350,7 +350,7 @@ async def test_a_plugin_without_a_route_is_refused_not_guessed() -> None:
     try:
         tool = next(t.name for t in reg.list_tools() if t.provider_id != "core")
         res = await disp.invoke("p", "c", tool, {})
-        assert not res.ok and res.category == D011Category.PROVIDER_ERROR.value
+        assert not res.ok and res.category == ErrorCategory.PROVIDER_ERROR.value
     finally:
         await queue.aclose()
 

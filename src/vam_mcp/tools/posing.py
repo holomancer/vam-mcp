@@ -181,7 +181,9 @@ _MOTION_SCHEMA: dict[str, Any] = {
         },
         "restore": {
             "type": "boolean",
-            "description": "start: put the target back on stop (default true).",
+            "description": (
+                "start: put the target back when the run finishes or is stopped (default true)."
+            ),
         },
         "engagement": {
             "type": "object",
@@ -351,7 +353,7 @@ _SET_TRANSFORM_SCHEMA: dict[str, Any] = {
             "enum": ["world", "atom", "controller"],
             "description": (
                 "Frame for deltaPosition. 'world' (default) is scene axes. 'atom' is the PERSON's "
-                "own frame -- use this for anatomical instructions like 'raise her feet' or 'move "
+                "own frame -- use this for anatomical instructions like 'raise the feet' or 'move "
                 "the leg outward', which are meaningless in world space on a rotated body. "
                 "'controller' is the controller's own frame."
             ),
@@ -451,9 +453,9 @@ def records() -> list[ToolRecord]:
         description=(
             "Move a controller along an axis, or a float param such as Timeline Scrubber, by a "
             "keyframe, sine or seeded 'riding' profile on VaM's physics tick -- smooth, not ~8 Hz "
-            "steps. start returns at once; poll status; stop. One driver, max 120 s. It stops by "
-            "itself on a grab or possession of the target (your hand is the brake), a scene load, "
-            "or a hub disconnect, then restores the start state."
+            "steps. start returns at once; poll status; stop. One driver, max 120 s. Finishing or "
+            "a stop restores the start state. A grab or possession (your hand is the brake), "
+            "scene load, lease release or lost hub ends it and leaves it there."
         ),
         input_schema=_MOTION_SCHEMA,
         output_schema=_MOTION_OUTPUT,
@@ -489,11 +491,11 @@ def records() -> list[ToolRecord]:
         name="vam_core_list_body_parts",
         title="List body parts (anatomy positions)",
         description=(
-            "Find where an atom's actual BODY PARTS are (VaM rigid bodies, not control "
-            "handles), for contact and anatomy work: vam_core_get_transform returns a "
-            "handle at a JOINT CENTRE, far from the body it drives; the gap grows with atom "
-            "scale. Pass 'near' to rank by distance to a world point, with each 'distance'. "
-            "Any atom with rigid bodies works (a Cube has two); none means unsupported=true."
+            "Find where an atom's actual BODY PARTS are (VaM rigid bodies; a name ending in "
+            "Control is a handle's own), for contact and anatomy: vam_core_get_transform returns "
+            "a handle at a JOINT CENTRE, far from the body it drives; the gap grows with atom "
+            "scale. Pass 'near' to rank by distance to a world point, giving 'distance'. Any atom "
+            "with rigid bodies works (a Cube has two); none means unsupported=true."
         ),
         input_schema=_LIST_BODY_PARTS_SCHEMA,
         permission=PermissionClass.READ,
@@ -643,8 +645,8 @@ def records() -> list[ToolRecord]:
     # honestly say whether the move held; multi-frame by necessity, not by choice.
     #
     # AND `held=true` STILL DOES NOT MEAN "ALIGNED", when the thing you aimed AT is itself
-    # physics-driven. Measured live: aligning to a penis controller whose positionState is
-    # Off moved the target as the mover approached, and a corrected 0.03m gap re-opened to 0.73m.
+    # physics-driven. A target controller whose positionState is Off can move as
+    # the mover approaches, so a gap that was just closed opens again.
     # The read-back is honest about where THIS controller ended up; it cannot know the target left.
     # The published description says so -- pin the target (positionState On) or iterate.
     spec = CoreToolSpec(

@@ -2,8 +2,8 @@
 // list_body_parts -- WHERE A BODY PART ACTUALLY IS, as opposed to where its handle is.
 //
 // WHY IT EXISTS. `transform` reads a FreeControllerV3: a HANDLE at a joint centre, not the
-// anatomy. This op reads a body part's world position. Measured live in a two-person scene (female
-// scale 1.0, male scale 4.94):
+// anatomy. This op reads a body part's world position. In a two-person scene with one Person at scale
+// 1.0 and the other at 4.94:
 //
 //     hipControl      (0.325, 5.023, 0.159)      -- the handles agreed to 2 MILLIMETRES
 //     penisTipControl (0.325, 5.023, 0.161)
@@ -20,7 +20,7 @@
 // set is the one that answers "what body part is here"; the reply's `source` field names the
 // array used, so the choice is inspectable rather than implicit.
 //
-// `near` IS THE POINT OF THE TOOL, not a convenience. "How far is her pelvis from his tip" and
+// `near` IS THE POINT OF THE TOOL, not a convenience. "How far is this pelvis from that tip" and
 // "what body part is at this world point" are THE contact-geometry questions, and they are what made
 // both measurements above visible. Sorting by distance to a world point turns a 68-row dump into an
 // answer.
@@ -87,13 +87,13 @@ namespace VamMcp
                 content["total"].AsInt = 0;
                 content["unsupported"].AsBool = true;
                 // WHAT THIS DOES AND DOES NOT SAY. It reports that THIS ATOM has no rigid bodies --
-                // not that non-Person atoms don't. Measured live: a real Cube exposes TWO
+                // not that non-Person atoms don't. A Cube exposes TWO
                 // ("object" and "control"), so the type is no guide at all.
                 content["note"] =
                     "atom type '" + (atom.type ?? "?") + "' exposes no linkable rigid bodies, so it "
                     + "has no body parts to report. Many non-Person atoms DO have them (a Cube "
-                    + "reports 'object' and 'control'); use the 'transform' op for this one's "
-                    + "position.";
+                    + "reports 'object' and 'control'); use vam_core_get_transform for this "
+                    + "one's position.";
                 return Ok(content);
             }
 
@@ -171,10 +171,10 @@ namespace VamMcp
                     + "count. Narrow with 'keyword', or use 'near' to rank by distance.";
 
             content["meansWhat"] =
-                "These are ANATOMY positions (VaM rigid bodies), not control handles. A "
-                + "FreeControllerV3 read by the 'transform' op sits at a JOINT CENTRE and can be far "
-                + "from the body part it drives -- the gap grows with atom scale. Measure contact "
-                + "with these; move with 'transform'.";
+                "These are rigid body positions: the ANATOMY, except a name ending in 'Control' (a "
+                + "Cube's 'control' too), which is a control handle's own body. A handle "
+                + "(vam_core_get_transform reads it) sits at a JOINT CENTRE and can be far from the body part it drives -- the gap grows with atom "
+                + "scale. Measure contact with the anatomy; move with vam_core_set_transform.";
             return Ok(content);
         }
     }

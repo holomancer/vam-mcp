@@ -9,7 +9,7 @@ content**. Every relayed manifest goes through the same fail-closed pipeline:
 ``destructive``) -> ``registry.apply_event`` (which **forces PLUGIN kind** -- a manifest cannot
 express trust) -> and, at call time, the trust opt-in gate (off by default; an approval names one
 script of one package, whatever its version, and lapses when its declared tools change); the
-user's MCP client asks before each plugin tool (all are destructive).
+user's MCP client can ask before each plugin tool (all are destructive).
 
 A provider that **withdraws** (its manifest disappears between sweeps) is unregistered; one that
 **re-advertises** replaces its previous declaration. A malformed manifest is SKIPPED with a reason,

@@ -18,7 +18,7 @@ import pytest
 
 from vam_mcp.commit_token import CommitTokenStore
 from vam_mcp.core_tools import CoreDispatcher
-from vam_mcp.errors import RETRIABLE, SCENE_LOAD_CEILING_S, D011Category, scene_load_transport_s
+from vam_mcp.errors import RETRIABLE, SCENE_LOAD_CEILING_S, ErrorCategory, scene_load_transport_s
 from vam_mcp.op_queue import SerialOpQueue
 from vam_mcp.policy import PolicyEngine
 from vam_mcp.scene_load import SceneLoadTracker
@@ -209,13 +209,13 @@ async def test_a_second_load_during_a_load_is_refused_at_once_token_untouched(
     load_id = res.content["loadId"]
 
     refused = await rig.preview(second, second_args)
-    assert not refused.ok and refused.category == D011Category.VAM_NOT_READY.value
+    assert not refused.ok and refused.category == ErrorCategory.VAM_NOT_READY.value
     assert load_id in str(refused.error) and "vam_process" in str(refused.error)
     rig.order.clear()
     refused = await rig.commit(str(early.content["commit_token"]), second, second_args)
-    assert not refused.ok and refused.category == D011Category.VAM_NOT_READY.value
+    assert not refused.ok and refused.category == ErrorCategory.VAM_NOT_READY.value
     assert rig.order == []  # no checkpoint, nothing sent
-    assert D011Category.VAM_NOT_READY in RETRIABLE
+    assert ErrorCategory.VAM_NOT_READY in RETRIABLE
 
     rig.release.set()
     await _settle()
@@ -299,7 +299,7 @@ async def test_a_write_during_a_long_load_gets_retriable_vam_not_ready_at_its_de
 ) -> None:
     load_id = await _detached(rig)
     res = await rig.disp.dispatch("p", "c", "vam_core_set_param", dict(SET), timeout=0.05)
-    assert not res.ok and res.category == D011Category.VAM_NOT_READY.value
+    assert not res.ok and res.category == ErrorCategory.VAM_NOT_READY.value
     assert load_id in str(res.error) and "vam_process" in str(res.error)
     assert "set_param" not in rig.order
 
@@ -325,7 +325,7 @@ async def test_two_concurrent_commits_one_is_refused_before_its_token_is_spent(r
     loading = [r for r in results if r.ok and r.content.get("state") == "loading"]
     refused = [r for r in results if not r.ok]
     assert len(loading) == 1 and len(refused) == 1
-    assert refused[0].category == D011Category.VAM_NOT_READY.value
+    assert refused[0].category == ErrorCategory.VAM_NOT_READY.value
     assert sum(1 for tool, _ in rig.t.sent_frames if tool == "load_scene") == 1
     rig.release.set()
     await _settle()
@@ -347,7 +347,7 @@ async def test_a_commit_while_disconnected_begins_no_load(rig: Rig) -> None:
     prev = await rig.preview(args=args)
     rig.t.disconnect()
     res = await rig.commit(str(prev.content["commit_token"]), args=args)
-    assert not res.ok and res.category == D011Category.VAM_NOT_CONNECTED.value
+    assert not res.ok and res.category == ErrorCategory.VAM_NOT_CONNECTED.value
     assert rig.tracker.view() is None
 
 
@@ -368,7 +368,7 @@ async def test_a_write_admitted_before_a_load_began_is_refused_when_it_runs(rig:
     gate.set()
     res = await asyncio.wait_for(write, 5.0)
     await read
-    assert not res.ok and res.category == D011Category.VAM_NOT_READY.value
+    assert not res.ok and res.category == ErrorCategory.VAM_NOT_READY.value
     assert "set_param" not in rig.order
 
 
@@ -379,7 +379,7 @@ async def test_the_send_refuses_if_another_load_began_since_its_checks(rig: Any)
     res = await rig.disp._scene_load_submit(
         "p", "c", "load_scene", {"path": "A.json"}, label="vam_core_load_scene", timeout=0.05
     )
-    assert not res.ok and res.category == D011Category.VAM_NOT_READY.value
+    assert not res.ok and res.category == ErrorCategory.VAM_NOT_READY.value
     assert "load-x" in str(res.error)
     assert not any(tool == "load_scene" for tool, _ in rig.t.sent_frames)
     assert rig.tracker.in_flight() == "load-x"

@@ -678,7 +678,7 @@ namespace VamMcp
                         quiet["lastBrokeAtSimSeconds"] = FloatNode(settle.MovingAtSim);
                     }
                     content["velocitiesAre"] = "REPORTED by the physics engine, information only: a body "
-                        + "can report a velocity it never acts on (live: a finger at 2.72 deg/s, still)";
+                        + "can report a velocity it never acts on (for example a finger that reports 2.72 deg/s while it is still)";
                     content["settleCriterion"] = quiet;
                 }
                 if (settle != null && settle.RealCapReached) content["realCapReached"].AsBool = true;

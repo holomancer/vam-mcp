@@ -600,8 +600,9 @@ def prune(bundle: Bundle, *, in_use: set[str]) -> list[str]:
     Kept, always: the current version, the previous one (a rollback's target), the version THIS
     process runs, every version a live process runs from by its in-use marker
     (`bundle.live_versions`: the daemon, an AI app's proxy that outlived two updates, a terminal),
-    and every version in ``in_use``. A file lock is NOT protection, because a library a live
-    process had loaded can still be deleted from under it. Stale markers are cleaned here.
+    and every version in ``in_use``. A file lock is NOT protection: a live process may hold no
+    file open in its version's folder, and then nothing stops the removal. Stale markers are
+    cleaned here.
 
     Only a folder that is really gone is reported; one a live process holds is left whole
     (:func:`_remove`) and tried again by the next prune. What an earlier removal renamed aside but

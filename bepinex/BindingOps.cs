@@ -80,8 +80,7 @@ namespace VamMcp
                         "'" + name + "' looks like it controls audio OUTPUT STATE "
                         + "(matched '" + audioMatch + "': mute/volume/device); output state "
                         + "changes only through vam_core_audio_output (mode 'binding'), so the "
-                        + "user's client can gate it. Nothing was invoked, looked up or "
-                        + "resolved.");
+                        + "user's client can gate it. Nothing was invoked.");
             }
 
             // A named storable that does not exist is a typo, and answering "no commands" for it
@@ -177,12 +176,11 @@ namespace VamMcp
         /// <summary>
         /// The storables to ask, as the UNION of two sources -- because neither alone is complete.
         ///
-        /// MEASURED LIVE: on the SESSION host, `GetStorableIDs()` returns EMPTY while
-        /// `GetStorableByID(id)` returns the real script. So a sweep that trusted the enumeration
-        /// reported `probed: 0` for a session plugin and then invoked one of its commands successfully
-        /// moments later. When a `storable` is NAMED, resolve it directly; when sweeping, add the
-        /// scripts hanging off the atom's PluginManager -- the route `list_plugins` already walks,
-        /// and where session plugins actually live.
+        /// On the SESSION host, `GetStorableIDs()` returns EMPTY while `GetStorableByID(id)` returns
+        /// the real script. So a sweep that trusted the enumeration would report `probed: 0` for a
+        /// session plugin whose commands can be invoked. When a `storable` is NAMED, resolve it
+        /// directly; when sweeping, add the scripts hanging off the atom's PluginManager -- the route
+        /// `list_plugins` already walks, and where session plugins actually live.
         /// </summary>
         static List<JSONStorable> BindingCandidates(Atom atom, string wantStorable)
         {
@@ -327,7 +325,7 @@ namespace VamMcp
                 "The command ran without throwing; this op did not observe WHAT it did. A binding "
                 + "is a plain delegate with no backing param, so there is nothing to diff -- unlike "
                 + "vam_core_ui_click, which can diff its widget's owning storable. Confirm the "
-                + "effect yourself: vam_core_capture, vam_core_ui_tree, or a get_param on "
+                + "effect yourself: vam_core_capture, vam_core_ui_tree, or vam_core_get_param on "
                 + "whatever the command was expected to change.";
             return Ok(content);
         }

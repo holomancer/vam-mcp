@@ -81,7 +81,7 @@
     {
       "name": "an unknown mode is not a bad request",
       "file": "src/vam_mcp/router.py",
-      "find": "            bad_mode = HubToolError(str(exc), D011Category.BAD_REQUEST.value)\n",
+      "find": "            bad_mode = HubToolError(str(exc), ErrorCategory.BAD_REQUEST.value)\n",
       "replace": "            bad_mode = HubToolError(str(exc))\n",
       "within": "route_scanned"
     },

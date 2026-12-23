@@ -756,7 +756,7 @@ namespace VamMcp.Tests
                 w.Bridge.T_SetSkew("2");
                 w.Bridge.T_OnGUI();
                 string first = GUI.Stub_Labels[0];
-                Assert.EndsWith("(details in VaM's log)", first);
+                Assert.EndsWith("(details in BepInEx's log)", first);
 
                 GUI.Stub_Reset();
                 w.Bridge.T_OnGUI();
@@ -973,7 +973,7 @@ namespace VamMcp.Tests
                 w.Bridge.T_Setup.Close();
                 GUI.Stub_Reset();
                 w.Bridge.T_OnGUI();
-                Assert.Equal(new[] { "VaM MCP: The plugin and the server do not match (details in VaM's log)" }, GUI.Stub_Labels.ToArray());
+                Assert.Equal(new[] { "VaM MCP: The plugin and the server do not match (details in BepInEx's log)" }, GUI.Stub_Labels.ToArray());
             }
         }
 
@@ -997,9 +997,9 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void A_REFUSAL_LINE_POINTS_TO_VAMS_LOG_for_the_hubs_actual_reason()
+        public void A_REFUSAL_LINE_POINTS_TO_BEPINEX_LOG_for_the_hubs_actual_reason()
         {
-            // The panel's words are fixed; the hub's actual reason is in VaM's log (LogThrottled).
+            // The panel's words are fixed; the hub's actual reason is in BepInEx's log (LogThrottled).
             using (var w = new VamWorld())
             {
                 w.Bridge.T_SetConnected(false);
@@ -1008,7 +1008,7 @@ namespace VamMcp.Tests
                 w.Bridge.T_Setup.Close();
                 GUI.Stub_Reset();
                 w.Bridge.T_OnGUI();
-                Assert.Equal("VaM MCP: The plugin and the server do not match (details in VaM's log)", GUI.Stub_Labels[0]);
+                Assert.Equal("VaM MCP: The plugin and the server do not match (details in BepInEx's log)", GUI.Stub_Labels[0]);
             }
         }
 

@@ -25,7 +25,7 @@
   "vam_core_wear_item",
   "vam_core_zoom_shot"
  ],
- "instructions": "VaM MCP drives a running Virt-A-Mate (VaM).\n1. START with vam_health: is VaM connected (if not, the one cause and the fix; if VaM is simply closed, vam_process launches it; after a crash, read its logs first with vam_process mode logs), who holds the lease, fps. Discover with vam_list_capabilities / vam_list_tools{name} (one tool's live schema) instead of dumping everything; vam_find_content finds installed content.\n2. IRREVERSIBLE ops are TWO-CALL: <op> PREVIEWS (changes nothing, returns a commit_token); <op>_commit acts with that token. The token is single-use, lasts 15 minutes, and is refused if atoms were added, removed or renamed since. The commit names the target again; other options default to the preview's, except autoCheckpoint:false and merge:true, which it must state. Two-call ops: vam_core_load_scene, vam_core_overwrite_look, vam_core_overwrite_scene, vam_core_remove_atom, vam_core_restore.\n3. LEASE: sessions share one VaM. A change takes vam_lease implicitly when free and is refused (lease_held, retriable) while another session holds it. For a batch, vam_lease acquire with a label, then release. Reads never need it.\n4. READ/WRITE: vam_core_get_param / vam_core_set_param (atom, storable, param). vam_core_describe_atom is paginated: no filter lists the atom's storables, storable lists one's params, a keyword without a storable finds which storable holds a param. vam_core_undo takes back your newest set_param / set_transform, guarded and read back; vam_core_checkpoint is the net for everything else.\n5. VERIFY BY EFFECT, never by ok=true: read back, vam_core_get_state (mode, freeze, panels, selection), vam_core_capture, vam_core_watch (mode sample / until over time; hold: did a write survive to the drawn frame). vam_core_vam_log shows VaM's own Error Log (e.g. a plugin compile failure after vam_core_plugin mode reload).\n6. POSING (live-verified; full list in docs/vam-posing-facts.md): apply a whole pose with vam_core_pose_apply -- one controller at a time gives a WRONG pose. Held controllers are springs, not welds; a hold spring is a param on the controller's own storable. Fingers are <Side>HandFingerControl params in degrees once <Side>HandControl.fingerControlMode is JSONParams. A fresh Person moves its own face and eyes (AutoExpressions, blinking): turn those off before comparing face states. Measure contact on anatomy (vam_core_list_body_parts), never on controller handles.\n7. AUDIO: playing sound is an ordinary control. Mute, unmute, volume and audio devices change ONLY through vam_core_audio_output, which the user's MCP client can gate on its own: it can ask them first, or deny or allow it. A url param takes a file, never a web address. Third-party plugin tools appear only once the user approves the plugin (vam_trust_list, then vam_trust_plugin when the user asks for it), and run as destructive.\n8. A tool missing from your list? Your client cached it at connect: vam_list_tools shows the live list and vam_invoke{name, arguments} calls one by name.\n9. PERMISSIONS are the user's client settings (github.com/holomancer/vam-mcp/blob/main/docs/PERMISSIONS.md). A call the client refused or the user declined is their decision: never route it around through vam_invoke or another tool. vam_invoke refuses the tools a client gates by name: vam_core_audio_output, vam_core_install_package, vam_core_camera_vr (the view in VR), vam_lease_human, vam_trust_plugin, vam_core_browser, vam_mcp_update and vam_adapter_vpb_tag_delete.\n10. UPDATES: when vam_health shows `update`, tell the user once (its `how` says what to do); call vam_mcp_update only when they ask.\n",
+ "instructions": "VaM MCP drives a running Virt-A-Mate (VaM).\n1. START with vam_health: is VaM connected (if not, the one cause and the fix; if VaM is simply closed, vam_process launches it; after a crash, read its logs first with vam_process mode logs), who holds the lease, fps. Discover with vam_list_capabilities / vam_list_tools{name} (one tool's live schema) instead of dumping everything; vam_find_content finds installed content.\n2. IRREVERSIBLE ops are TWO-CALL: <op> PREVIEWS (changes nothing, returns a commit_token); <op>_commit acts with that token. The token is single-use, lasts 15 minutes, and is refused if atoms were added, removed or renamed since. The commit names the target again; other options default to the preview's, except autoCheckpoint:false and merge:true, which it must state. Two-call ops: vam_core_load_scene, vam_core_overwrite_look, vam_core_overwrite_scene, vam_core_remove_atom, vam_core_restore.\n3. LEASE: sessions share one VaM. A change takes vam_lease implicitly when free and is refused (lease_held, retriable) while another session holds it. For a batch, vam_lease acquire with a label, then release. Reads never need it.\n4. READ/WRITE: vam_core_get_param / vam_core_set_param (atom, storable, param). vam_core_describe_atom is paginated: no filter lists the atom's storables, storable lists one's params, a keyword without a storable finds which storable holds a param. vam_core_undo takes back your newest set_param / set_transform, guarded and read back; vam_core_checkpoint is the net for everything else.\n5. VERIFY BY EFFECT, never by ok=true: read back, vam_core_get_state (mode, freeze, panels, selection), vam_core_capture, vam_core_watch (mode sample / until over time; hold: did a write survive to the drawn frame). vam_core_vam_log shows VaM's own Error Log (e.g. a plugin compile failure after vam_core_plugin mode reload).\n6. POSING (full list in docs/vam-posing-facts.md): apply a whole pose with vam_core_pose_apply -- one controller at a time gives a WRONG pose. Held controllers are springs, not welds; a hold spring is a param on the controller's own storable. Fingers are <Side>HandFingerControl params in degrees once <Side>HandControl.fingerControlMode is JSONParams. A fresh Person moves its own face and eyes (AutoExpressions, blinking): turn those off before comparing face states. Measure contact on anatomy (vam_core_list_body_parts), never on controller handles.\n7. AUDIO: playing sound is an ordinary control. Mute, unmute, volume and audio devices are set ONLY through vam_core_audio_output (set_param, invoke_action, bindings and ui_click refuse them; a scene, preset, plugin or button can still change them), which the user's MCP client can gate on its own: it can ask them first, or deny or allow it. A url param takes a file, never a web address. Third-party plugin tools appear only once the user approves the plugin (vam_trust_list, then vam_trust_plugin when the user asks for it), and run as destructive.\n8. A tool missing from your list? Your client cached it at connect: vam_list_tools shows the live list and vam_invoke{name, arguments} calls one by name.\n9. PERMISSIONS are the user's client settings (github.com/holomancer/vam-mcp/blob/main/docs/PERMISSIONS.md). A call the client refused or the user declined is their decision: never route it around through vam_invoke or another tool. vam_invoke refuses the tools a client gates by name: vam_core_audio_output, vam_core_install_package, vam_core_camera_vr (the view in VR), vam_lease_human, vam_trust_plugin, vam_core_browser, vam_mcp_update and vam_adapter_vpb_tag_delete.\n10. UPDATES: when vam_health shows `update`, tell the user once (its `how` says what to do); call vam_mcp_update only when they ask.\n",
  "published_order": [
   "vam_core_get_param",
   "vam_core_audio_output",
@@ -283,7 +283,7 @@
    "vam_find_content": "Search INSTALLED content (clothing, hair, morphs, looks, poses, scenes, plugins) for a 'ref' to pass straight to vam_core_wear. START HERE: no other tool gives a package uid. Also loose Custom/ files and Saves/scene files (ref = what load_scene takes). Filter by kind/keyword/gender/creator, paged. 'needsMount': vam_core_wear mounts it for you (a slower call, not a step). Works with VaM closed.",
    "vam_health": "CALL FIRST to see whether VaM is connected (and if not, the ONE cause and what to do), who holds the lease, live fps/physics speed, how many tools are published, the versions, and a waiting update when there is one. Reads only.",
    "vam_hub_resources": "Find and judge VaM Hub content, free and paid: search (one word works best; by kind/category; ranked by downloads or rating), then per resource its overview (the creator's description: rank on THIS, not titles), reviews, updates and detail (package, files, dependencies). Every reply has the Hub page url (images, videos). Reads only; needs VaM's Enable Hub on. Install: vam_core_install_package.",
-   "vam_invoke": "Call a tool your client's cached list is missing, by name: {name, arguments} (see vam_list_tools). Same gates as a direct call. Not for the tools that exist so your client can ask about them (audio output, installs, plugin approval, the VR camera, the human lease, VaM MCP updates): call those directly.",
+   "vam_invoke": "Call a tool your client's cached list is missing, by name: {name, arguments} (see vam_list_tools). Same gates as a direct call. Not for the tools that exist so your client can ask about them (audio output, installs, plugin approval, the VR camera, the human lease, web pages, VPB tag deletion, VaM MCP updates): call those directly.",
    "vam_lease": "Take or release the LEASE that stops sessions sharing one VaM trampling each other. Any call that changes VaM takes it implicitly when free, and is refused (lease_held, retriable, with your queue position) while another session holds it. Reads never need it. acquire (with a label saying why) before a batch, release when done; status shows who holds it.",
    "vam_lease_human": "Take VaM for the user (on) so every agent session waits, or give it back (off). Use only when the user asks to drive VaM by hand. It lapses on its own after 'hours' (default 4); a repeat 'on' starts the time again.",
    "vam_list_capabilities": "See which providers are present (core, adapters, opted-in plugins) and what each offers, without dumping every tool. Reads only.",
@@ -752,7 +752,7 @@
   ],
   "vam_mcp.tools.MERGES": {
    "vam_core_audio_output": {
-    "description": "Mute or unmute audio, set a volume, or enable an audio device: the ONLY tool that can, so the user's MCP client can ask them first. param: set the param, read back. action: fire Unmute etc. binding: a plugin's sound command. ui / click: a sound control in a panel. ramp: fade a volume (vam_core_motion stops it). trigger: write a trigger that changes sound. vam_core_audio_info reads the state.",
+    "description": "Mute or unmute, set a volume, or enable an audio device: the only tool that sets these directly (a scene, preset, plugin or button still can), so your MCP client can ask first. param: set, read back. action: Unmute etc. binding: a plugin's sound command. ui / click: a panel's sound control. ramp: fade a volume (vam_core_motion stops it). trigger: write a sound trigger. vam_core_audio_info reads.",
     "fixed": {},
     "modes": {
      "action": "vam_core_audio_action",
@@ -816,7 +816,7 @@
     "title": "Freeze the scene or switch Play/Edit mode"
    },
    "vam_core_ui_panel": {
-    "description": "Open or close a VaM panel; touches nothing in the scene. open: session/scene show the plugin list, or with 'storable' that plugin's own panel (others close first: closedOthers); atom: built-in panels ('tab') or one plugin's panel; menu: a main-menu 'tab'. A panel not showing is refused. close: plugin panels only, via CloseUI (reply: closed; built-in panels stay); scope menu closes the main menu.",
+    "description": "Open or close a VaM panel; changes only the selection. open: session/scene show the plugin list, or with 'storable' that plugin's own panel (others close first: closedOthers); atom: built-in panels ('tab') or one plugin's; menu: a main-menu 'tab'. For a list or menu check tabShowing; a panel not showing is refused. close: plugin panels only, via CloseUI (built-ins stay); menu: the main menu.",
     "fixed": {},
     "modes": {
      "close": "vam_core_ui_close",
@@ -2651,7 +2651,7 @@
     "read_only_hint": false
    },
    "definition": {
-    "description": "Remove VPB tags or tag categories for good; your MCP client asks you first (its own permission). delete_tag: a tag and every item link. delete_tag_category: a category (its tags stay, with none). merge_tags: tags into another, deleting them. Each returns what rebuilds it (category, colour, items; capped) and reads back that it is gone. Only present when VPB is installed.",
+    "description": "Remove VPB tags or tag categories for good; your MCP client can ask you first (its own permission). delete_tag: a tag and every item link. delete_tag_category: a category (its tags stay, with none). merge_tags: tags into another, deleting them. Each returns what rebuilds it (category, colour, items; capped) and reads back that it is gone. Only present when VPB is installed.",
     "input_schema": {
      "additionalProperties": false,
      "properties": {
@@ -2989,7 +2989,7 @@
        "type": "string"
       },
       "preset": {
-       "description": "three_point (default; the variant proven live) or key_fill (two lights -- a third can wash out the key's shadow).",
+       "description": "three_point (default) or key_fill (two lights -- a third can wash out the key's shadow).",
        "enum": [
         "three_point",
         "key_fill"
@@ -3059,7 +3059,7 @@
        "type": "boolean"
       },
       "path": {
-       "description": "Full path of the .vap preset -- a package ref ('Creator.Looks.1:/Custom/Atom/Person/Appearance/Mia.vap') or install-relative ('Custom/Atom/Person/Appearance/Mia.vap'). Must stay inside the VaM install. OMIT to DISCOVER instead: the reply lists which preset storables this atom has. If the package is not mounted, run vam_core_mount_package first.",
+       "description": "Full path of the .vap preset -- a package ref ('Creator.Looks.1:/Custom/Atom/Person/Appearance/Sample.vap') or install-relative ('Custom/Atom/Person/Appearance/Sample.vap'). Must stay inside the VaM install. OMIT to DISCOVER instead: the reply lists which preset storables this atom has. If the package is not mounted, run vam_core_mount_package first.",
        "type": "string"
       },
       "scope": {
@@ -3255,7 +3255,7 @@
     "read_only_hint": false
    },
    "definition": {
-    "description": "Mute or unmute audio, set a volume, or enable an audio device: the ONLY tool that can, so the user's MCP client can ask them first. param: set the param, read back. action: fire Unmute etc. binding: a plugin's sound command. ui / click: a sound control in a panel. ramp: fade a volume (vam_core_motion stops it). trigger: write a trigger that changes sound. vam_core_audio_info reads the state.",
+    "description": "Mute or unmute, set a volume, or enable an audio device: the only tool that sets these directly (a scene, preset, plugin or button still can), so your MCP client can ask first. param: set, read back. action: Unmute etc. binding: a plugin's sound command. ui / click: a panel's sound control. ramp: fade a volume (vam_core_motion stops it). trigger: write a sound trigger. vam_core_audio_info reads.",
     "input_schema": {
      "additionalProperties": false,
      "properties": {
@@ -3264,7 +3264,7 @@
        "type": "string"
       },
       "atom": {
-       "description": "(mode param, action, binding, ramp, trigger) param/action/trigger: Atom uid, e.g. 'Person'. REQUIRED unless scope is 'session' or 'scene' (which name the host atom themselves); refused if given TOGETHER with either. | binding: Atom uid. REQUIRED for scope=atom; passing it alongside scope=scene/session is REFUSED as ambiguous (it used to be silently ignored). | ramp: start: the atom holding the target.",
+       "description": "(mode param, action, binding, ramp, trigger) param/action/trigger: Atom uid, e.g. 'Person'. REQUIRED unless scope is 'session' or 'scene' (which name the host atom themselves); refused if given TOGETHER with either. | binding: Atom uid. REQUIRED for scope=atom; passing it alongside scope=scene/session is REFUSED as ambiguous. | ramp: start: the atom holding the target.",
        "type": "string"
       },
       "confirm": {
@@ -3455,7 +3455,7 @@
      "additionalProperties": false,
      "properties": {
       "atom": {
-       "description": "Atom uid. REQUIRED for scope=atom; passing it alongside scope=scene/session is REFUSED as ambiguous (it used to be silently ignored).",
+       "description": "Atom uid. REQUIRED for scope=atom; passing it alongside scope=scene/session is REFUSED as ambiguous.",
        "type": "string"
       },
       "scope": {
@@ -3514,7 +3514,7 @@
     "read_only_hint": false
    },
    "definition": {
-    "description": "Open a web page (https://...) or a page on this computer (file:///C:/...) in a WebBrowser or WebPanel atom, as typing it in that browser's address bar does. Only when the user asked for that page: their client asks every time. VaM's web browser setting and site list apply (checked on the real site); a blocked page changes nothing.",
+    "description": "Open a web page (https://...) or a page on this computer (file:///C:/...) in a WebBrowser or WebPanel atom, as typing it in that browser's address bar does. Only when the user asked for that page: their client can ask every time. VaM's web browser setting and site list apply (checked on the real site); a blocked page changes nothing.",
     "input_schema": {
      "additionalProperties": false,
      "properties": {
@@ -3577,7 +3577,7 @@
      "additionalProperties": false,
      "properties": {
       "angles": {
-       "description": "view-set angles: front/back/left/right/front-left/front-right/back-left/back-right (the call's pitch), high/top/low (their own pitch 22/72/-15), or numbers '<yaw>' / '<yaw>/<pitch>' (e.g. '45/10', pitch -89..89). With facing subject, every yaw is from her front. Default front/left/right/back.",
+       "description": "view-set angles: front/back/left/right/front-left/front-right/back-left/back-right (the call's pitch), high/top/low (their own pitch 22/72/-15), or numbers '<yaw>' / '<yaw>/<pitch>' (e.g. '45/10', pitch -89..89). With facing subject, every yaw is from the subject's front. Default front/left/right/back.",
        "items": {
         "type": "string"
        },
@@ -3595,7 +3595,7 @@
        "type": "boolean"
       },
       "auto_reset": {
-       "description": "Restore the pre-op view when the call returns. DEFAULTS TO TRUE, so a screenshot taken after this call shows the OLD view unless you pass false. In VR only vam_core_camera_vr may pass false (the user's client asks them).",
+       "description": "Restore the pre-op view when the call returns. DEFAULTS TO TRUE, so a screenshot taken after this call shows the OLD view unless you pass false. In VR only vam_core_camera_vr may pass false (the user's client can ask them).",
        "type": "boolean"
       },
       "avoid": {
@@ -3761,14 +3761,14 @@
        "type": "string"
       },
       "subjects": {
-       "description": "Atom uids whose own colliders must NOT count as occluders (subject is added for you). Framing by keyPoints: PASS THE ATOM YOU FRAME, or it blocks itself (noClearShot, the reply names her). With shot and no subject: the atoms framed together.",
+       "description": "Atom uids whose own colliders must NOT count as occluders (subject is added for you). Framing by keyPoints: PASS THE ATOM YOU FRAME, or it blocks itself (noClearShot, the reply names it). With shot and no subject: the atoms framed together.",
        "items": {
         "type": "string"
        },
        "type": "array"
       },
       "thirds": {
-       "description": "frame/view-set with one subject: rule of thirds -- her head on the upper third (the fit grows to keep the crown in), lead room toward her front with facing subject. Parts pushed below the frame count in croppedParts.",
+       "description": "frame/view-set with one subject: rule of thirds -- the head on the upper third (the fit grows to keep the crown in), lead room toward the front with facing subject. Parts pushed below the frame count in croppedParts.",
        "type": "boolean"
       },
       "topFrac": {
@@ -3809,12 +3809,12 @@
     "read_only_hint": false
    },
    "definition": {
-    "description": "Move the camera while the user is wearing a headset, instead of vam_core_camera: in VR the view IS their head, so the ordinary camera refuses to move it. Use only when the user asked. The view is restored on return unless auto_reset is false, which leaves the user's view where it was put (their client shows it); the frame budget still applies.",
+    "description": "Move the camera while the user is wearing a headset, instead of vam_core_camera: in VR the view IS their head, so the ordinary camera refuses to move it. Use only when the user asked. The view is restored on return unless auto_reset is false, which leaves the user's view where it was put (their client can show it).",
     "input_schema": {
      "additionalProperties": false,
      "properties": {
       "angles": {
-       "description": "view-set angles: front/back/left/right/front-left/front-right/back-left/back-right (the call's pitch), high/top/low (their own pitch 22/72/-15), or numbers '<yaw>' / '<yaw>/<pitch>' (e.g. '45/10', pitch -89..89). With facing subject, every yaw is from her front. Default front/left/right/back.",
+       "description": "view-set angles: front/back/left/right/front-left/front-right/back-left/back-right (the call's pitch), high/top/low (their own pitch 22/72/-15), or numbers '<yaw>' / '<yaw>/<pitch>' (e.g. '45/10', pitch -89..89). With facing subject, every yaw is from the subject's front. Default front/left/right/back.",
        "items": {
         "type": "string"
        },
@@ -3832,7 +3832,7 @@
        "type": "boolean"
       },
       "auto_reset": {
-       "description": "Restore the pre-op view when the call returns. DEFAULTS TO TRUE, so a screenshot taken after this call shows the OLD view unless you pass false. In VR only vam_core_camera_vr may pass false (the user's client asks them).",
+       "description": "Restore the pre-op view when the call returns. DEFAULTS TO TRUE, so a screenshot taken after this call shows the OLD view unless you pass false. In VR only vam_core_camera_vr may pass false (the user's client can ask them).",
        "type": "boolean"
       },
       "avoid": {
@@ -3998,14 +3998,14 @@
        "type": "string"
       },
       "subjects": {
-       "description": "Atom uids whose own colliders must NOT count as occluders (subject is added for you). Framing by keyPoints: PASS THE ATOM YOU FRAME, or it blocks itself (noClearShot, the reply names her). With shot and no subject: the atoms framed together.",
+       "description": "Atom uids whose own colliders must NOT count as occluders (subject is added for you). Framing by keyPoints: PASS THE ATOM YOU FRAME, or it blocks itself (noClearShot, the reply names it). With shot and no subject: the atoms framed together.",
        "items": {
         "type": "string"
        },
        "type": "array"
       },
       "thirds": {
-       "description": "frame/view-set with one subject: rule of thirds -- her head on the upper third (the fit grows to keep the crown in), lead room toward her front with facing subject. Parts pushed below the frame count in croppedParts.",
+       "description": "frame/view-set with one subject: rule of thirds -- the head on the upper third (the fit grows to keep the crown in), lead room toward the front with facing subject. Parts pushed below the frame count in croppedParts.",
        "type": "boolean"
       },
       "topFrac": {
@@ -4069,7 +4069,7 @@
        "type": "number"
       },
       "includeUi": {
-       "description": "(mode view) Keep VaM's monitor UI in the shot (default true). False = clean plate, but note VaM MOVES the desktop camera when its UI hides, so a clean shot is framed slightly differently -- do not pixel-compare the two modes.",
+       "description": "(mode view) Keep VaM's monitor UI in the shot (default true). False = clean plate, from the same viewpoint.",
        "type": "boolean"
       },
       "mode": {
@@ -4091,7 +4091,7 @@
        "type": "integer"
       },
       "scale": {
-       "description": "(mode view) Downscale factor (default 0.5). Use 1.0 when detail matters.",
+       "description": "(mode view) Downscale factor (default 0.5; a burst 0.35). Use 1.0 when detail matters.",
        "exclusiveMinimum": 0,
        "maximum": 1,
        "type": "number"
@@ -4568,7 +4568,7 @@
       },
       "segments": {
        "additionalProperties": false,
-       "description": "start: split the run where a plugin marks its own sections -- for MacGruber's Benchmark: atom 'BenchmarkCtrl' (seen live), storable 'plugin#0_MacGruber.Benchmark', startParam 'StartScene', endAction 'EndScene'. Each section gets its own figures.",
+       "description": "start: split the run where a plugin marks its own sections -- for MacGruber's Benchmark: atom 'BenchmarkCtrl', storable 'plugin#0_MacGruber.Benchmark', startParam 'StartScene', endAction 'EndScene'. Each section gets its own figures.",
        "properties": {
         "atom": {
          "type": "string"
@@ -4997,7 +4997,7 @@
     "read_only_hint": false
    },
    "definition": {
-    "description": "Install VaM content: 'package' (a Hub .var by name), 'resource' (a Hub resource id, including older .vac/.zip ones) or 'file' (.var, .vac, .zip or folder here). One call also installs the Hub's missing dependencies (several packages; dependencies:false for none). Needs Package Downloader on. Never overwrites a different file; logs every file under Saves/vam_mcp/installs. Lists plugin code it adds.",
+    "description": "Install VaM content: 'package' (a Hub .var by name), 'resource' (a Hub resource id, old .vac/.zip too) or 'file' (.var, .vac, .zip or folder here). One call also installs the Hub's missing dependencies (several packages; dependencies:false for none). Needs Package Downloader on. A different file is refused unless replace:true. Archives/folders: logged in Saves/vam_mcp/installs, plugin code listed.",
     "input_schema": {
      "additionalProperties": false,
      "minProperties": 1,
@@ -5051,7 +5051,7 @@
    "facts": {
     "kind": "core"
    },
-   "hint_reason": "downloads Hub content (open-world), or copies a file the user has, into AddonPackages, Custom/ or Saves/, never over a different file; a failed install removes what it wrote. A Hub install refuses while VaM's own \"Enable Package Downloader\" setting is off. Additive: delete the .var, or use the install record in Saves/vam_mcp/installs/ to remove an unpacked archive (one call, not destructive)"
+   "hint_reason": "downloads Hub content (open-world), or copies a file the user has, into AddonPackages, Custom/ or Saves/. A different file already there is refused, or with replace: true moved to Saves/vam_mcp/replaced/. A failed install removes what it wrote. A Hub install refuses while VaM's own \"Enable Package Downloader\" setting is off. Additive: delete the .var, or use the install record in Saves/vam_mcp/installs/ to remove an unpacked archive (one call, not destructive)"
   },
   "vam_core_invoke_action": {
    "annotations": {
@@ -5087,7 +5087,7 @@
        "type": "string"
       },
       "value": {
-       "description": "Required for a string-chooser action, and REFUSED for a no-argument one rather than ignored.",
+       "description": "Required for an action that takes one (a string choice, an audio clip, a file path), and REFUSED for a no-argument one rather than ignored.",
        "type": "string"
       }
      },
@@ -5144,11 +5144,11 @@
      "additionalProperties": false,
      "properties": {
       "atom": {
-       "description": "Atom uid. REQUIRED for scope=atom; passing it alongside scope=scene/session is REFUSED as ambiguous (it used to be silently ignored).",
+       "description": "Atom uid. REQUIRED for scope=atom; passing it alongside scope=scene/session is REFUSED as ambiguous.",
        "type": "string"
       },
       "confirm": {
-       "description": "Required only for a destructive-looking name (delete/remove/overwrite/save/reset/clear/erase). Never satisfies the audio refusal.",
+       "description": "Required only for a destructive-looking name (delete/remove/overwrite/save/reset/clear/erase/quit/exit/new scene/new empty/load). Never satisfies the audio refusal.",
        "type": "boolean"
       },
       "name": {
@@ -5429,7 +5429,7 @@
     "read_only_hint": true
    },
    "definition": {
-    "description": "Find where an atom's actual BODY PARTS are (VaM rigid bodies, not control handles), for contact and anatomy work: vam_core_get_transform returns a handle at a JOINT CENTRE, far from the body it drives; the gap grows with atom scale. Pass 'near' to rank by distance to a world point, with each 'distance'. Any atom with rigid bodies works (a Cube has two); none means unsupported=true.",
+    "description": "Find where an atom's actual BODY PARTS are (VaM rigid bodies; a name ending in Control is a handle's own), for contact and anatomy: vam_core_get_transform returns a handle at a JOINT CENTRE, far from the body it drives; the gap grows with atom scale. Pass 'near' to rank by distance to a world point, giving 'distance'. Any atom with rigid bodies works (a Cube has two); none means unsupported=true.",
     "input_schema": {
      "additionalProperties": false,
      "properties": {
@@ -5520,7 +5520,7 @@
      "additionalProperties": false,
      "properties": {
       "atom": {
-       "description": "Atom uid. REQUIRED for scope=atom; passing it alongside scope=scene/session is REFUSED as ambiguous (it used to be silently ignored).",
+       "description": "Atom uid. REQUIRED for scope=atom; passing it alongside scope=scene/session is REFUSED as ambiguous.",
        "type": "string"
       },
       "scope": {
@@ -5967,7 +5967,7 @@
     "read_only_hint": false
    },
    "definition": {
-    "description": "Move a controller along an axis, or a float param such as Timeline Scrubber, by a keyframe, sine or seeded 'riding' profile on VaM's physics tick -- smooth, not ~8 Hz steps. start returns at once; poll status; stop. One driver, max 120 s. It stops by itself on a grab or possession of the target (your hand is the brake), a scene load, or a hub disconnect, then restores the start state.",
+    "description": "Move a controller along an axis, or a float param such as Timeline Scrubber, by a keyframe, sine or seeded 'riding' profile on VaM's physics tick -- smooth, not ~8 Hz steps. start returns at once; poll status; stop. One driver, max 120 s. Finishing or a stop restores the start state. A grab or possession (your hand is the brake), scene load, lease release or lost hub ends it and leaves it there.",
     "input_schema": {
      "additionalProperties": false,
      "properties": {
@@ -6033,7 +6033,7 @@
        "type": "object"
       },
       "restore": {
-       "description": "start: put the target back on stop (default true).",
+       "description": "start: put the target back when the run finishes or is stopped (default true).",
        "type": "boolean"
       },
       "seconds": {
@@ -6268,7 +6268,7 @@
     "read_only_hint": false
    },
    "definition": {
-    "description": "Make a package's content addressable in the RUNNING scene, no reload: on-demand or disabled content stays missing until mounted -- run this BEFORE adding clothing/hair/morphs from an unloaded package. ALWAYS PASS verifyItem: without it, mounted=true only means the package contributed file entries, measured live while the content was unusable. 'packages' mounts several (package-level).",
+    "description": "Make a package's content addressable in the RUNNING scene, no reload: on-demand or disabled content stays missing until mounted -- run this BEFORE adding clothing/hair/morphs from an unloaded package. ALWAYS PASS verifyItem: without it, mounted=true only means the package contributed file entries, and the content can still be unusable. 'packages' mounts several (package-level).",
     "input_schema": {
      "additionalProperties": false,
      "properties": {
@@ -6309,7 +6309,7 @@
        "type": "number"
       },
       "verifyItem": {
-       "description": "STRONGLY RECOMMENDED. Full addressed path of an item the package should provide, e.g. 'Creator.Pack.1:/Custom/Clothing/Female/x/y.vam' (a morph: its .vmi path, with kind 'morph'). Without it, success means only that the package contributed file entries -- which has been measured live to be true while the content was still unusable. With it, mounted=true means a real item appeared in a Person's catalog, and 'resolvedUid' gives the id to address it by (often NOT the path you passed).",
+       "description": "STRONGLY RECOMMENDED. Full addressed path of an item the package should provide, e.g. 'Creator.Pack.1:/Custom/Clothing/Female/x/y.vam' (a morph: its .vmi path, with kind 'morph'). Without it, success means only that the package contributed file entries, which can be true while the content is still unusable. With it, mounted=true means a real item appeared in a Person's catalog, and 'resolvedUid' gives the id to address it by (often NOT the path you passed).",
        "type": "string"
       }
      },
@@ -6369,7 +6369,7 @@
        "type": "string"
       },
       "frame": {
-       "description": "Frame the thumbnail first (default false = the current view): the atom from its front, head to upper thigh with crown headroom, at fov 40 (vam_core_camera subject + shot full + topFrac 0.58 + facing subject); the user's view and fov are put back after. An occluded front is swept for a clear yaw; a framing that cannot see her head stores nothing. Reply: framing (+ framingWarning when not all visible). Needs atom; refused in VR.",
+       "description": "Frame the thumbnail first (default false = the current view): the atom from its front, head to upper thigh with crown headroom, at fov 40 (vam_core_camera subject + shot full + topFrac 0.58 + facing subject); the user's view and fov are put back after. An occluded front is swept for a clear yaw; a framing that cannot see the head stores nothing. Reply: framing (+ framingWarning when not all visible). Needs atom; refused in VR.",
        "type": "boolean"
       },
       "ignore": {
@@ -6444,7 +6444,7 @@
       "type": "string"
      },
      "frame": {
-      "description": "Frame the thumbnail first (default false = the current view): the atom from its front, head to upper thigh with crown headroom, at fov 40 (vam_core_camera subject + shot full + topFrac 0.58 + facing subject); the user's view and fov are put back after. An occluded front is swept for a clear yaw; a framing that cannot see her head stores nothing. Reply: framing (+ framingWarning when not all visible). Needs atom; refused in VR.",
+      "description": "Frame the thumbnail first (default false = the current view): the atom from its front, head to upper thigh with crown headroom, at fov 40 (vam_core_camera subject + shot full + topFrac 0.58 + facing subject); the user's view and fov are put back after. An occluded front is swept for a clear yaw; a framing that cannot see the head stores nothing. Reply: framing (+ framingWarning when not all visible). Needs atom; refused in VR.",
       "type": "boolean"
      },
      "ignore": {
@@ -6529,7 +6529,7 @@
     "read_only_hint": false
    },
    "definition": {
-    "description": "COMMIT with the commit_token from vam_core_overwrite_look: saves an atom's look over an existing preset of that name; the old .vap and thumbnail are moved to Saves/vam_mcp/replaced/<time>/, not deleted. Name the target again; options you leave out are the preview's (state autoCheckpoint:false or merge:true).",
+    "description": "COMMIT with the commit_token from vam_core_overwrite_look: saves an atom's look over an existing preset of that name; the old .vap and thumbnail are moved to Saves/vam_mcp/replaced/<time>/, not deleted. Name the target again; options you leave out are the preview's.",
     "input_schema": {
      "additionalProperties": false,
      "properties": {
@@ -6541,7 +6541,7 @@
        "type": "string"
       },
       "frame": {
-       "description": "Frame the thumbnail first (default false = the current view): the atom from its front, head to upper thigh with crown headroom, at fov 40 (vam_core_camera subject + shot full + topFrac 0.58 + facing subject); the user's view and fov are put back after. An occluded front is swept for a clear yaw; a framing that cannot see her head stores nothing. Reply: framing (+ framingWarning when not all visible). Needs atom; refused in VR.",
+       "description": "Frame the thumbnail first (default false = the current view): the atom from its front, head to upper thigh with crown headroom, at fov 40 (vam_core_camera subject + shot full + topFrac 0.58 + facing subject); the user's view and fov are put back after. An occluded front is swept for a clear yaw; a framing that cannot see the head stores nothing. Reply: framing (+ framingWarning when not all visible). Needs atom; refused in VR.",
        "type": "boolean"
       },
       "ignore": {
@@ -6665,7 +6665,7 @@
     "read_only_hint": false
    },
    "definition": {
-    "description": "COMMIT with the commit_token from vam_core_overwrite_scene: saves over an existing scene file on disk (running plugins' save hooks, as VaM's own Save does); the old file is gone. Name the target again; options you leave out are the preview's (state autoCheckpoint:false or merge:true).",
+    "description": "COMMIT with the commit_token from vam_core_overwrite_scene: saves over an existing scene file on disk (running plugins' save hooks, as VaM's own Save does); the old file is gone. Name the target again; options you leave out are the preview's.",
     "input_schema": {
      "additionalProperties": false,
      "properties": {
@@ -6804,7 +6804,7 @@
      "additionalProperties": false,
      "properties": {
       "atom": {
-       "description": "Atom uid. REQUIRED for scope=atom; passing it alongside scope=scene/session is REFUSED as ambiguous (it used to be silently ignored).",
+       "description": "Atom uid. REQUIRED for scope=atom; passing it alongside scope=scene/session is REFUSED as ambiguous.",
        "type": "string"
       },
       "mode": {
@@ -7198,7 +7198,7 @@
     "read_only_hint": false
    },
    "definition": {
-    "description": "COMMIT with the commit_token from vam_core_remove_atom: deletes an atom (a person or object) from the scene. Name the target again; options you leave out are the preview's (state autoCheckpoint:false or merge:true).",
+    "description": "COMMIT with the commit_token from vam_core_remove_atom: deletes an atom (a person or object) from the scene. Name the target again; options you leave out are the preview's.",
     "input_schema": {
      "additionalProperties": false,
      "properties": {
@@ -7242,7 +7242,7 @@
      "additionalProperties": false,
      "properties": {
       "atom": {
-       "description": "Atom uid. REQUIRED for scope=atom; passing it alongside scope=scene/session is REFUSED as ambiguous (it used to be silently ignored).",
+       "description": "Atom uid. REQUIRED for scope=atom; passing it alongside scope=scene/session is REFUSED as ambiguous.",
        "type": "string"
       },
       "scope": {
@@ -7415,7 +7415,7 @@
     "read_only_hint": false
    },
    "definition": {
-    "description": "COMMIT with the commit_token from vam_core_restore: rolls the scene back to a checkpoint, dropping every change made since. Name the target again; options you leave out are the preview's (state autoCheckpoint:false or merge:true).",
+    "description": "COMMIT with the commit_token from vam_core_restore: rolls the scene back to a checkpoint, dropping every change made since. Name the target again; options you leave out are the preview's (state autoCheckpoint:false).",
     "input_schema": {
      "additionalProperties": false,
      "properties": {
@@ -7467,7 +7467,7 @@
        "type": "string"
       },
       "frame": {
-       "description": "(mode look) Frame the thumbnail first (default false = the current view): the atom from its front, head to upper thigh with crown headroom, at fov 40 (vam_core_camera subject + shot full + topFrac 0.58 + facing subject); the user's view and fov are put back after. An occluded front is swept for a clear yaw; a framing that cannot see her head stores nothing. Reply: framing (+ framingWarning when not all visible). Needs atom; refused in VR.",
+       "description": "(mode look) Frame the thumbnail first (default false = the current view): the atom from its front, head to upper thigh with crown headroom, at fov 40 (vam_core_camera subject + shot full + topFrac 0.58 + facing subject); the user's view and fov are put back after. An occluded front is swept for a clear yaw; a framing that cannot see the head stores nothing. Reply: framing (+ framingWarning when not all visible). Needs atom; refused in VR.",
        "type": "boolean"
       },
       "ignore": {
@@ -7629,7 +7629,7 @@
        "type": "string"
       },
       "hidden": {
-       "description": "Hide it from VaM's ATOM LIST (the selector UI). It does NOT stop the atom rendering -- measured live, and Atom.hidden resolves to SyncHiddenAtoms, which only maintains uid lists. Use 'on' to make something disappear.",
+       "description": "Hide it from VaM's ATOM LIST (the selector UI). It does NOT stop the atom rendering: Atom.hidden resolves to SyncHiddenAtoms, which only maintains uid lists. Use 'on' to make something disappear.",
        "type": "boolean"
       },
       "on": {
@@ -7858,7 +7858,7 @@
        "type": "object"
       },
       "deltaSpace": {
-       "description": "Frame for deltaPosition. 'world' (default) is scene axes. 'atom' is the PERSON's own frame -- use this for anatomical instructions like 'raise her feet' or 'move the leg outward', which are meaningless in world space on a rotated body. 'controller' is the controller's own frame.",
+       "description": "Frame for deltaPosition. 'world' (default) is scene axes. 'atom' is the PERSON's own frame -- use this for anatomical instructions like 'raise the feet' or 'move the leg outward', which are meaningless in world space on a rotated body. 'controller' is the controller's own frame.",
        "enum": [
         "world",
         "atom",
@@ -8316,7 +8316,7 @@
        "type": "string"
       },
       "name": {
-       "description": "A file NAME (no path separators or '..') for mode=name or mode=pick; ignored otherwise.",
+       "description": "A file NAME (no path separators or '..') for mode=name or mode=pick; pick also takes a path relative to the folder shown. Ignored otherwise.",
        "type": "string"
       },
       "path": {
@@ -8381,7 +8381,7 @@
     "read_only_hint": false
    },
    "definition": {
-    "description": "Open or close a VaM panel; touches nothing in the scene. open: session/scene show the plugin list, or with 'storable' that plugin's own panel (others close first: closedOthers); atom: built-in panels ('tab') or one plugin's panel; menu: a main-menu 'tab'. A panel not showing is refused. close: plugin panels only, via CloseUI (reply: closed; built-in panels stay); scope menu closes the main menu.",
+    "description": "Open or close a VaM panel; changes only the selection. open: session/scene show the plugin list, or with 'storable' that plugin's own panel (others close first: closedOthers); atom: built-in panels ('tab') or one plugin's; menu: a main-menu 'tab'. For a list or menu check tabShowing; a panel not showing is refused. close: plugin panels only, via CloseUI (built-ins stay); menu: the main menu.",
     "input_schema": {
      "additionalProperties": false,
      "properties": {
@@ -8530,7 +8530,7 @@
     "read_only_hint": false
    },
    "definition": {
-    "description": "Set a toggle/slider/text field/popup/colour picker from vam_core_ui_tree, VaM's own menus included. Same ref+label guard and confirm:true gate as ui_click. Prefers the owning JSONStorable (read back) over the raw control; 'route' says which, and a slider clamp is reported. A popup value must be one of its choices; a text field commits as pressing Enter does.",
+    "description": "Set a toggle/slider/text field/popup/colour picker from vam_core_ui_tree, VaM's own menus included. Same ref+label guard and confirm:true gate as ui_click. Text, popups and colours go through the owning JSONStorable when found (read back), else the control: 'route' says which. A slider clamp is reported. A popup value must be one of its choices; a text field commits as pressing Enter does.",
     "input_schema": {
      "additionalProperties": false,
      "properties": {
@@ -8892,7 +8892,7 @@
        "type": "number"
       },
       "landmark": {
-       "description": "(mode sample) metric engagement, instead of 'opening': a receiver body part (list_body_parts) used as the opening, e.g. for anal. Reported as caller-chosen; no canal angle or ladder.",
+       "description": "(mode sample) metric engagement, instead of 'opening': a receiver body part (vam_core_list_body_parts) used as the opening, e.g. for anal. Reported as caller-chosen; no canal angle or ladder.",
        "type": "string"
       },
       "metric": {
@@ -9787,7 +9787,7 @@
     "read_only_hint": false
    },
    "definition": {
-    "description": "Call a tool your client's cached list is missing, by name: {name, arguments} (see vam_list_tools). Same gates as a direct call. Not for the tools that exist so your client can ask about them (audio output, installs, plugin approval, the VR camera, the human lease, VaM MCP updates): call those directly.",
+    "description": "Call a tool your client's cached list is missing, by name: {name, arguments} (see vam_list_tools). Same gates as a direct call. Not for the tools that exist so your client can ask about them (audio output, installs, plugin approval, the VR camera, the human lease, web pages, VPB tag deletion, VaM MCP updates): call those directly.",
     "input_schema": {
      "additionalProperties": false,
      "properties": {
@@ -9907,7 +9907,7 @@
    "facts": {
     "kind": "core"
    },
-   "hint_reason": "takes VaM for the user so every agent session waits (or gives it back), for hours: destructive so every client asks. Not idempotent: each 'on' tells every agent someone else used VaM and starts the time limit again"
+   "hint_reason": "takes VaM for the user so every agent session waits (or gives it back), for hours: destructive, so a client that goes by hints asks, and any client can gate it by name. Not idempotent: each 'on' tells every agent someone else used VaM and starts the time limit again"
   },
   "vam_list_capabilities": {
    "annotations": {
@@ -10029,7 +10029,7 @@
    "facts": {
     "kind": "core"
    },
-   "hint_reason": "apply downloads a VaM MCP release from GitHub (open-world) and replaces the hub's version and VaM's plugin DLL, keeping the previous for rollback: destructive so every client asks, with the version in its prompt. check only asks GitHub; rollback is offline"
+   "hint_reason": "apply downloads a VaM MCP release from GitHub (open-world) and replaces the hub's version and VaM's plugin DLL, keeping the previous for rollback: destructive, so a client that goes by hints asks, and any client can gate it by name (the version is an argument it can show). check only asks GitHub; rollback is offline"
   },
   "vam_process": {
    "annotations": {
@@ -10226,7 +10226,7 @@
    "facts": {
     "kind": "core"
    },
-   "hint_reason": "approving lets a third-party plugin's code run as tools, and plugin code can do anything VaM can, the network included: destructive and open-world so every client asks. Approving or revoking the same plugin again changes nothing more. clear_quarantine lets a plugin that once froze VaM run again (what a VaM restart does)"
+   "hint_reason": "approving lets a third-party plugin's code run as tools, and plugin code can do anything VaM can, the network included: destructive and open-world, so a client that goes by hints asks, and any client can gate it by name. Approving or revoking the same plugin again changes nothing more. clear_quarantine lets a plugin that once froze VaM run again (what a VaM restart does)"
   }
  },
  "wire_ops_batchable": [

@@ -38,15 +38,13 @@ ALLOW: dict[tuple[str, str], str] = {
     **{
         (path, rule): _SELF
         for path in ("scripts/hygiene_check.py", "tests/test_hygiene_check.py")
-        for rule in ("internal-id", "internal-record", "process-label")
+        for rule in ("internal-record", "process-label")
     },
+    ("tests/test_hygiene_check.py", "internal-id"): "positive cases for the internal-id rule",
     # The home-path and email rules need these literals to be tested at all.
     ("scripts/hygiene_check.py", "home-path"): "names the working-folder marker it looks for",
     ("tests/test_hygiene_check.py", "home-path"): "positive cases for the home-path rule",
     ("tests/test_hygiene_check.py", "email"): "the positive case for the email rule",
-    (".gitignore", "internal-record"): (
-        "tests/test_release_metadata.py requires this scratch-folder ignore line"
-    ),
 }
 
 

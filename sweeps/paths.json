@@ -145,15 +145,15 @@
     {
       "name": "an unconfigured write scope fails OPEN",
       "file": "src/vam_mcp/core_tools.py",
-      "find": "        if self.write_scope is None:\n            return _deny(\n                D011Category.PERMISSION_DENIED,\n                f\"{name}: no write scope configured",
-      "replace": "        if self.write_scope is None:\n            return None\n            return _deny(\n                D011Category.PERMISSION_DENIED,\n                f\"{name}: no write scope configured",
+      "find": "        if self.write_scope is None:\n            return _deny(\n                ErrorCategory.PERMISSION_DENIED,\n                f\"{name}: no write scope configured",
+      "replace": "        if self.write_scope is None:\n            return None\n            return _deny(\n                ErrorCategory.PERMISSION_DENIED,\n                f\"{name}: no write scope configured",
       "within": "_scope_path"
     },
     {
       "name": "_scope_path never validates the path",
       "file": "src/vam_mcp/core_tools.py",
-      "find": "            self.write_scope.validate(str(arguments[\"path\"]), hub_owned=hub_chosen)\n        except PathScopeError as exc:\n            return _deny(D011Category.PERMISSION_DENIED, f\"{name}: {exc}\")\n        if name in _CAPTURE",
-      "replace": "            pass\n        except PathScopeError as exc:\n            return _deny(D011Category.PERMISSION_DENIED, f\"{name}: {exc}\")\n        if name in _CAPTURE",
+      "find": "            self.write_scope.validate(str(arguments[\"path\"]), hub_owned=hub_chosen)\n        except PathScopeError as exc:\n            return _deny(ErrorCategory.PERMISSION_DENIED, f\"{name}: {exc}\")\n        if name in _CAPTURE",
+      "replace": "            pass\n        except PathScopeError as exc:\n            return _deny(ErrorCategory.PERMISSION_DENIED, f\"{name}: {exc}\")\n        if name in _CAPTURE",
       "within": "_scope_path"
     },
     {

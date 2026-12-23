@@ -354,7 +354,7 @@
     {
       "name": "a refusal line loses its log pointer",
       "file": "bepinex/SetupScreen.cs",
-      "find": "            else if (kind == 1) _lineText = title + \" (details in VaM's log)\";\n",
+      "find": "            else if (kind == 1) _lineText = title + \" (details in BepInEx's log)\";\n",
       "replace": "            else if (kind == 1) _lineText = title;\n",
       "within": "StatusLineFor"
     },

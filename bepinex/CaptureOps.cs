@@ -53,7 +53,7 @@ namespace VamMcp
         {
             for (int i = 0; i < _pendingReplies.Count; i++)
             {
-                try { _pendingReplies[i].Send(Err("internal", "the capture was abandoned: " + why)); }
+                try { _pendingReplies[i].Send(Err("internal", "the operation was abandoned: " + why)); }
                 catch (Exception) { }
             }
             _pendingReplies.Clear();
@@ -247,10 +247,10 @@ namespace VamMcp
                                  List<KeyValuePair<string, JSONNode>> extraContent,
                                  int burst = 1, int every = 1, bool burstCapped = false)
         {
-            // !! TOGGLING THE UI MOVES THE CAMERA. Measured live, root-caused in
-            // Assembly-CSharp IL, and NORMALISED here -- see NormalizeMonitorRig in CameraOps.cs for the
-            // full mechanism. In short: VaM shifts the desktop view sideways while its main HUD is open,
-            // so hiding the UI for a clean shot silently relocates the viewpoint mid-op.
+            // !! TOGGLING THE UI MOVES THE CAMERA, so it is NORMALISED here -- see
+            // NormalizeMonitorRig in CameraOps.cs for the full mechanism. In short: VaM shifts the
+            // desktop view sideways while its main HUD is open, so hiding the UI for a clean shot
+            // silently relocates the viewpoint mid-op.
             //
             // Every capture therefore pins the rig to the same canonical position the camera ops measure
             // at, and restores the user's value in the finally. The normalisation happens AFTER the UI

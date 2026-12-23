@@ -931,7 +931,7 @@ namespace VamMcp
             if (collisions.Count > 0)
                 return Err("bad_request", "renaming '" + tag + "' to '" + newName + "' would MERGE into a tag "
                     + "that already exists: " + string.Join(", ", collisions.ToArray()) + ". That cannot be "
-                    + "undone, so it is mode merge_tags of the VPB tag-delete tool, which asks you first. "
+                    + "undone, so it is mode merge_tags of the VPB tag-delete tool, which the user's client can ask about. "
                     + "Nothing was renamed.");
             // Renaming back must undo it: VPB's rule would also catch every
             // "<newName> ..." tag left AFTER this rename that is not one of its targets. A tag this
@@ -1380,7 +1380,7 @@ namespace VamMcp
                 r["skippedInactivePanels"].AsInt = skippedInactive;
                 r["staleFilters"] = stale;
                 if (stale.Count > 0)
-                    r["staleMeans"] = "these open gallery panels still filter on a tag that no longer exists; "
+                    r["staleMeans"] = "these gallery panels still filter on a tag that no longer exists; "
                         + "clear it in that panel's tag filter";
             }
             return r;

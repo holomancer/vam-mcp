@@ -21,7 +21,7 @@ from vam_mcp.audio_import import (
     place_audio_file,
 )
 from vam_mcp.core_tools import CoreDispatcher, CoreToolError
-from vam_mcp.errors import D011Category
+from vam_mcp.errors import ErrorCategory
 from vam_mcp.op_queue import SerialOpQueue
 from vam_mcp.paths import WriteScope, is_link
 from vam_mcp.policy import PolicyEngine
@@ -231,12 +231,12 @@ async def test_a_second_import_of_the_same_file_says_it_did_not_copy(tmp_path: P
 @pytest.mark.parametrize(
     ("name", "data", "category"),
     [
-        ("notes.txt", b"hello", D011Category.BAD_REQUEST),
-        ("moan.wav", b"plain text, not a sound", D011Category.BAD_REQUEST),
+        ("notes.txt", b"hello", ErrorCategory.BAD_REQUEST),
+        ("moan.wav", b"plain text, not a sound", ErrorCategory.BAD_REQUEST),
     ],
 )
 async def test_a_refused_file_never_reaches_the_bridge(
-    tmp_path: Path, name: str, data: bytes, category: D011Category
+    tmp_path: Path, name: str, data: bytes, category: ErrorCategory
 ) -> None:
     vam = _vam(tmp_path)
     disp, transport, queue = _dispatcher(vam)
@@ -258,7 +258,7 @@ async def test_a_name_clash_is_a_precondition_failure_and_nothing_is_sent(tmp_pa
         res = await _import(disp, {"file": str(other)})
     finally:
         await queue.aclose()
-    assert not res.ok and res.category == D011Category.PRECONDITION_FAILED.value
+    assert not res.ok and res.category == ErrorCategory.PRECONDITION_FAILED.value
     assert len(_frames(transport)) == 1  # only the first import
 
 
@@ -269,7 +269,7 @@ async def test_a_missing_file_is_not_found(tmp_path: Path) -> None:
         res = await _import(disp, {"file": str(tmp_path / "gone.wav")})
     finally:
         await queue.aclose()
-    assert not res.ok and res.category == D011Category.NOT_FOUND.value
+    assert not res.ok and res.category == ErrorCategory.NOT_FOUND.value
     assert _frames(transport) == []
 
 
@@ -294,7 +294,7 @@ async def test_no_known_VaM_install_is_refused_rather_than_guessed(tmp_path: Pat
         res = await _import(disp, {"file": str(_source(tmp_path, "moan_01.wav", WAV))})
     finally:
         await queue.aclose()
-    assert not res.ok and res.category == D011Category.PERMISSION_DENIED.value
+    assert not res.ok and res.category == ErrorCategory.PERMISSION_DENIED.value
     assert _frames(transport) == []
 
 
@@ -517,7 +517,7 @@ async def test_a_disk_failure_is_an_internal_error_not_the_callers(
         res = await _import(disp, {"file": str(_source(tmp_path, "moan_01.wav", WAV))})
     finally:
         await queue.aclose()
-    assert not res.ok and res.category == D011Category.INTERNAL.value
+    assert not res.ok and res.category == ErrorCategory.INTERNAL.value
     assert _frames(transport) == []
 
 
@@ -531,7 +531,7 @@ async def test_nothing_is_written_while_the_human_STOP_is_on(tmp_path: Path) -> 
         res = await _import(disp, {"file": str(_source(tmp_path, "moan_01.wav", WAV))})
     finally:
         await queue.aclose()
-    assert not res.ok and res.category == D011Category.HARD_STOP_ACTIVE.value
+    assert not res.ok and res.category == ErrorCategory.HARD_STOP_ACTIVE.value
     assert not _audio_dir(vam).exists()
     assert _frames(transport) == []
 
@@ -545,7 +545,7 @@ async def test_a_name_taken_in_the_library_removes_the_fresh_copy(tmp_path: Path
 
     async def taken(_args: dict[str, Any]) -> VamResponse:
         return VamResponse(
-            ok=False, category=D011Category.PRECONDITION_FAILED.value, error="name taken"
+            ok=False, category=ErrorCategory.PRECONDITION_FAILED.value, error="name taken"
         )
 
     transport.on_call("audio_import", taken)
@@ -553,7 +553,7 @@ async def test_a_name_taken_in_the_library_removes_the_fresh_copy(tmp_path: Path
         res = await _import(disp, {"file": str(_source(tmp_path, "moan_01.wav", WAV))})
     finally:
         await queue.aclose()
-    assert not res.ok and res.category == D011Category.PRECONDITION_FAILED.value
+    assert not res.ok and res.category == ErrorCategory.PRECONDITION_FAILED.value
     assert isinstance(res.content, dict)
     assert res.content["path"] == "Saves/vam_mcp/audio/moan_01.wav"
     assert res.content["copied"] is True and res.content["copyRemoved"] is True
@@ -566,7 +566,7 @@ async def test_another_bridge_failure_keeps_the_copy_and_says_where_it_is(tmp_pa
     disp, transport, queue = _dispatcher(vam)
 
     async def broken(_args: dict[str, Any]) -> VamResponse:
-        return VamResponse(ok=False, category=D011Category.PROVIDER_ERROR.value, error="no decode")
+        return VamResponse(ok=False, category=ErrorCategory.PROVIDER_ERROR.value, error="no decode")
 
     transport.on_call("audio_import", broken)
     try:
@@ -673,7 +673,7 @@ async def test_a_name_Windows_rejects_is_a_bad_request(tmp_path: Path, name: str
         res = await _import(disp, {"file": str(tmp_path / "incoming") + "\\" + name})
     finally:
         await queue.aclose()
-    assert not res.ok and res.category == D011Category.BAD_REQUEST.value, res.error
+    assert not res.ok and res.category == ErrorCategory.BAD_REQUEST.value, res.error
     assert "name" in str(res.error) and "could not" not in str(res.error)
     assert _frames(transport) == [] and list(_audio_dir(vam).iterdir()) == []
 
@@ -709,7 +709,7 @@ async def test_a_destination_that_cannot_be_checked_is_named_and_nothing_is_writ
         res = await _import(disp, {"file": str(src)})
     finally:
         await queue.aclose()
-    assert not res.ok and res.category == D011Category.INTERNAL.value
+    assert not res.ok and res.category == ErrorCategory.INTERNAL.value
     said = {"vam_mcp": "Saves/vam_mcp", "audio": "Saves/vam_mcp/audio"}.get(
         which, "Saves/vam_mcp/audio/moan_01.wav"
     )

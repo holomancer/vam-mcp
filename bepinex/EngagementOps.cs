@@ -32,7 +32,7 @@ namespace VamMcp
         const float DefaultReversalMinM = 0.003f;
 
         /// <summary>opening name -> (entrance trigger, deeper trigger) on the receiver. `vagina` is the
-        /// pair ToySerialController uses; `mouth` follows VaM's same trigger pattern (verified live).
+        /// pair ToySerialController uses; `mouth` follows VaM's same trigger pattern.
         /// VaM has no native anal trigger.</summary>
         static bool OpeningTriggers(string opening, out string entrance, out string deeper)
         {
@@ -123,13 +123,13 @@ namespace VamMcp
             for (int i = 0; i < caps.Length; i++)
                 if (caps[i] == null)
                     return Err("not_found", "atom '" + male.uid + "' has no " + ShaftColliders[i]
-                        + " (not a male Person with genitals, or the atom is off)");
+                        + " (not a male Person with genitals)");
 
             // --- opening ---
             Rigidbody entrance = RigidbodyNamed(receiver, entranceName);
             if (entrance == null && callerChosen)
                 return Err("not_found", "atom '" + receiver.uid + "' has no body part '" + landmark
-                    + "' (list them with list_body_parts)");
+                    + "' (list them with vam_core_list_body_parts)");
             Rigidbody deeper = callerChosen ? null : RigidbodyNamed(receiver, deeperName);
             if (entrance == null || (!callerChosen && deeper == null))
                 return Err("not_found", "atom '" + receiver.uid + "' has no "
@@ -274,10 +274,11 @@ namespace VamMcp
                 ? "a caller-chosen landmark has no native trigger ladder"
                 : "active = some collider (any atom, unless the trigger's atom filter is "
                 + "set) is inside that trigger volume: a second signal independent of the geometry, not a depth. "
-                + "Needs collisions ON for BOTH atoms (live 2026-11-12): with either off it stays inactive at "
+                + "Needs collisions ON for BOTH atoms: with either off it stays inactive at "
                 + "any depth, so an all-inactive ladder then says nothing";
-            content["formula"] = "ToySerialController: t = clamp(dot(opening - base, up), 0, L); "
-                + "depth = L - t; lateral = |base + up*t - opening|; engaged = lateral <= captureRadius";
+            content["formula"] = "ToySerialController: along = dot(opening - base, up); t = clamp(along, 0, L); "
+                + "depth = L - t; lateral = |base + up*t - opening|; "
+                + "engaged = 0 <= along <= L and lateral <= captureRadius";
 
             return content;
         }

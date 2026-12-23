@@ -32,7 +32,7 @@ from vam_mcp.transport import VamTransport
 logger = logging.getLogger(__name__)
 
 #: Tools are published as ``vam_adapter_vpb_<local name>`` (tags, tag_edit); each MODE is sent
-#: to the bridge as its old op, ``vam_adapter_vpb_<op>`` (see MODES and _OPS).
+#: to the bridge as its own op, ``vam_adapter_vpb_<op>`` (see MODES and _OPS).
 PROVIDER_ID = "vpb"
 
 _ITEM = {
@@ -193,7 +193,7 @@ _OPS: dict[str, dict[str, Any]] = {
 
 #: The published tools, split by RISK: local name -> {mode: wire op}. `tags` reads;
 #: `tag_edit` holds every change another call undoes; `tag_delete` every change none does (it is
-#: DESTRUCTIVE and client-gated, so a client asks for it by its own name). Every mode is
+#: DESTRUCTIVE and client-gated, so a client can ask about it by its own name). Every mode is
 #: <verb>_<object>, one verb list for tags and tag categories, and a mode whose object is a tag
 #: category says `tag_category` (`category` alone is the gallery tab).
 MODES: dict[str, dict[str, str]] = {
@@ -287,9 +287,9 @@ def tool_declarations() -> list[ToolDeclaration]:
             local_name="tag_delete",
             title="Delete or merge VPB tags and tag categories",
             description=(
-                "Remove VPB tags or tag categories for good; your MCP client asks you first (its "
-                "own permission). delete_tag: a tag and every item link. delete_tag_category: a "
-                "category (its tags stay, with none). merge_tags: tags into another, deleting "
+                "Remove VPB tags or tag categories for good; your MCP client can ask you first "
+                "(its own permission). delete_tag: a tag and every item link. delete_tag_category: "
+                "a category (its tags stay, with none). merge_tags: tags into another, deleting "
                 "them. Each returns what rebuilds it (category, colour, items; capped) and reads "
                 "back that it is gone. " + _ONLY
             ),

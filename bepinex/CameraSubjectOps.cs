@@ -80,7 +80,7 @@ namespace VamMcp
         /// <summary>
         /// The headroom is a CROWN estimate, and the fit's margin already adds room in proportion to
         /// the shot -- so a fixed 0.24 m (the full-body value) is more than the whole head on a face
-        /// shot (hair top ~23% down the frame, measured live). 0.75 on a face is 0.18 m, the measured
+        /// shot (it puts the top of the hair ~23% down the frame). 0.75 on a face is 0.18 m, the
         /// crown height at scale 1: the margin is then the room above the hair (about 10% of the
         /// frame).
         /// </summary>

@@ -1,9 +1,9 @@
 // list_body_parts: where a body part IS, not where its handle is.
 //
-// In a live two-person scene (female scale 1.0, male scale 4.94) the CONTROL HANDLES agreed to 2mm
-// while the ANATOMY was 784mm apart, so an agent aligning by handles would report success on a visibly
-// broken scene. The handle-to-anatomy offset is small at scale 1.0 and large on a scaled atom, which is
-// precisely where posing precision matters.
+// In a two-person scene (female scale 1.0, male scale 4.94) the CONTROL HANDLES can agree to 2mm
+// while the ANATOMY is 784mm apart, so an agent aligning by handles would report success on a
+// visibly broken scene. The handle-to-anatomy offset is small at scale 1.0 and large on a scaled
+// atom, which is precisely where posing precision matters.
 //
 // The tests assert the three things the op has to get right: it reads RIGID BODIES (not
 // controllers), `near` RANKS by real distance, and an atom with no linkable bodies is an EXPLAINED
@@ -71,7 +71,7 @@ namespace VamMcp.Tests
         [Fact]
         public void NEARSaysHowFarOnePersonsPartIsFromAPointOnAnother()
         {
-            // Positions measured in a live two-person scene, where the handles were 2mm apart.
+            // Positions from a two-person scene in VaM, where the handles are 2mm apart.
             using (var w = new VamWorld())
             {
                 StagePerson(w, "Woman", Body("pelvis", 0.324f, 4.958f, 0.174f));

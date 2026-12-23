@@ -22,7 +22,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from vam_mcp.errors import D011Category
+from vam_mcp.errors import ErrorCategory
 from vam_mcp.models import PermissionClass, ToolDefinition, effective_permission
 
 
@@ -31,7 +31,7 @@ class PolicyDecision:
     """The outcome of a policy check; ``category`` carries the deny reason when denied."""
 
     allowed: bool
-    category: D011Category | None = None
+    category: ErrorCategory | None = None
     reason: str = ""
 
 
@@ -136,7 +136,7 @@ class PolicyEngine:
         if target is not None:
             reason = self.deny_list.denies(target)
             if reason is not None:
-                return PolicyDecision(False, D011Category.PERMISSION_DENIED, reason)
+                return PolicyDecision(False, ErrorCategory.PERMISSION_DENIED, reason)
         return PolicyDecision(True, reason="no deny rule applies")
 
 

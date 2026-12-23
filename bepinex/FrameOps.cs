@@ -169,8 +169,10 @@ namespace VamMcp
             JSONClass traceStart = TraceStartReport();
             if (traceStart != null) c["trace"] = traceStart;
             string traceEnds = traceStart != null ? ", an endpoint gone (trace-gone)" : "";
+            string segmentEnds = bind ? ", the segment source gone (segments-gone)" : "";
             c["meansWhat"] = "collecting one sample per rendered frame (wall clock between frames, the "
-                + "PerfMon times, a GC flag) until stop, maxSeconds, a full buffer" + traceEnds + " or a lost hub link; "
+                + "PerfMon times, a GC flag) until stop, maxSeconds, a full buffer" + traceEnds + segmentEnds
+                + ", the VaM lease being released or a lost hub link; "
                 + "status while running gives the cheap figures, stop gives percentiles and the worst frames";
             return Ok(c);
         }

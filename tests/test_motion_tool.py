@@ -20,7 +20,7 @@ from vam_mcp.core_tools import (
     _write_target,
     core_tool_definitions,
 )
-from vam_mcp.errors import D011Category, OpClass
+from vam_mcp.errors import ErrorCategory, OpClass
 from vam_mcp.models import PermissionClass
 from vam_mcp.op_queue import SerialOpQueue
 from vam_mcp.policy import PolicyEngine
@@ -165,6 +165,6 @@ async def test_a_volume_drive_is_routed_to_the_audio_tool_like_set_param() -> No
     finally:
         await queue.aclose()
     assert not res.ok
-    assert res.category == D011Category.PERMISSION_DENIED.value
+    assert res.category == ErrorCategory.PERMISSION_DENIED.value
     assert "vam_core_audio_output" in (res.error or "")
     assert seen == []

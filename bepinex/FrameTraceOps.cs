@@ -80,7 +80,7 @@ namespace VamMcp
             if (full == null || root == null
                 || !full.StartsWith(root, StringComparison.OrdinalIgnoreCase)
                 || !full.EndsWith(".csv", StringComparison.OrdinalIgnoreCase))
-                return Err("permission_denied", "a trace is written by the hub under " + TraceDir
+                return Err("permission_denied", "a trace is written under " + TraceDir
                     + "/ as a .csv (was '" + path + "')");
             SuperController sc = SuperController.singleton;
             if (sc == null) return Err("indeterminate", "SuperController not ready");

@@ -166,8 +166,9 @@ _ENGAGEMENT_METRIC_PROPS: dict[str, Any] = {
     "landmark": {
         "type": "string",
         "description": (
-            "metric engagement, instead of 'opening': a receiver body part (list_body_parts) used "
-            "as the opening, e.g. for anal. Reported as caller-chosen; no canal angle or ladder."
+            "metric engagement, instead of 'opening': a receiver body part "
+            "(vam_core_list_body_parts) used as the opening, e.g. for anal. Reported "
+            "as caller-chosen; no canal angle or ladder."
         ),
     },
     "captureRadius": {
@@ -299,7 +300,7 @@ _FRAMES_SCHEMA: dict[str, Any] = {
             "type": "object",
             "description": (
                 "start: split the run where a plugin marks its own sections -- for MacGruber's "
-                "Benchmark: atom 'BenchmarkCtrl' (seen live), storable "
+                "Benchmark: atom 'BenchmarkCtrl', storable "
                 "'plugin#0_MacGruber.Benchmark', startParam 'StartScene', endAction 'EndScene'. "
                 "Each section gets its own figures."
             ),

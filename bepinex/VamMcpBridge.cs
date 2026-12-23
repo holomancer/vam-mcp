@@ -372,7 +372,7 @@ namespace VamMcp
             _mergePending = false;
         }
 
-        // VaM POOLS removed atoms (seen live with a Person): the next add of that type can return
+        // VaM POOLS removed atoms (a Person is one): the next add of that type can return
         // the SAME object under the same uid, so a snapshot's owner cannot tell a new atom from the
         // removed one. Removal is the event that ends a snapshot's life.
         void OnAtomRemoved(Atom atom)
@@ -382,12 +382,11 @@ namespace VamMcp
             DropMarkersOf(atom);
         }
 
-        // Confirmed live: settle-frames alone flip ready TRUE mid-load -- before
-        // the scene is committed -- and a mutation applied in that window is SILENTLY REVERTED when
-        // the load completes (a set_param read back correctly, then the finishing load restored the
-        // scene's own value). So while a load is pending, an empty LoadedSceneName means not ready:
-        // a scene launched via the command line has no name until it commits, which is exactly the
-        // window we must exclude.
+        // Settle-frames alone flip ready TRUE mid-load -- before the scene is committed -- and a
+        // mutation applied in that window is SILENTLY REVERTED when the load completes (a set_param
+        // reads back correctly, then the finishing load restores the scene's own value). So while a
+        // load is pending, an empty LoadedSceneName means not ready: a scene launched via the
+        // command line has no name until it commits, which is exactly the window we must exclude.
         bool Ready()
         {
             var sc = SuperController.singleton;
@@ -401,10 +400,9 @@ namespace VamMcp
                 //     idle and perfectly drivable. Must BE ready: otherwise `ready` stays false
                 //     forever and the hub refuses to do anything at all.
                 //
-                // `_loadPending` separates them, and that is MEASURED, not assumed: a no-scene VaM
-                // polled every 2s for 180s never once set `isLoading`, while a real load sets it
-                // and then commits a name. So a load UNDERWAY, with no name yet, IS the uncommitted
-                // window.
+                // `_loadPending` separates them: a no-scene VaM never sets `isLoading`, while a
+                // real load sets it and then commits a name. So a load UNDERWAY, with no name yet,
+                // IS the uncommitted window.
                 if (_loadPending) return false;
             }
             return Time.frameCount - _lastLoadFrame > SettleFrames;
@@ -656,7 +654,7 @@ namespace VamMcp
                 if (!_running) return;
                 refusal = "the VaM MCP server took our handshake and closed the link -- it refused "
                     + "us. Usual causes: the server and this plugin come from different VaM MCP "
-                    + "releases, or their link tokens differ. Install both from the same VaM MCP "
+                    + "releases, or the plugin holds an old copy of the server's link token. Install both from the same VaM MCP "
                     + "release. The server's own log names which it was.";
             }
             else if (trust.SkewedProtocol != null)
@@ -676,8 +674,8 @@ namespace VamMcp
         }
 
         /// <summary>
-        /// The plugin side of zero-copy-paste setup. The hub mints a token per start and writes it
-        /// to `<vam_root>/claude_mcp/bridge_info.json`; reading it here is what removes the manual
+        /// The plugin side of zero-copy-paste setup. The hub writes this run's token (minted at start, or the one
+        /// the operator pinned) to `<vam_root>/claude_mcp/bridge_info.json`; reading it here is what removes the manual
         /// paste into this plugin's BepInEx config.
         ///
         /// PREFERRED, NOT REQUIRED. The hub writes the file itself at start when it knows the VaM
@@ -1251,9 +1249,7 @@ namespace VamMcp
             var sc = SuperController.singleton;
             content["scene"] = sc != null ? (sc.LoadedSceneName ?? "") : "";
             // WHY `ready` IS WHAT IT IS. A hub that says only "false" for minutes on end is
-            // indistinguishable from a hung game: a perfectly healthy VaM (78 fps, benchmark
-            // complete, link authenticated and answering) launched WITHOUT A SCENE, an ordinary way
-            // to start it, would report ready:false forever.
+            // indistinguishable from a hung game.
             // These are the inputs to Ready(), so a caller can see WHICH clause is holding it.
             // The culture this thread formats and parses numbers with. VaM's
             // SimpleJSON uses the CURRENT culture for AsFloat, so a decimal-comma culture here means
@@ -1539,7 +1535,7 @@ namespace VamMcp
                     : "this plugin may register params lazily when its UI builds; absence is not proof";
             else if (partialSearch)
                 content["note"] = "not exhaustive: "
-                    + (morphsPartial ? "morphs on 'geometry' resolve on demand (search them with find_morphs); " : "")
+                    + (morphsPartial ? "morphs on 'geometry' resolve on demand (search them with vam_core_find_morphs); " : "")
                     + "some plugins register params only when their UI builds";
             return Ok(content);
         }
@@ -1983,7 +1979,7 @@ namespace VamMcp
             catch (Exception) { return "could not check whether its file exists"; }
             return exists
                 ? "its file exists but no script is running: it did not compile (vam_core_vam_log) "
-                  + "or is still compiling"
+                  + "or VaM is waiting for the user to allow its package"
                 : "its file does not exist -- usually its package is not installed "
                   + "(vam_find_content, vam_core_install_package)";
         }
@@ -2130,16 +2126,16 @@ namespace VamMcp
             content["fixed"].AsBool = SceneHealthy(after["contentCheck"], stalled, pluginCheck,
                                                    notLoadedAfter);
             content["repairMeans"] =
-                "fixed=true means the scene is healthy NOW (the same verdict as diagnose_scene), "
+                "fixed=true means the scene is healthy NOW (the same verdict as vam_core_diagnose_scene), "
                 + "re-checked after the recovery rather than inferred from it: every item the scene "
                 + "file declares is rendering, every plugin it declares has an entry, and no plugin "
                 + "is listed-but-not-running. contentFixed "
                 + "is the part repair can fix. Items under 'contentCheckAfter.missing' could not be "
                 + "recovered -- usually the package is not installed. A plugin under 'plugins' is "
                 + "not something repair can start: see its 'scope' (a session plugin is not part of "
-                + "this scene), and re-check with diagnose_scene after a moment -- a plugin that is "
-                + "still compiling also shows there; its 'reason' says whether its file is missing "
-                + "(usually a package that is not installed). A plugin under 'pluginsNotLoaded' is "
+                + "this scene), and its 'reason' says whether its file is missing (usually a "
+                + "package that is not installed). One that VaM asks the user about shows there until "
+                + "they answer: re-check with vam_core_diagnose_scene. A plugin under 'pluginsNotLoaded' is "
                 + "one the scene file declares that has no entry now -- removed after load, or "
                 + "refused by VaM.";
             reply.Send(Ok(content));
@@ -2586,12 +2582,12 @@ namespace VamMcp
         //
         // TWO MECHANISMS EXIST AND ONLY ONE OF THEM IS A SCENE CHECKPOINT. VaM has built-in
         // per-storable store slots (`SaveToStore1` / `RestoreAllFromStore1`, 15 actions on
-        // EVERY storable, round-trip live-proven). They are cheap, in-memory and need no new op --
-        // and they are NOT a substitute here, because they are PER-STORABLE with three slots and
-        // capture nothing about atoms ADDED OR REMOVED since. A scene checkpoint has to survive
-        // "the agent deleted a Person"; the store slots cannot express that. So they stay reachable
-        // through `invoke_action` as the cheap per-storable undo, and this op does the scene-level
-        // one.
+        // EVERY storable; a store and restore round-trips). They are cheap, in-memory and need no
+        // new op -- and they are NOT a substitute here, because they are PER-STORABLE with three
+        // slots and capture nothing about atoms ADDED OR REMOVED since. A scene checkpoint has to
+        // survive "the agent deleted a Person"; the store slots cannot express that. So they stay
+        // reachable through `invoke_action` as the cheap per-storable undo, and this op does the
+        // scene-level one.
         //
         // WRAPS VaM'S OWN SERIALIZER, and each detail below matters:
         //  * `GetSaveJSON(null, true, true)` is exactly what VaM's own save builds.
@@ -3062,7 +3058,7 @@ namespace VamMcp
                                     StringComparison.OrdinalIgnoreCase))
                 return Err("bad_request",
                     "'" + path + "' is not a checkpoint this tool wrote. Only paths under "
-                    + CheckpointDir + " can be restored; use load_scene for an arbitrary scene.");
+                    + CheckpointDir + " can be restored; use vam_core_load_scene for any other scene.");
             // REFUSE rather than silently no-op.
             if (!File.Exists(full))
             {
@@ -3374,7 +3370,7 @@ namespace VamMcp
                 content["note"] =
                     "the scene did not commit within " + timeout + "s. It may still be "
                     + "loading -- this is what was OBSERVED, not a failure verdict. Re-check with "
-                    + "ping before acting on the scene.";
+                    + "vam_core_get_state before acting on the scene.";
             FinishLoad(reply, Ok(content), rec);
         }
 
@@ -3500,13 +3496,13 @@ namespace VamMcp
                     bool hair = perPerson[i][j].Value;
                     DAZDynamicItem di = dcs != null ? FindDynamicItem(dcs, hair, item) : null;
 
-                    // CATALOGUED IS NOT WORN, and conflating them let a scene report HEALTHY while
-                    // a declared item was not on the Person (measured live: after a
-                    // fetch+refresh the package was resolved/enabled/usable with 31 entries,
-                    // `missing` was EMPTY, repair had nothing to do -- and `content-status` said the
-                    // item was INACTIVE). A check of `FindDynamicItem(...) != null` is catalog
-                    // MEMBERSHIP, so once the refresh repopulated the catalog the gap became
-                    // invisible to both diagnose and repair.
+                    // CATALOGUED IS NOT WORN, and conflating them would let a scene report HEALTHY
+                    // while a declared item is not on the Person (after a fetch and a refresh the
+                    // package can be resolved, enabled and usable, `missing` EMPTY and repair with
+                    // nothing to do, while `content-status` says the item is INACTIVE). A check of
+                    // `FindDynamicItem(...) != null` is catalog MEMBERSHIP, so once a refresh
+                    // repopulates the catalog the gap becomes invisible to both diagnose and
+                    // repair.
                     //
                     // WHY THIS IS SAFE HERE BUT NOT MID-LOAD. An item is routinely
                     // catalogued a MOMENT BEFORE it activates, so during a load this would fire on
@@ -3836,7 +3832,7 @@ namespace VamMcp
             if (sc.GetAtomByUid(atomUid) != null)
                 return Err("readback_mismatch",
                     "'" + atomUid + "' is still in the scene after RemoveAtom (VaM "
-                    + "leaves an atom it is already destroying); re-read with list_atoms");
+                    + "leaves an atom it is already destroying); re-read with vam_core_list_atoms");
             var content = new JSONClass();
             content["removed"] = atomUid;
             return Ok(content);
@@ -3908,8 +3904,8 @@ namespace VamMcp
                 skipped.Add(s);
             }
 
-            // NOT Resources.FindObjectsOfTypeAll per sweep: that one call was 28-32 ms of a 30-35 ms
-            // sweep, measured live. See LiveManagers.
+            // NOT Resources.FindObjectsOfTypeAll per sweep: that one call is 28-32 ms of a 30-35 ms
+            // sweep. See LiveManagers.
             foreach (var pm in LiveManagers(sc))
             {
                 if (pm == null) continue;
@@ -4208,7 +4204,8 @@ namespace VamMcp
             p["storable"] = storable ?? "";
             p["elapsedMs"].AsInt = elapsed;
             p["note"] = "plugin is blocking VaM's main thread; it cannot be interrupted and has "
-                + "been quarantined so it cannot be called again";
+                + "been quarantined: it is not called again until the user clears it "
+                + "(vam_trust_plugin mode clear_quarantine) or VaM restarts";
             return p;
         }
 
@@ -4226,7 +4223,7 @@ namespace VamMcp
         }
 
         // Clear EVERY quarantine -- what a VaM restart does, minus the restart. Published only
-        // through the hub's client-gated vam_trust_plugin, so the user is asked first. Says which
+        // through the hub's client-gated vam_trust_plugin, so the client can ask the user first. Says which
         // hosts were cleared and how long each had blocked.
         JSONNode PluginUnquarantineOp(JSONNode args)
         {
@@ -4640,10 +4637,10 @@ namespace VamMcp
         /// <summary>Why a url param may not take `want`, or null when it may: a FILE -- a path
         /// inside the install, a package address ("Creator.Pkg.Ver:/..." or "SELF:/...", resolved
         /// by VaM's own FileManager), or (url params only) an absolute path
-        /// on a local drive outside the install, which VaM reads as it would any texture (probed
-        /// live). `installOnly` keeps a file-path ACTION in the install: an action may
+        /// on a local drive outside the install, which VaM reads as it would any
+        /// texture. `installOnly` keeps a file-path ACTION in the install: an action may
         /// write. Never a network share, a web address or any other scheme. Mono's
-        /// Path.GetFullPath keeps a mid-path colon (seen live), so "https://x" would pass the
+        /// Path.GetFullPath keeps a mid-path colon, so "https://x" would pass the
         /// install-root check as "&lt;root&gt;\https:\x" and VaM would store the raw value,
         /// sending a WebBrowser or ImagePanel to the network. A colon is therefore allowed only as an
         /// absolute drive ("C:/...", no other colon) or in a package address. Web pages go through
@@ -4667,7 +4664,7 @@ namespace VamMcp
             if (LooksLikeWebAddress(want) || LooksLikeHost(want))
                 return "url '" + want + "' is a web address or host, not a file: a url param "
                     + "takes a path inside the VaM install (e.g. Custom/...), a package address or "
-                    + "an absolute path on a local drive; no tool may point VaM at the network";
+                    + "an absolute path on a local drive, never a web address";
             bool drive = false;
             int colon = norm.IndexOf(':');
             if (colon >= 0)
@@ -4792,7 +4789,7 @@ namespace VamMcp
             if (s != null)
             {
                 // A string is text, web address or not: a browser reads only its url PARAM
-                // (BrowserGUI.url, probed live), which the url branch below guards.
+                // (BrowserGUI.url), which the url branch below guards.
                 string wantS = value.Value;
                 string beforeS = s.val;
                 s.val = wantS;
@@ -4869,7 +4866,7 @@ namespace VamMcp
                     return Err("internal",
                         "colour '" + (value.Value ?? "") + "' not understood: " + why
                         + ". Use '#RRGGBB', 'r,g,b' (0-1 floats, or 0-255 if any value exceeds 1) or "
-                        + "the {h,s,v} object get_param returns.");
+                        + "the {h,s,v} object vam_core_get_param returns.");
                 HSVColor beforeC = st.GetColorParamValue(param);
                 st.SetColorParamValue(param, hsv);
                 HSVColor got = st.GetColorParamValue(param);          // read-back
@@ -5006,9 +5003,9 @@ namespace VamMcp
                 }
                 if (scope == "session")
                 {
-                    // NOT via GetAtoms(): the session host is NOT in the scene atom set (proven live:
-                    // discovery found a session plugin and then every call to it failed
-                    // with "no SessionPluginManager atom"). It is reachable only off a live
+                    // NOT via GetAtoms(): the session host is NOT in the scene atom set, so
+                    // discovery would find a session plugin and then every call to it would fail
+                    // with "no SessionPluginManager atom". It is reachable only off a live
                     // MVRPluginManager, the same route the manifest sweep uses.
                     var host = FindSessionHostAtom();
                     if (host != null) return host;
@@ -5069,8 +5066,8 @@ namespace VamMcp
         // Every LIVE plugin manager, without an engine scan per call: each scene atom's
         // "PluginManager" storable (atom scope, and CoreControl's = scene scope), plus the session
         // manager, which is off-scene and found once (cached). A per-call
-        // Resources.FindObjectsOfTypeAll<MVRPluginManager>() cost ~30 ms of VaM's main thread on a
-        // one-Person scene, measured live, and the hub sweeps every 10 seconds.
+        // Resources.FindObjectsOfTypeAll<MVRPluginManager>() costs ~30 ms of VaM's main thread on a
+        // one-Person scene, and the hub sweeps every 10 seconds.
         static List<MVRPluginManager> LiveManagers(SuperController sc)
         {
             var managers = new List<MVRPluginManager>();
@@ -5124,10 +5121,10 @@ namespace VamMcp
         }
 
         // The session MANAGER itself, not its atom. Session plugins are hosted by a manager
-        // whose atom has an EMPTY uid and no storable called "PluginManager" (both confirmed live),
+        // whose atom has an EMPTY uid and no storable called "PluginManager",
         // so the atom is a dead end for addressing -- but the manager object is exactly what the
         // scan already enumerates. Fail-closed: an exact type match or nothing.
-        // CACHED, like the host atom above, and for the same measured reason: the scan is ~30 ms of
+        // CACHED, like the host atom above, and for the same reason: the scan is ~30 ms of
         // VaM's main thread, and the session manager outlives every scene. Unity's
         // fake-null drops a destroyed one; the scene-load handler clears it too.
         static MVRPluginManager _sessionPmCache;

@@ -7,7 +7,7 @@ NAV_RIG, and no frame-time estimate: nothing in the hub uses SCENE_CAMERA, the f
 
 from __future__ import annotations
 
-from vam_mcp.errors import D011Category
+from vam_mcp.errors import ErrorCategory
 from vam_mcp.vr_gate import (
     DEFAULT_VR_FRAME_BUDGET_MS,
     ViewOpKind,
@@ -22,7 +22,7 @@ def test_nav_rig_move_in_vr_needs_the_vr_tool() -> None:
     # THE hazard: the nav rig IS the user's head in VR. Consent is a call to the separate VR camera
     # tool, which the user's client can gate by name, so the refusal names it.
     d = gate_view_op(ViewOpKind.NAV_RIG, vr_active=True)
-    assert not d.allowed and d.category is D011Category.PERMISSION_DENIED
+    assert not d.allowed and d.category is ErrorCategory.PERMISSION_DENIED
     assert "vam_core_camera_vr" in d.reason
     granted = gate_view_op(ViewOpKind.NAV_RIG, vr_active=True, vr_consent=True)
     assert granted.allowed and granted.require_auto_reset
@@ -46,7 +46,7 @@ def test_scene_camera_and_reads_are_not_nav_rig_gated_in_vr() -> None:
 
 def test_auto_reset_cannot_be_waived_in_vr_without_the_vr_tool() -> None:
     d = gate_view_op(ViewOpKind.SCENE_CAMERA, vr_active=True, auto_reset=False)
-    assert not d.allowed and d.category is D011Category.PERMISSION_DENIED
+    assert not d.allowed and d.category is ErrorCategory.PERMISSION_DENIED
     assert "vam_core_camera_vr" in d.reason
 
 
@@ -92,7 +92,7 @@ def test_a_frame_budget_overrun_is_refused_in_vr() -> None:
     d = gate_view_op(
         ViewOpKind.SCENE_CAMERA, vr_active=True, estimated_frame_ms=DEFAULT_VR_FRAME_BUDGET_MS + 5
     )
-    assert not d.allowed and d.category is D011Category.PERMISSION_DENIED
+    assert not d.allowed and d.category is ErrorCategory.PERMISSION_DENIED
     assert "budget" in d.reason
 
 
@@ -111,4 +111,4 @@ def test_the_frame_budget_does_not_block_on_desktop() -> None:
 def test_consent_does_not_bypass_the_frame_budget() -> None:
     # Consent covers moving the rig, not dropping frames -- they are independent hazards.
     d = gate_view_op(ViewOpKind.NAV_RIG, vr_active=True, vr_consent=True, estimated_frame_ms=100.0)
-    assert not d.allowed and d.category is D011Category.PERMISSION_DENIED
+    assert not d.allowed and d.category is ErrorCategory.PERMISSION_DENIED

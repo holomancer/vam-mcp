@@ -394,7 +394,8 @@ def _session_view(verdict: LogVerdict) -> dict[str, Any]:
 def vr_block(
     ops: VrOps, *, vam: Mapping[str, Any] | None = None, preflight: bool = False
 ) -> dict[str, Any]:
-    """The `vr` block of vam_process. Never raises: every failed read becomes a reason.
+    """The `vr` block of vam_process. Never raises: a failed read becomes a
+    reason (without the clock, only the elapsed times are left out).
 
     ``preflight`` is the block a ``vr: true`` launch takes BEFORE it spawns VaM: VaM starts
     SteamVR itself, so its hints never ask the user to start it.

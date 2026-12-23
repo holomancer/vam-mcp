@@ -287,8 +287,8 @@ def test_the_descriptions_say_what_each_tool_holds() -> None:
     # tag_edit: everything undone by another mode; a new name is removed by tag_delete; a rename
     # that would merge is refused.
     assert "undoes" in edit and "vam_adapter_vpb_tag_delete" in edit and "refused" in edit
-    # tag_delete: it says the client asks first, and that each mode returns what rebuilds it.
-    assert "asks you first" in delete and "rebuilds" in delete
+    # tag_delete: it says the client can ask first, and that each mode returns what rebuilds it.
+    assert "can ask you first" in delete and "rebuilds" in delete
     for mode in ("delete_tag", "delete_tag_category", "merge_tags"):
         assert mode in delete, mode
     category = decls["tag_edit"].input_schema["properties"]["category"]["description"]

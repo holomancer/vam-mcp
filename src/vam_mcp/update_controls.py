@@ -4,8 +4,8 @@
 The bridge shows those controls only to a hub that offered them (`updateControls` on the status
 heartbeat) and sends `update_requested`; `dispatch.translate_event` re-gates it, the client
 hears it only from a connection it offered the controls to, and the link only from the attached
-one. This module is what the hub then does, each answer one word of `wire.UPDATE_RESULTS` that the
-bridge words itself:
+one or an update-only one. This module is what the hub then does, each answer one word of
+`wire.UPDATE_RESULTS` that the bridge words itself:
 
 * **check** looks for a release now (`update_check.check_now`): never twice within
   :data:`CHECK_FLOOR_S` of a press that asked, never inside GitHub's rate-limit wait, and the answer

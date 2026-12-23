@@ -142,8 +142,8 @@ namespace VamMcp
                     return new SetupMessage(
                         "The plugin and the server do not match",
                         "Something answered on port " + port + ", but the link was refused. Usually "
-                        + "the plugin and the server come from different VaM MCP releases, or their link "
-                        + "tokens differ. Another program using port " + port + " looks the same from "
+                        + "the plugin and the server come from different VaM MCP releases, or the plugin "
+                        + "holds an old copy of the server's connection key. Another program using port " + port + " looks the same from "
                         + "here.",
                         true)
                         .Step("Install this plugin and the server from the same VaM MCP release.", null)
@@ -216,8 +216,8 @@ namespace VamMcp
                     : ""),
                 false);
             if (restart)
-                return m.Step("Restart VaM to finish: the new plugin is downloaded, and it is installed "
-                    + "while VaM is closed.", null);
+                return m.Step("Restart VaM to finish: the new plugin is downloaded, and VaM runs it once it "
+                    + "has been restarted.", null);
             // No news, no Update. Check now (drawn while the hub offers the controls) asks the
             // server to look; the manual step is there either way.
             if (!offered && canCheck)
@@ -786,8 +786,8 @@ namespace VamMcp
                 && (kind != 3 || delayS == _lineDelayS))
                 return _lineText;
             if (kind == 0) _lineText = title;
-            else if (kind == 1) _lineText = title + " (details in VaM's log)";
-            else if (kind == 2) _lineText = "VaM MCP: " + refusal + " (see VaM's log)";
+            else if (kind == 1) _lineText = title + " (details in BepInEx's log)";
+            else if (kind == 2) _lineText = "VaM MCP: " + refusal + " (see BepInEx's log)";
             else _lineText = "VaM MCP: Connecting (checking every " + delayS + "s)";
             _lineKind = kind;
             _lineSource = source;

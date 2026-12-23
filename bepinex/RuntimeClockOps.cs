@@ -4,7 +4,7 @@
 // THE FAILURE: physics settles in SIMULATED time, and VaM's simulation falls behind the wall clock
 // whenever frames are slow. Desktop physics runs 72 Hz with at most 2 steps per rendered frame
 // (UserPreferences.SyncPhysics sets maximumDeltaTime), so at the ~10-15 fps VaM renders while
-// unfocused the sim runs at ~40% of real time (measured live), so a wall-clock wait chosen for
+// unfocused the sim runs at ~40% of real time, and a wall-clock wait chosen for
 // full speed is ~2.4x too short.
 //
 // Only the MAIN thread may read Unity's clocks, and the heartbeat is sent from the CONNECTION

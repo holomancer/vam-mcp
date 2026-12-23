@@ -18,7 +18,7 @@ from typing import Any
 import pytest
 
 from tests.test_png_sampler import _write_png
-from vam_mcp.errors import D011Category
+from vam_mcp.errors import ErrorCategory
 from vam_mcp.testing import MockVamTransport, plugin_result
 from vam_mcp.transport import VamResponse
 
@@ -179,7 +179,7 @@ async def test_the_safety_check_passes_and_restores_only_what_was_on(
 @pytest.mark.parametrize(
     "answer",
     [
-        VamResponse(ok=False, error="no such atom", category=D011Category.ITEM_MISSING),
+        VamResponse(ok=False, error="no such atom", category=ErrorCategory.ITEM_MISSING),
         _ok({"items": [], "total": 0}),
         _ok({"items": [{"storable": "GlobalLighting", "param": "masterIntensity"}], "total": 1}),
     ],
@@ -229,7 +229,7 @@ def _text_field_vam(second: VamResponse, *, param_follows: bool = False) -> Mock
     return vam
 
 
-def _refusal(category: D011Category, route: str = "widget") -> VamResponse:
+def _refusal(category: ErrorCategory, route: str = "widget") -> VamResponse:
     return VamResponse(
         ok=False, content={"route": route, "value": "x"}, error="no", category=category
     )
@@ -238,10 +238,10 @@ def _refusal(category: D011Category, route: str = "widget") -> VamResponse:
 @pytest.mark.parametrize(
     ("second", "param_follows", "expected"),
     [
-        (_refusal(D011Category.READBACK_MISMATCH), False, True),
+        (_refusal(ErrorCategory.READBACK_MISMATCH), False, True),
         (_ok({"route": "widget", "value": "second-write"}), False, False),
-        (_refusal(D011Category.STALE_REF), False, False),
-        (_refusal(D011Category.READBACK_MISMATCH), True, False),
+        (_refusal(ErrorCategory.STALE_REF), False, False),
+        (_refusal(ErrorCategory.READBACK_MISMATCH), True, False),
     ],
     ids=["refused", "false-success", "other-refusal", "param-changed-anyway"],
 )
@@ -269,7 +269,7 @@ async def test_the_audio_guard_check_asks_for_the_guard(
 
     async def bindings(args: dict[str, Any]) -> VamResponse:
         refused = guarded and args.get("blockAudioOutput") is True
-        category = D011Category.PERMISSION_DENIED if refused else D011Category.NOT_FOUND
+        category = ErrorCategory.PERMISSION_DENIED if refused else ErrorCategory.NOT_FOUND
         return VamResponse(ok=False, error="no", category=category)
 
     vam.on_call("bindings", bindings)

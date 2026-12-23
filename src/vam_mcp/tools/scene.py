@@ -168,7 +168,7 @@ _SAVE_LOOK_SCHEMA: dict[str, Any] = {
                 "front, head to upper thigh with crown headroom, at fov 40 (vam_core_camera "
                 "subject + shot full + topFrac 0.58 + facing subject); the user's view and fov "
                 "are put back after. An occluded front is swept for a clear yaw; a framing that "
-                "cannot see her head stores nothing. Reply: framing (+ framingWarning when not "
+                "cannot see the head stores nothing. Reply: framing (+ framingWarning when not "
                 "all visible). Needs atom; refused in VR."
             ),
         },
@@ -570,7 +570,7 @@ def two_call_records() -> list[TwoCallRecord]:
         exactly_one_of=("path", "new"),
         arg_schema={
             # A bare name is skipped silently by VaM, so the preview checks the file exists. With
-            # VPB that check registers an on-demand package (live: a package refresh), as the
+            # VPB that check registers an on-demand package (a package refresh), as the
             # load would, so it is said here.
             "path": {
                 "type": "string",
@@ -656,7 +656,7 @@ def two_call_records() -> list[TwoCallRecord]:
     out.append(TwoCallRecord(spec, effect, tables=frozenset({PATH_SCOPED})))
 
     # --- vam_core_overwrite_look (two-call) -----------------------------------------------------
-    # "Update my saved look 'Mia'": save_look refuses an existing name, so this is the route.
+    # "Update my saved look": save_look refuses an existing name, so this is the route.
     # Its own wire op, for the reason overwrite_scene has one:
     # a token minted for a harmless save must not be redeemable for a replace. The bridge keeps
     # the old .vap and thumbnail under Saves/vam_mcp/replaced/<time>/, so it is not lost.

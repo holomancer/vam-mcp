@@ -88,8 +88,8 @@ namespace VamMcp
             d["fileBrowserUIPresent"].AsBool = fb != null;
             if (fb == null)
             {
-                d["means"] = "SuperController.fileBrowserUI is NULL: VaM never wired a desktop file "
-                    + "browser in this configuration, so nothing can open one";
+                d["means"] = "SuperController.fileBrowserUI is NULL: this VaM has no main file dialog "
+                    + "for vam_core_ui_file to read or drive";
                 return d;
             }
 
@@ -325,10 +325,8 @@ namespace VamMcp
             if (selected.Length == 0)
                 return Err("precondition_failed",
                     "mode 'select' has nothing selected -- the dialog's SelectedPath is "
-                    + "empty, so confirming it now would fire VaM's select handler with no chosen "
-                    + "file and this op could not tell you what it did. Choose a file first ('ui "
-                    + "file goto' its directory, then 'ui file pick' it by name); nothing was "
-                    + "clicked.");
+                    + "empty, so confirming it would choose no file. Choose one first (vam_core_ui_file "
+                    + "mode 'goto' its directory, then mode 'pick' it by name); nothing was clicked.");
 
             // SCOPE. This is the SOLE gate, not defence in depth. `select` and a `pick` that
             // confirms (below) take no `path`, so the hub's path scope never runs for them, and
@@ -459,7 +457,8 @@ namespace VamMcp
                     ? "and a save there would write outside Saves/ and Custom/, into files VaM "
                         + "itself loads (AddonPackages, BepInEx, VaM_Data) or outside the install"
                     : "outside the VaM install; VaM's own dialogs read inside its folder")
-                + ". Nothing was clicked. 'ui file goto' a folder under Saves/ or Custom/ first.",
+                + ". Nothing was clicked. Go to a folder under Saves/ or Custom/ first "
+                + "(vam_core_ui_file mode 'goto').",
                 content);
         }
 

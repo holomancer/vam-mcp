@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import pytest
 
-from vam_mcp.errors import D011Category
+from vam_mcp.errors import ErrorCategory
 from vam_mcp.models import (
     PermissionClass,
     ProviderKind,
@@ -103,7 +103,7 @@ def test_a_denied_target_is_refused() -> None:
     # is denied whatever the op declared.
     decision = PolicyEngine().authorize(WriteTarget("UserPreferences", "enablePlugins"))
     assert not decision.allowed
-    assert decision.category is D011Category.PERMISSION_DENIED
+    assert decision.category is ErrorCategory.PERMISSION_DENIED
 
 
 def test_an_ordinary_target_is_allowed_with_no_grant() -> None:

@@ -28,7 +28,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import StrEnum
 
-from vam_mcp.errors import D011Category
+from vam_mcp.errors import ErrorCategory
 
 #: A VR frame must land inside the headset's cadence; a camera op estimated to exceed this budget is
 #: refused in VR (90 Hz = 11.1 ms; allow a small margin for the compositor).
@@ -47,7 +47,7 @@ class ViewOpKind(StrEnum):
 @dataclass(frozen=True)
 class VrDecision:
     allowed: bool
-    category: D011Category | None = None
+    category: ErrorCategory | None = None
     reason: str = ""
     #: True when the caller MUST restore the pre-op view afterwards (in VR, unless the VR tool
     #: was asked not to).
@@ -66,7 +66,7 @@ def gate_view_op(
     """Gate a camera/view op for VR safety. Fail-closed on every VR hazard.
 
     ``vr_consent`` is the user's consent to move their viewpoint in VR: true only for the
-    separate `vam_core_camera_vr` tool, which the user's client asks about by name.
+    separate `vam_core_camera_vr` tool, which the user's client can ask about by name.
     ``auto_reset`` may be waived outside VR, and in VR only with ``vr_consent`` (the VR tool,
     whose prompt shows it): any other caller asking to skip it in VR is refused, not overridden.
     """
@@ -77,24 +77,24 @@ def gate_view_op(
     if not auto_reset and not vr_consent:
         return VrDecision(
             False,
-            D011Category.PERMISSION_DENIED,
+            ErrorCategory.PERMISSION_DENIED,
             "in VR the view is put back after every call; to leave the user's view moved, use "
-            "vam_core_camera_vr with auto_reset:false, which the user's client asks them about",
+            "vam_core_camera_vr with auto_reset:false, which the user's client can ask them about",
         )
 
     if kind is ViewOpKind.NAV_RIG and not vr_consent:
         return VrDecision(
             False,
-            D011Category.PERMISSION_DENIED,
+            ErrorCategory.PERMISSION_DENIED,
             "moving the view in VR moves the user's head; use vam_core_camera_vr, which the "
-            "user's client asks them about, and only when they asked for it",
+            "user's client can ask them about, and only when they asked for it",
             require_auto_reset=True,
         )
 
     if estimated_frame_ms is not None and estimated_frame_ms > frame_budget_ms:
         return VrDecision(
             False,
-            D011Category.PERMISSION_DENIED,
+            ErrorCategory.PERMISSION_DENIED,
             f"estimated {estimated_frame_ms:.1f}ms exceeds the {frame_budget_ms:.1f}ms VR frame "
             "budget; dropping headset frames is a comfort hazard",
             require_auto_reset=auto_reset,

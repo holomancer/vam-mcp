@@ -412,7 +412,7 @@ namespace VamMcp.Tests
         [Fact]
         public void TheHudOffsetIsAWorldDistanceNotTheSignedRigValue()
         {
-            // The rig value is signed and runs along the rig's own axis (seen live: -0.15 on a rig
+            // The rig value is signed and runs along the rig's own axis (for example -0.15 on a rig
             // yawed about 180 degrees). A test with a positive offset along +X could not tell a
             // reply that echoes the rig value from one that measures the distance.
             using (var w = new VamWorld())

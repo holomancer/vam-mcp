@@ -60,7 +60,7 @@ class TestDerivedBand:
         assert derive_golden_tolerance([0.0, 0.0, 0.0]) is None
 
     def test_an_ATTESTED_zero_floor_becomes_a_ZERO_WIDTH_band(self) -> None:
-        # The other real reading of the same number, measured live: a frozen inanimate subject
+        # The other real reading of the same number: a frozen inanimate subject
         # renders byte-identically. There the zero is the STRONGEST result available -- exact
         # reproducibility -- and the honest band is zero-width, not a refusal.
         band = derive_golden_tolerance([0.0, 0.0, 0.0], instrument_verified=True)

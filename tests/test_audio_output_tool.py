@@ -19,7 +19,7 @@ import pytest
 from tests.test_core_tools import _counting, _make, _run
 from vam_mcp.annotations import tool_annotations
 from vam_mcp.core_tools import CORE_TOOLS
-from vam_mcp.errors import D011Category
+from vam_mcp.errors import ErrorCategory
 from vam_mcp.operator_config import build_policy
 from vam_mcp.testing import MockVamTransport
 from vam_mcp.transport import VamResponse
@@ -61,7 +61,7 @@ async def test_set_param_REFUSES_output_state_and_names_the_audio_tool() -> None
     disp, queue, calls = _rig()
     args = {"atom": "Goth", "storable": "HeadAudioSource", "param": "volume", "value": 1.0}
     res = await _run(disp.dispatch("p", "c", "vam_core_set_param", args), queue)
-    assert not res.ok and res.category == D011Category.PERMISSION_DENIED.value
+    assert not res.ok and res.category == ErrorCategory.PERMISSION_DENIED.value
     assert TOOL in (res.error or "") and calls == []
 
 
@@ -78,7 +78,7 @@ async def test_the_audio_tool_refuses_what_is_NOT_output_state() -> None:
     disp, queue, calls = _rig()
     args = {"atom": "Goth", "storable": "HeadAudioSource", "param": "pitch", "value": 1.2}
     res = await _run(disp.dispatch("p", "c", PARAM, args), queue)
-    assert not res.ok and res.category == D011Category.BAD_REQUEST.value
+    assert not res.ok and res.category == ErrorCategory.BAD_REQUEST.value
     assert "vam_core_set_param" in (res.error or "") and calls == []
 
 

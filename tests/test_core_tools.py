@@ -28,7 +28,7 @@ from vam_mcp.core_tools import (
     validate_args,
     validate_controller_state,
 )
-from vam_mcp.errors import D011Category, OpClass
+from vam_mcp.errors import ErrorCategory, OpClass
 from vam_mcp.models import PermissionClass, ProviderKind, ToolDeclaration
 from vam_mcp.op_queue import SerialOpQueue
 from vam_mcp.policy import PolicyEngine, WriteTarget
@@ -219,7 +219,7 @@ async def test_set_param_root_of_trust_pref_is_denied_before_the_transport() -> 
         ),
         queue,
     )
-    assert not res.ok and res.category == D011Category.PERMISSION_DENIED.value
+    assert not res.ok and res.category == ErrorCategory.PERMISSION_DENIED.value
     assert calls == []  # the root-of-trust write never reached VaM
 
 
@@ -269,7 +269,7 @@ async def test_set_param_on_MASTER_VOLUME_is_routed_to_the_audio_tool() -> None:
         ),
         queue,
     )
-    assert not res.ok and res.category == D011Category.PERMISSION_DENIED.value
+    assert not res.ok and res.category == ErrorCategory.PERMISSION_DENIED.value
     assert calls == []
 
 
@@ -286,7 +286,7 @@ async def test_a_hard_stopped_queue_refuses_the_op() -> None:
         disp.dispatch("p", "c", "vam_core_get_param", {"atom": "A", "storable": "S", "param": "p"}),
         queue,
     )
-    assert not res.ok and res.category == D011Category.HARD_STOP_ACTIVE.value
+    assert not res.ok and res.category == ErrorCategory.HARD_STOP_ACTIVE.value
     assert calls == []  # proves the op flowed through the queue (refused pre-dispatch)
 
 
@@ -342,7 +342,7 @@ async def test_set_param_routes_unmute_and_device_reenable_to_the_audio_tool() -
             ),
             queue,
         )
-        assert not res.ok and res.category == D011Category.PERMISSION_DENIED.value
+        assert not res.ok and res.category == ErrorCategory.PERMISSION_DENIED.value
         assert "vam_core_audio_output" in (res.error or "")
         assert calls == []
 
@@ -373,7 +373,7 @@ async def test_transport_timeout_and_disconnect_map_to_typed_denials() -> None:
         disp.dispatch("p", "c", "vam_core_get_param", {"atom": "A", "storable": "S", "param": "p"}),
         queue,
     )
-    assert not timed_out.ok and timed_out.category == D011Category.TIMEOUT.value
+    assert not timed_out.ok and timed_out.category == ErrorCategory.TIMEOUT.value
 
     down = MockVamTransport()
     down.disconnect()
@@ -384,7 +384,7 @@ async def test_transport_timeout_and_disconnect_map_to_typed_denials() -> None:
         ),
         queue2,
     )
-    assert not gone.ok and gone.category == D011Category.VAM_NOT_CONNECTED.value
+    assert not gone.ok and gone.category == ErrorCategory.VAM_NOT_CONNECTED.value
 
 
 # --- screenshot: READ-class, but its PATH is scoped -----------------------------------------------
@@ -398,7 +398,7 @@ async def test_screenshot_requires_a_configured_write_scope() -> None:
     res = await _run(
         disp.dispatch("p", "c", "vam_core_screenshot", {"path": "Saves/shot.png"}), queue
     )
-    assert not res.ok and res.category == D011Category.PERMISSION_DENIED.value
+    assert not res.ok and res.category == ErrorCategory.PERMISSION_DENIED.value
     assert calls == []
 
 
@@ -428,7 +428,7 @@ async def test_screenshot_path_is_scoped_and_escapes_are_refused(tmp_path: objec
         escape = await disp.dispatch(
             "p", "c", "vam_core_screenshot", {"path": str(root / "AddonPackages" / "evil.png")}
         )
-        assert not escape.ok and escape.category == D011Category.PERMISSION_DENIED.value
+        assert not escape.ok and escape.category == ErrorCategory.PERMISSION_DENIED.value
         assert len(calls) == 1  # the escape never reached VaM
     finally:
         await queue.aclose()
@@ -465,7 +465,7 @@ async def test_a_capture_can_only_write_an_IMAGE(tmp_path: object, tool: str, ba
         args["target"] = {"world": {"x": 0, "y": 1, "z": 0}}
     try:
         res = await disp.dispatch("p", "c", tool, args)
-        assert not res.ok and res.category == D011Category.PERMISSION_DENIED.value, res
+        assert not res.ok and res.category == ErrorCategory.PERMISSION_DENIED.value, res
         assert "image" in (res.error or "")
         assert calls == [] and zoom == []  # never reached VaM
         for good in ("Saves/a.png", "Saves/b.JPG", "Saves/c.jpeg"):
@@ -603,7 +603,7 @@ async def test_apply_preset_requires_a_configured_scope() -> None:
         ),
         queue,
     )
-    assert not res.ok and res.category == D011Category.PERMISSION_DENIED.value
+    assert not res.ok and res.category == ErrorCategory.PERMISSION_DENIED.value
     assert calls == []
 
 
@@ -663,7 +663,7 @@ async def test_apply_preset_accepts_Custom_and_package_refs_but_refuses_an_escap
         escape = await disp.dispatch(
             "p", "c", "vam_core_apply_preset", {"atom": "Person", "path": "C:/Users/x/.ssh/id_rsa"}
         )
-        assert not escape.ok and escape.category == D011Category.PERMISSION_DENIED.value
+        assert not escape.ok and escape.category == ErrorCategory.PERMISSION_DENIED.value
         assert len(calls) == 2  # the escape never reached VaM
     finally:
         await queue.aclose()
@@ -1091,7 +1091,7 @@ async def test_scope_session_root_of_trust_pref_is_still_denied_before_the_trans
         ),
         queue,
     )
-    assert not res.ok and res.category == D011Category.PERMISSION_DENIED.value
+    assert not res.ok and res.category == ErrorCategory.PERMISSION_DENIED.value
     assert calls == []
 
 
@@ -1727,7 +1727,7 @@ async def test_vam_invoke_on_a_CORE_tool_goes_through_the_SAME_gated_dispatch() 
         queue,
     )
     assert not res.ok
-    assert res.category == D011Category.PERMISSION_DENIED.value
+    assert res.category == ErrorCategory.PERMISSION_DENIED.value
     assert seen == []  # refused BEFORE the wire, on the guard rather than on a bad op name
 
 
@@ -1863,7 +1863,7 @@ async def test_describe_atom_flows_through_the_queue() -> None:
     calls = _counting(t, "describe_atom")
     disp, queue = _make(t, stop=stop)
     res = await _run(disp.describe_atom("p", "c", {"atom": "P", "category": "morphs"}), queue)
-    assert not res.ok and res.category == D011Category.HARD_STOP_ACTIVE.value
+    assert not res.ok and res.category == ErrorCategory.HARD_STOP_ACTIVE.value
     assert calls == []
 
 
@@ -1926,7 +1926,7 @@ async def test_invoke_plugin_not_opted_in_is_denied_before_the_queue() -> None:
     res = await _run(
         disp.invoke("p", "c", "vam_plugin_acme_do", {"storable": "S", "action": "do"}), queue
     )
-    assert not res.ok and res.category == D011Category.PERMISSION_DENIED.value
+    assert not res.ok and res.category == ErrorCategory.PERMISSION_DENIED.value
     assert calls == []  # a refused plugin consumed no lane slot
 
 
@@ -1961,7 +1961,7 @@ async def test_invoke_stale_plugin_opt_in_hash_is_refused() -> None:
     res = await _run(
         disp.invoke("p", "c", "vam_plugin_acme_do", {"storable": "S", "action": "do"}), queue
     )
-    assert not res.ok and res.category == D011Category.PERMISSION_DENIED.value
+    assert not res.ok and res.category == ErrorCategory.PERMISSION_DENIED.value
     assert calls == []
 
 
@@ -2027,7 +2027,7 @@ async def test_invoke_cannot_dodge_target_deny_with_a_decoy_field() -> None:
         ),
         queue,
     )
-    assert not res.ok and res.category == D011Category.PERMISSION_DENIED.value
+    assert not res.ok and res.category == ErrorCategory.PERMISSION_DENIED.value
     assert calls == []
 
 
@@ -2097,7 +2097,7 @@ async def test_commit_token_is_single_use() -> None:
         replay = await disp.commit_irreversible(
             "p", "c", "vam_core_load_scene", {"path": "A.json"}, token
         )
-        assert not replay.ok and replay.category == D011Category.PERMISSION_DENIED.value
+        assert not replay.ok and replay.category == ErrorCategory.PERMISSION_DENIED.value
         assert len(calls) == 1  # the op ran exactly once
     finally:
         await queue.aclose()
@@ -2113,7 +2113,7 @@ async def test_commit_refused_when_scene_changed_since_preview() -> None:
         res = await disp.commit_irreversible(
             "p", "c", "vam_core_load_scene", {"path": "A.json"}, token
         )
-        assert not res.ok and res.category == D011Category.PERMISSION_DENIED.value
+        assert not res.ok and res.category == ErrorCategory.PERMISSION_DENIED.value
         assert "stale_scene" in (res.error or "")
         assert calls == []
     finally:
@@ -2253,7 +2253,7 @@ async def test_a_batch_cannot_smuggle_an_AUDIO_OUTPUT_write_past_the_chokepoint(
         await queue.aclose()
 
     assert [r.ok for r in results] == [True, False, True]
-    assert results[1].category == D011Category.PERMISSION_DENIED.value
+    assert results[1].category == ErrorCategory.PERMISSION_DENIED.value
     assert "vam_core_audio_output" in (results[1].error or "")
     # It never reached VaM at all -- not merely "was reported as denied afterwards".
     assert [c["param"] for c in calls] == ["p1", "p2"]
@@ -2266,7 +2266,7 @@ async def test_each_result_maps_back_to_ITS_OWN_op() -> None:
 
     async def handler(args: dict[str, object]) -> VamResponse:
         if args.get("param") == "p2":
-            return VamResponse(ok=False, error="nope", category=D011Category.ITEM_MISSING.value)
+            return VamResponse(ok=False, error="nope", category=ErrorCategory.ITEM_MISSING.value)
         return VamResponse(ok=True, content="ok")
 
     t.on_call("set_param", handler)
@@ -2279,7 +2279,7 @@ async def test_each_result_maps_back_to_ITS_OWN_op() -> None:
         await queue.aclose()
 
     assert [r.ok for r in results] == [True, False, True]
-    assert results[1].category == D011Category.ITEM_MISSING.value
+    assert results[1].category == ErrorCategory.ITEM_MISSING.value
     assert results[1].error == "nope"
 
 
@@ -2343,7 +2343,7 @@ async def test_an_op_the_bridge_returned_no_result_for_is_an_INTERNAL_error() ->
     finally:
         await queue.aclose()
 
-    assert [r.category for r in results] == [D011Category.INTERNAL.value] * 2
+    assert [r.category for r in results] == [ErrorCategory.INTERNAL.value] * 2
 
 
 async def test_a_path_scoped_tool_is_refused_rather_than_half_supported() -> None:
@@ -2939,7 +2939,7 @@ async def test_a_ui_click_on_an_audio_OUTPUT_control_points_at_the_audio_tool(
     res = await _run(
         disp.dispatch("p", "c", "vam_core_ui_click", {"ref": "ui_1", "label": label}), queue
     )
-    assert not res.ok and res.category == D011Category.PERMISSION_DENIED.value
+    assert not res.ok and res.category == ErrorCategory.PERMISSION_DENIED.value
     assert "vam_core_audio_output" in (res.error or "")
     assert calls == []
 

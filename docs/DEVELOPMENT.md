@@ -506,9 +506,9 @@ what it does not protect against, is in [SECURITY.md](../SECURITY.md). In short:
   loading, overwriting or restoring a scene, overwriting a saved look, and removing an atom. Loading
   or restoring checkpoints first. Other tools can lose work in one call; their hints mark them
   destructive.
-- Changing your sound is one tool, `vam_core_audio_output`, so you can deny or ask for it alone. Every
-  other first-party tool refuses it (UI controls by a label heuristic; content you load can still
-  carry a volume).
+- Setting your sound is one tool, `vam_core_audio_output`, so you can deny or ask for it alone. The
+  tools that set a value, fire an action or click a control refuse it (UI controls by a label
+  heuristic). A scene, preset, plugin or button can still change it.
 - Tools that take a path write only under `<VaM>/Saves`, with the exceptions SECURITY.md lists. The
   hub listens on loopback only, with a link token.
 - One session at a time changes VaM. The lease coordinates cooperating sessions; it is not a security
@@ -611,6 +611,9 @@ A mutant that makes a test hang does not stall the sweep: each mutant's run is s
 times the clean baseline's run time (never under two minutes) and counted KILLED with a `TIMEOUT`
 label, and the summary line says how many kills were timeouts. A `TIMEOUT` kill still means a test
 waited with no deadline, so give that wait one: the test should fail the mutation, not outlast it.
+
+A mutant that does not compile is reported as `INVALID` with the compiler's message, never as KILLED,
+and the sweep fails: rewrite its `replace`.
 
 Stopping a run stops its whole process tree (`taskkill /T` on Windows), and so does interrupting
 the sweep (Ctrl-C). An MSBuild node or the C# compiler server reused by a run would be in that

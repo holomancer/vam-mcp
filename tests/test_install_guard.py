@@ -7,7 +7,7 @@ user's MCP client is the only human gate on an install; the guard holds no grant
 
 from __future__ import annotations
 
-from vam_mcp.errors import D011Category
+from vam_mcp.errors import ErrorCategory
 from vam_mcp.install_guard import (
     InstallDecision,
     InstallDenial,
@@ -44,7 +44,7 @@ def test_a_size_mismatch_vs_the_api_is_rejected() -> None:
     decision = _authorize(actual_size=REQ.expected_size + 1)
     assert not decision.allowed
     assert decision.denial is InstallDenial.SIZE_MISMATCH
-    assert decision.category is D011Category.PERMISSION_DENIED
+    assert decision.category is ErrorCategory.PERMISSION_DENIED
 
 
 # The Hub API publishes no hash; this pins that the guard has no hash concept at all, so adding one

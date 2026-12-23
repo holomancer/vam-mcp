@@ -30,7 +30,7 @@ class PermissionClass(StrEnum):
     """Effect classification that gates a tool.
 
     NOTE: this class is the *declared/resolved effect*, not the enforcement boundary for audio.
-    Audio OUTPUT state (mute, volume, device) changes only through ``vam_core_audio_output``, a
+    Audio OUTPUT state (mute, volume, device) is set only through ``vam_core_audio_output``, a
     separate tool the user's MCP client gates, so no class decides it. See effective_permission.
     """
 
@@ -82,7 +82,7 @@ def effective_permission(kind: ProviderKind, declared: PermissionClass) -> Permi
 
     A plugin's declared ``audio``/``network-egress`` is floored to ``destructive`` like any other
     class: every plugin tool is already published destructive and open-world, so the user's MCP
-    client asks before each one, and the declared class carries no extra weight server-side.
+    client can ask before each one, and the declared class carries no extra weight server-side.
     """
     if kind is ProviderKind.PLUGIN:
         if declared is PermissionClass.UNSAFE:

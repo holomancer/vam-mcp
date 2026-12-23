@@ -8,7 +8,7 @@
 // Two decisions, both stated:
 //   * VaM's OWN snapshot path supplies the vertices: DAZCharacterRun.doSnap, held for a few frames,
 //     fills snappedSkinnedVertices from the skinning pass -- what ExportCurrentCharacterOBJ uses.
-//     Measured live: they arrive in the WORLD frame (skinToWorld identity), so they are not
+//     They arrive in the WORLD frame (skinToWorld identity), so they are not
 //     transformed again here.
 //   * They are compared in a BODY-LOCAL frame (default the `hip` rigid body), so moving the whole body
 //     is not mistaken for deformation.
@@ -112,7 +112,7 @@ namespace VamMcp
             Rigidbody frame = FindBodyPart(atom, frameName);
             if (frame == null)
                 return Err("item_missing", "no body part '" + frameName + "' to use "
-                           + "as the frame. Use list_body_parts to see the real names.");
+                           + "as the frame. Use vam_core_list_body_parts to see the real names.");
 
             var reply = new AsyncReply(this, requestId);
             _pendingReplies.Add(reply);
@@ -215,7 +215,7 @@ namespace VamMcp
                 if (region == null)
                 {
                     reply.Send(Err("item_missing",
-                        "'nearBodyPart' did not resolve. Use list_body_parts."));
+                        "'nearBodyPart' did not resolve. Use vam_core_list_body_parts."));
                     yield break;
                 }
                 float threshold = args["threshold"] != null && args["threshold"].Value != ""

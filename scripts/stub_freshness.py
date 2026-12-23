@@ -420,8 +420,8 @@ def _stand_in_main() -> int:
     try:
         problems = stand_in_fresh(VAM_ROOT)
     except RuntimeError as exc:  # the Cecil tool could not be built or run
-        print(f"SKIPPED: the stand-in check ({exc})")
-        return 0
+        print(f"--- stand-in freshness CANNOT GRADE: {exc} ---")
+        return 2
     except CannotGrade as exc:
         for line in str(exc).splitlines():
             print(f"STAND-IN CANNOT GRADE: {line}")

@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import pytest
 
-from vam_mcp.errors import D011Category, map_op_result
+from vam_mcp.errors import ErrorCategory, map_op_result
 from vam_mcp.router import HubToolError
 from vam_mcp.server import _error_text
 
@@ -30,7 +30,7 @@ class TestMapOpResultKeepsContent:
         resp = map_op_result(
             {
                 "ok": False,
-                "category": D011Category.ITEM_MISSING.value,
+                "category": ErrorCategory.ITEM_MISSING.value,
                 "error": "The type is probably not valid -- see availableTypes",
                 "content": {"availableTypes": ["Person", "Cube", "InvisibleLight"]},
             }
@@ -54,7 +54,7 @@ class TestMapOpResultKeepsContent:
     def test_an_unrecognised_category_still_fails_CLOSED(self) -> None:
         resp = map_op_result({"ok": True, "category": "not-a-real-category", "content": {"x": 1}})
         assert resp.ok is False
-        assert resp.category == D011Category.INTERNAL.value
+        assert resp.category == ErrorCategory.INTERNAL.value
 
 
 class TestTheAgentActuallySeesIt:

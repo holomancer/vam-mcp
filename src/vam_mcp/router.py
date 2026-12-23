@@ -55,7 +55,7 @@ from vam_mcp.core_tools import (
     core_tool_definitions,
     unpublished_refusal,
 )
-from vam_mcp.errors import D011Category, _is_true, labelled
+from vam_mcp.errors import ErrorCategory, _is_true, labelled
 from vam_mcp.hub_install import ReadOpener
 from vam_mcp.lease import (
     LeaseError,
@@ -828,7 +828,7 @@ class HubRouter:
             # member's own schema checks the resolved call in _route_raw (_hub_validators).
             resolved = _merges.resolve(name, arguments)
         except _merges.ModeError as exc:
-            bad_mode = HubToolError(str(exc), D011Category.BAD_REQUEST.value)
+            bad_mode = HubToolError(str(exc), ErrorCategory.BAD_REQUEST.value)
             raise _scanned_error(name, bad_mode) from exc
         except HubToolError as exc:
             raise _scanned_error(name, exc) from exc
@@ -855,7 +855,7 @@ class HubRouter:
         the member a merged call RESOLVED to, so it must stay fail-closed for every such name.
         """
         if name not in _hub_tool_names() and self.registry.get_tool(name) is None:
-            raise HubToolError(unpublished_refusal(name), D011Category.NOT_FOUND.value)
+            raise HubToolError(unpublished_refusal(name), ErrorCategory.NOT_FOUND.value)
 
     def _refuse_untrusted(self, name: str) -> None:
         """SECURITY. A plugin tool the user has not approved gets its trust denial before
@@ -896,10 +896,10 @@ class HubRouter:
                 f"vam_invoke: {target} must be called directly, by its own name, so your MCP "
                 "client's permission setting for it applies. If your client's tool "
                 "list lacks it, reconnect the vam server to refresh the list.",
-                D011Category.PERMISSION_DENIED.value,
+                ErrorCategory.PERMISSION_DENIED.value,
             )
         if target == "vam_invoke":
-            raise HubToolError(f"no such tool: {target!r}", D011Category.NOT_FOUND.value)
+            raise HubToolError(f"no such tool: {target!r}", ErrorCategory.NOT_FOUND.value)
         self._refuse_unbound_vpb(target)
         self._refuse_unpublished(target)
         self._refuse_untrusted(target)
@@ -911,7 +911,7 @@ class HubRouter:
         try:
             resolved = _merges.resolve(target, arguments)
         except _merges.ModeError as exc:
-            raise HubToolError(str(exc), D011Category.BAD_REQUEST.value) from exc
+            raise HubToolError(str(exc), ErrorCategory.BAD_REQUEST.value) from exc
         if resolved is None:
             error = hub_argument_error(target, arguments)
         else:
@@ -920,7 +920,7 @@ class HubRouter:
                 # Checked as the member, named as the agent called it.
                 error = labelled(error, *called_as(target, arguments), resolved.member)
         if error is not None:
-            raise HubToolError(error, D011Category.BAD_REQUEST.value)
+            raise HubToolError(error, ErrorCategory.BAD_REQUEST.value)
         self._check_registry_tool(target, arguments)
 
     def _refuse_unbound_vpb(self, name: str) -> None:
@@ -929,7 +929,7 @@ class HubRouter:
         from vam_mcp import vpb_adapter
 
         if name in vpb_adapter.merged_names() and self.registry.get_tool(name) is None:
-            raise HubToolError(vpb_adapter.unbound_refusal(name), D011Category.NOT_FOUND.value)
+            raise HubToolError(vpb_adapter.unbound_refusal(name), ErrorCategory.NOT_FOUND.value)
 
     async def _route_scanned_resolved(
         self,
@@ -1012,7 +1012,7 @@ class HubRouter:
                 hub_gate.READ_HUB,
             )
             if gate is not None:  # VaM's own "Enable Hub" switch is off
-                raise HubToolError(gate, D011Category.PRECONDITION_FAILED.value)
+                raise HubToolError(gate, ErrorCategory.PRECONDITION_FAILED.value)
             return await asyncio.to_thread(self._hub_resources_tool, arguments)
         if name == "vam_process" and arguments.get("mode") == "logs":
             # Log FILES, for the VaM that is closed or crashed. Before the lease
@@ -1038,7 +1038,7 @@ class HubRouter:
                 except LeaseHeld as exc:
                     raise HubToolError(str(exc), LEASE_HELD, exc.evidence) from exc
                 except (SessionLeft, NoLeaseIdentity) as exc:
-                    raise HubToolError(str(exc), D011Category.PRECONDITION_FAILED.value) from exc
+                    raise HubToolError(str(exc), ErrorCategory.PRECONDITION_FAILED.value) from exc
                 if taken and one_shot:
                     # A close is one-shot: afterwards there is no VaM left to protect, so a lease
                     # it took implicitly goes back when the call ends, done or refused. One the
@@ -1406,7 +1406,7 @@ class HubRouter:
                     raise HubToolError(
                         "vam_process launch: 'benchmark' goes alone -- no 'path' (the benchmark IS "
                         "the scene) and no 'vr' (its .bat runs desktop mode)",
-                        D011Category.BAD_REQUEST.value,
+                        ErrorCategory.BAD_REQUEST.value,
                     )
                 scene = arguments.get("path")
                 monitor = arguments.get("monitor")
@@ -1596,7 +1596,7 @@ class HubRouter:
                 raise HubToolError(
                     f"vam_process wait: VaM (pid {pid}) is gone and wrote no benchmark result to "
                     f"{log}. Keep its log with vam_process {{mode: 'close', keepLogs: <label>}}.",
-                    D011Category.PRECONDITION_FAILED.value,
+                    ErrorCategory.PRECONDITION_FAILED.value,
                 )
             polls_without += 1
             if loop.time() - start >= limit:
@@ -1604,7 +1604,7 @@ class HubRouter:
                     f"vam_process wait: no result yet from {record['benchmark']} after {limit:g}s "
                     f"(VaM keeps running it, or it never started; a cold first run after idle "
                     f"takes about 3x longer); watching {log}. Wait again.",
-                    D011Category.TIMEOUT.value,
+                    ErrorCategory.TIMEOUT.value,
                 )
             await asyncio.sleep(self.benchmark_poll_s)
         found_at = self.wall_clock()
@@ -1694,7 +1694,7 @@ class HubRouter:
                 raise HubToolError(
                     f"vam_process wait: the scene load {load_id} was still running after "
                     f"{limit:g}s. Wait again; vam_process {{mode: 'status'}} shows its progress.",
-                    D011Category.TIMEOUT.value,
+                    ErrorCategory.TIMEOUT.value,
                 )
         while True:
             transport = self.dispatcher.transport
@@ -1735,7 +1735,7 @@ class HubRouter:
                 raise HubToolError(
                     f"vam_process wait: VaM was not ready after {limit:g}s (last seen: {seen}). "
                     "A cold start can take several minutes; wait again, or check vam_health.",
-                    D011Category.TIMEOUT.value,
+                    ErrorCategory.TIMEOUT.value,
                 )
             await asyncio.sleep(VAM_WAIT_POLL_S)
 
@@ -1771,30 +1771,30 @@ class HubRouter:
             raise HubToolError(
                 f"{UPDATE_TOOL}: apply needs 'version', the release to install as check reported "
                 "it, so your client's prompt shows what is installed",
-                D011Category.BAD_REQUEST.value,
+                ErrorCategory.BAD_REQUEST.value,
             )
         if self.update_runner is None:
             raise HubToolError(
                 f"{UPDATE_TOOL}: this hub was started without an update route",
-                D011Category.PRECONDITION_FAILED.value,
+                ErrorCategory.PRECONDITION_FAILED.value,
             )
         requester = self.lease.requester_of(principal) if self.lease is not None else None
         try:
             return dict(await asyncio.to_thread(self.update_runner, dict(arguments), requester))
         except UpdateBusy as exc:
-            raise HubToolError(str(exc), D011Category.QUEUE_FULL.value) from exc
+            raise HubToolError(str(exc), ErrorCategory.QUEUE_FULL.value) from exc
         except RateLimited as exc:
-            raise HubToolError(str(exc), D011Category.RATE_LIMITED.value) from exc
+            raise HubToolError(str(exc), ErrorCategory.RATE_LIMITED.value) from exc
         except (NotLatest, ProtocolMismatch) as exc:
             # ProtocolMismatch: the hub must be updated first; the reason says how.
-            raise HubToolError(str(exc), D011Category.PRECONDITION_FAILED.value) from exc
+            raise HubToolError(str(exc), ErrorCategory.PRECONDITION_FAILED.value) from exc
         except UpdateError as exc:
-            raise HubToolError(str(exc), D011Category.PROVIDER_ERROR.value) from exc
+            raise HubToolError(str(exc), ErrorCategory.PROVIDER_ERROR.value) from exc
 
     async def _clear_quarantine(self, name: str) -> dict[str, Any]:
         """Clear every plugin the bridge quarantined for blocking
-        VaM's main thread -- as a VaM restart does, without the restart. The client asks first
-        (vam_trust_plugin is gated by its name, and vam_invoke refuses it)."""
+        VaM's main thread -- as a VaM restart does, without the restart. The client can ask
+        first (vam_trust_plugin is gated by its name, and vam_invoke refuses it)."""
         try:
             reply = await self.dispatcher.transport.call("plugin_unquarantine", {}, timeout=5.0)
         except VamUnavailable as exc:
@@ -1947,7 +1947,7 @@ class HubRouter:
         if self.hub_reader is None:
             raise HubToolError(
                 f"{HUB_RESOURCES_TOOL}: this hub was started without a Hub reader",
-                D011Category.PRECONDITION_FAILED.value,
+                ErrorCategory.PRECONDITION_FAILED.value,
             )
         try:
             return hub_resources.read(arguments, self.hub_reader)
@@ -2084,7 +2084,7 @@ class HubRouter:
             if companions:
                 return VamResponse(
                     ok=False,
-                    category=D011Category.BAD_REQUEST.value,
+                    category=ErrorCategory.BAD_REQUEST.value,
                     error=f"{name}: {companions} shape the framed thumbnail; pass frame:true, or "
                     "drop them",
                 )
@@ -2156,7 +2156,7 @@ class HubRouter:
                 raise HubToolError(
                     f"{UNDO_TOOL}: this connection has no session identity ({why}), so it has "
                     "no undo stack; nothing was changed",
-                    D011Category.PRECONDITION_FAILED.value,
+                    ErrorCategory.PRECONDITION_FAILED.value,
                 )
             return await self.dispatcher.undo(principal, client_id, owner, arguments)
         if name == AUDIO_IMPORT_TOOL:
@@ -2230,7 +2230,7 @@ class HubRouter:
         if scope is None:
             raise HubToolError(
                 f"{vpb_load_stats.LOGS_DIR[1]} load stats need a known VaM install",
-                D011Category.PRECONDITION_FAILED.value,
+                ErrorCategory.PRECONDITION_FAILED.value,
             )
         since: float | None = None
         lease_file = (
@@ -2719,7 +2719,7 @@ _META_TOOL_DESCRIPTIONS: dict[str, str] = {
         "Call a tool your client's cached list is missing, by name: {name, arguments} (see "
         "vam_list_tools). Same gates as a direct call. Not for the tools that exist so your "
         "client can ask about them (audio output, installs, plugin approval, the VR camera, the "
-        "human lease, VaM MCP updates): call those directly."
+        "human lease, web pages, VPB tag deletion, VaM MCP updates): call those directly."
     ),
     UPDATE_TOOL: (
         "Install, check for or roll back a VaM MCP release: the hub and VaM's plugin. check "
@@ -2900,13 +2900,22 @@ def hub_tool_definitions() -> list[ToolDefinition]:
                 },
             )
         )
+        must_state = [
+            said
+            for option, said in (
+                ("autoCheckpoint", "autoCheckpoint:false"),
+                ("merge", "merge:true"),
+            )
+            if option in spec.optional
+        ]
+        state = f" (state {' or '.join(must_state)})" if must_state else ""
         defs.append(
             _core_def(
                 name + _COMMIT_SUFFIX,
                 f"Commit {spec.wire_tool}",
                 f"COMMIT with the commit_token from {name}: "
                 f"{_IRREVERSIBLE_EFFECTS[spec.wire_tool]}. Name the target again; options you "
-                "leave out are the preview's (state autoCheckpoint:false or merge:true).",
+                f"leave out are the preview's{state}.",
                 {
                     "type": "object",
                     "properties": {**req_props, "commit_token": {"type": "string"}},

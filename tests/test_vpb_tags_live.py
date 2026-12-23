@@ -69,6 +69,14 @@ def test_the_cli_prints_no_name(tmp_path: Path, capsys: pytest.CaptureFixture[st
         assert name not in out
 
 
+@pytest.mark.parametrize("flag", ["-h", "--help"])
+def test_help_prints_the_usage_and_reads_no_database(
+    capsys: pytest.CaptureFixture[str], flag: str
+) -> None:
+    assert main(["vpb_tags_live.py", flag]) == 0
+    assert "--row <cat> <pkg> <path>" in capsys.readouterr().out
+
+
 @pytest.mark.parametrize("extra", [["--row"], ["--row", "cat", "pkg"], ["--row", *"abcd"]])
 def test_a_row_call_with_the_wrong_number_of_arguments_prints_the_usage(
     capsys: pytest.CaptureFixture[str], extra: list[str]

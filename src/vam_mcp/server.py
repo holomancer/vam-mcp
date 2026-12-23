@@ -30,7 +30,7 @@ from mcp.shared.exceptions import MCPError
 
 from vam_mcp.annotations import tool_annotations
 from vam_mcp.core_tools import CORE_TOOLS, IRREVERSIBLE_OPS, CoreToolError, UnknownToolError
-from vam_mcp.errors import D011Category, is_retriable
+from vam_mcp.errors import ErrorCategory, is_retriable
 from vam_mcp.list_changed import ToolListAttachment
 from vam_mcp.models import ProviderKind
 from vam_mcp.output_types import coerce
@@ -63,8 +63,9 @@ def build_instructions(router: HubRouter) -> str:
     two_call = ", ".join(sorted(IRREVERSIBLE_OPS))
     audio = (
         "AUDIO: playing sound is an ordinary control. Mute, unmute, volume and audio devices "
-        "change ONLY through vam_core_audio_output, which the user's MCP client can gate on its "
-        "own: it can ask them first, or deny or allow it."
+        "are set ONLY through vam_core_audio_output (set_param, invoke_action, bindings and "
+        "ui_click refuse them; a scene, preset, plugin or button can still change them), which "
+        "the user's MCP client can gate on its own: it can ask them first, or deny or allow it."
     )
     return (
         "VaM MCP drives a running Virt-A-Mate (VaM).\n"
@@ -93,7 +94,7 @@ def build_instructions(router: HubRouter) -> str:
         "(mode sample / until over time; hold: did a write survive to the drawn frame). "
         "vam_core_vam_log shows VaM's own Error Log (e.g. a "
         "plugin compile failure after vam_core_plugin mode reload).\n"
-        "6. POSING (live-verified; full list in docs/vam-posing-facts.md): apply a whole pose with "
+        "6. POSING (full list in docs/vam-posing-facts.md): apply a whole pose with "
         "vam_core_pose_apply -- one controller at a time gives a WRONG pose. Held controllers are "
         "springs, not welds; a hold spring is a param on the controller's own storable. Fingers "
         "are <Side>HandFingerControl params in degrees once <Side>HandControl.fingerControlMode "
@@ -530,7 +531,7 @@ def build_gated_server(
                 params.name,
                 HubToolError(
                     f"{params.name}: {type(unexpected).__name__}: {unexpected}",
-                    D011Category.INTERNAL.value,
+                    ErrorCategory.INTERNAL.value,
                 ),
             )
             return types.CallToolResult(
@@ -551,9 +552,9 @@ def build_gated_server(
                 # renders it as bare text with no category. It is a categorised tool error like
                 # every other refusal.
                 category = (
-                    D011Category.NOT_FOUND
+                    ErrorCategory.NOT_FOUND
                     if isinstance(caller_error, UnknownToolError)
-                    else D011Category.BAD_REQUEST
+                    else ErrorCategory.BAD_REQUEST
                 )
                 # Scanned like every refusal (its message often echoes the argument).
                 raise _scanned_error(
@@ -600,7 +601,7 @@ def build_gated_server(
                     "schema does not describe. The raw result is in details.raw. The plugin may "
                     "already have "
                     "acted: check its effect before retrying.",
-                    D011Category.PROVIDER_ERROR.value,
+                    ErrorCategory.PROVIDER_ERROR.value,
                     {"raw": _jsonable(content)},
                 )
                 return types.CallToolResult(
@@ -637,7 +638,7 @@ def build_gated_server(
                     f"({mismatch}); "
                     "the hub will not pass on a value of the wrong type. The raw result is in "
                     f"details.raw.{said}",
-                    D011Category.INTERNAL.value,
+                    ErrorCategory.INTERNAL.value,
                     {"raw": _jsonable(content), "applied": applied},
                 )
                 return types.CallToolResult(

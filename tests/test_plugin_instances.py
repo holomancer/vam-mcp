@@ -16,7 +16,7 @@ import pytest
 from tests.test_discovery import _manifest
 from vam_mcp.core_tools import CoreDispatcher
 from vam_mcp.discovery import diff_manifests
-from vam_mcp.errors import D011Category
+from vam_mcp.errors import ErrorCategory
 from vam_mcp.models import ProviderKind
 from vam_mcp.op_queue import SerialOpQueue
 from vam_mcp.policy import PolicyEngine
@@ -259,7 +259,7 @@ async def test_the_named_instance_is_the_copy_called_and_the_plugin_never_sees_i
 
 async def test_several_copies_and_no_instance_is_refused_with_the_copies_listed() -> None:
     res, seen = await _call([_row("Person"), _row("Person#2")], {"text": "hi"})
-    assert not res.ok and res.category == D011Category.BAD_REQUEST.value
+    assert not res.ok and res.category == ErrorCategory.BAD_REQUEST.value
     assert "Person" in str(res.error) and "Person#2" in str(res.error) and seen == []
 
 
@@ -270,7 +270,7 @@ async def test_a_copy_left_out_for_other_tools_is_never_called() -> None:
     doc["tools"].append(dict(doc["tools"][0], name="echo_lower"))
     newer = _row("Person#2", url=URL.replace(".12:", ".13:"), manifest=json.dumps(doc))
     res, seen = await _call([_row("Person"), newer], {"text": "hi", "instance": "Person"})
-    assert not res.ok and res.category == D011Category.BAD_REQUEST.value
+    assert not res.ok and res.category == ErrorCategory.BAD_REQUEST.value
     assert "Person#2" in str(res.error) and seen == []
 
 
@@ -279,5 +279,5 @@ async def test_an_unknown_instance_is_refused_with_the_copies_listed(instance: s
     res, seen = await _call(
         [_row("Person"), _row("Person#2")], {"text": "hi", "instance": instance}
     )
-    assert not res.ok and res.category == D011Category.BAD_REQUEST.value
+    assert not res.ok and res.category == ErrorCategory.BAD_REQUEST.value
     assert "Person#2" in str(res.error) and seen == []

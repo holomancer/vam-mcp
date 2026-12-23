@@ -258,8 +258,8 @@
     {
       "name": "install tool: a missing local file is not a typed NOT_FOUND",
       "file": "src/vam_mcp/core_tools.py",
-      "find": "        except FileNotFoundError:\n            return _deny(D011Category.NOT_FOUND, f\"no file at {file!r}\")",
-      "replace": "        except FileNotFoundError:\n            return _deny(D011Category.BAD_REQUEST, f\"no file at {file!r}\")",
+      "find": "        except FileNotFoundError:\n            return _deny(ErrorCategory.NOT_FOUND, f\"no file at {file!r}\")",
+      "replace": "        except FileNotFoundError:\n            return _deny(ErrorCategory.BAD_REQUEST, f\"no file at {file!r}\")",
       "within": "_install_local"
     },
     {
@@ -349,8 +349,8 @@
     {
       "name": "install tool: a clash is not a precondition failure (Hub)",
       "file": "src/vam_mcp/core_tools.py",
-      "find": "        except InstallClashError as exc:\n            return _deny(D011Category.PRECONDITION_FAILED, f\"{exc}\")\n        except HubInstallError as exc:\n            return _deny(D011Category.PROVIDER_ERROR, f\"{exc}\")\n        block: _DependencyBlock | None = None\n",
-      "replace": "        except KeyError as exc:\n            return _deny(D011Category.PRECONDITION_FAILED, f\"{exc}\")\n        except HubInstallError as exc:\n            return _deny(D011Category.PROVIDER_ERROR, f\"{exc}\")\n        block: _DependencyBlock | None = None\n",
+      "find": "        except InstallClashError as exc:\n            return _deny(ErrorCategory.PRECONDITION_FAILED, f\"{exc}\")\n        except HubInstallError as exc:\n            return _deny(ErrorCategory.PROVIDER_ERROR, f\"{exc}\")\n        block: _DependencyBlock | None = None\n",
+      "replace": "        except KeyError as exc:\n            return _deny(ErrorCategory.PRECONDITION_FAILED, f\"{exc}\")\n        except HubInstallError as exc:\n            return _deny(ErrorCategory.PROVIDER_ERROR, f\"{exc}\")\n        block: _DependencyBlock | None = None\n",
       "within": "install_hub_package"
     },
     {

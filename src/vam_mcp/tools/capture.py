@@ -179,9 +179,8 @@ _SCREENSHOT_SCHEMA: dict[str, Any] = {
         "includeUi": {
             "type": "boolean",
             "description": (
-                "Keep VaM's monitor UI in the shot (default true). False = clean plate, but note "
-                "VaM MOVES the desktop camera when its UI hides, so a clean shot is framed "
-                "slightly differently -- do not pixel-compare the two modes."
+                "Keep VaM's monitor UI in the shot (default true). False = clean plate, from the "
+                "same viewpoint."
             ),
         },
         "settle": {
@@ -194,7 +193,9 @@ _SCREENSHOT_SCHEMA: dict[str, Any] = {
             "type": "number",
             "exclusiveMinimum": 0,
             "maximum": 1,
-            "description": "Downscale factor (default 0.5). Use 1.0 when detail matters.",
+            "description": (
+                "Downscale factor (default 0.5; a burst 0.35). Use 1.0 when detail matters."
+            ),
         },
         "quality": {
             "type": "integer",
@@ -291,15 +292,15 @@ _CAMERA_SCHEMA: dict[str, Any] = {
                 "view-set angles: front/back/left/right/front-left/front-right/back-left/"
                 "back-right (the call's pitch), high/top/low (their own pitch 22/72/-15), or "
                 "numbers '<yaw>' / '<yaw>/<pitch>' (e.g. '45/10', pitch -89..89). With facing "
-                "subject, every yaw is from her front. Default front/left/right/back."
+                "subject, every yaw is from the subject's front. Default front/left/right/back."
             ),
         },
         "position": dict(_VEC3, description="Camera world position (mode 'place')"),
         "thirds": {
             "type": "boolean",
             "description": (
-                "frame/view-set with one subject: rule of thirds -- her head on the upper third "
-                "(the fit grows to keep the crown in), lead room toward her front with facing "
+                "frame/view-set with one subject: rule of thirds -- the head on the upper third "
+                "(the fit grows to keep the crown in), lead room toward the front with facing "
                 "subject. Parts pushed below the frame count in croppedParts."
             ),
         },
@@ -379,7 +380,7 @@ _CAMERA_SCHEMA: dict[str, Any] = {
             "description": (
                 "Atom uids whose own colliders must NOT count as occluders (subject is added "
                 "for you). Framing by keyPoints: PASS THE ATOM YOU FRAME, or it blocks itself "
-                "(noClearShot, the reply names her). With shot and no subject: the atoms framed "
+                "(noClearShot, the reply names it). With shot and no subject: the atoms framed "
                 "together."
             ),
         },
@@ -435,7 +436,7 @@ _CAMERA_SCHEMA: dict[str, Any] = {
             "description": (
                 "Restore the pre-op view when the call returns. DEFAULTS TO TRUE, so a "
                 "screenshot taken after this call shows the OLD view unless you pass false. "
-                "In VR only vam_core_camera_vr may pass false (the user's client asks them)."
+                "In VR only vam_core_camera_vr may pass false (the user's client can ask them)."
             ),
         },
     },
@@ -493,8 +494,7 @@ def records() -> list[ToolRecord]:
             "Move the camera while the user is wearing a headset, instead of vam_core_camera: in "
             "VR the view IS their head, so the ordinary camera refuses to move it. Use only when "
             "the user asked. The view is restored on return unless auto_reset is false, which "
-            "leaves the user's view where it was put (their client shows it); the frame budget "
-            "still applies."
+            "leaves the user's view where it was put (their client can show it)."
         ),
         input_schema=_CAMERA_SCHEMA,
         permission=PermissionClass.MUTATE,
@@ -522,7 +522,7 @@ def records() -> list[ToolRecord]:
                     "type": "string",
                     "enum": ["three_point", "key_fill"],
                     "description": (
-                        "three_point (default; the variant proven live) or key_fill (two "
+                        "three_point (default) or key_fill (two "
                         "lights -- a third can wash out the key's shadow)."
                     ),
                 },

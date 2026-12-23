@@ -17,7 +17,7 @@ from typing import Any
 import pytest
 
 from tests.test_core_tools import _counting, _make, _run
-from vam_mcp.errors import D011Category
+from vam_mcp.errors import ErrorCategory
 from vam_mcp.testing import MockVamTransport
 
 PLUGIN_STORABLE = "plugin#0_EchoTools"
@@ -38,7 +38,7 @@ async def test_set_param_on_an_interface_name_is_refused(name: str) -> None:
         {"atom": "Person", "storable": PLUGIN_STORABLE, "param": name, "value": "{}"},
         "set_param",
     )
-    assert not res.ok and res.category == D011Category.PERMISSION_DENIED.value
+    assert not res.ok and res.category == ErrorCategory.PERMISSION_DENIED.value
     assert calls == []
 
 
@@ -48,7 +48,7 @@ async def test_invoking_the_interface_action_is_refused() -> None:
         {"atom": "Person", "storable": PLUGIN_STORABLE, "action": "vamMcpInvoke"},
         "invoke_action",
     )
-    assert not res.ok and res.category == D011Category.PERMISSION_DENIED.value
+    assert not res.ok and res.category == ErrorCategory.PERMISSION_DENIED.value
     assert calls == []
 
 
@@ -61,7 +61,7 @@ async def test_reading_an_interface_name_is_refused(name: str) -> None:
         {"atom": "Person", "storable": PLUGIN_STORABLE, "param": name},
         "get_param",
     )
-    assert not res.ok and res.category == D011Category.PERMISSION_DENIED.value
+    assert not res.ok and res.category == ErrorCategory.PERMISSION_DENIED.value
     assert calls == []
 
 
@@ -88,7 +88,7 @@ async def test_a_batched_read_of_the_manifest_is_refused() -> None:
         outcomes = await disp.dispatch_batch_read("p", "c", ops)
     finally:
         await queue.aclose()
-    assert not outcomes[0].ok and outcomes[0].category == D011Category.PERMISSION_DENIED.value
+    assert not outcomes[0].ok and outcomes[0].category == ErrorCategory.PERMISSION_DENIED.value
     assert calls == []
 
 
@@ -103,7 +103,7 @@ async def test_a_json_restore_carrying_an_interface_key_is_refused() -> None:
         },
         "storable_json",
     )
-    assert not res.ok and res.category == D011Category.PERMISSION_DENIED.value
+    assert not res.ok and res.category == ErrorCategory.PERMISSION_DENIED.value
     assert calls == []
 
 
@@ -138,7 +138,7 @@ async def test_a_restored_trigger_aimed_at_the_interface_is_refused() -> None:
         {"atom": "Button", "storable": "Trigger", "mode": "restore", "json": trigger},
         "storable_json",
     )
-    assert not res.ok and res.category == D011Category.PERMISSION_DENIED.value
+    assert not res.ok and res.category == ErrorCategory.PERMISSION_DENIED.value
     assert calls == []
 
 
@@ -147,7 +147,7 @@ async def test_ui_set_cannot_choose_the_interface(field: str) -> None:
     args = {"ref": "r1", "label": "Receiver Target", "value": "x"}
     args[field] = "vamMcpInvoke"
     res, calls = await _call("vam_core_ui_set", args, "ui_set")
-    assert not res.ok and res.category == D011Category.PERMISSION_DENIED.value
+    assert not res.ok and res.category == ErrorCategory.PERMISSION_DENIED.value
     assert calls == []
 
 

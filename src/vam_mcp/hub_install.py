@@ -397,7 +397,7 @@ def consent_opener() -> Opener:
         that URL is never where the bytes come from.
 
         It asserts the scheme only, not the host: the Hub may redirect to a CDN of its choosing.
-        See :func:`_check_redirect_target` for the reasoning and the residual.
+        See :func:`_check_redirect_target` for the reasoning and what it does not cover.
         """
 
         def redirect_request(
@@ -1295,7 +1295,7 @@ _LOCAL_DRIVE_PATH = re.compile(r"^[A-Za-z]:[\\/]")
 #: user's client gates offers `network: true`; the others say to copy the file.
 NETWORK_REFUSAL = (
     "refusing a network path: Windows would offer your credentials to that server. Resend with "
-    "network: true to read it from there (your client shows it), or copy it to this computer"
+    "network: true to read it from there (your client can show it), or copy it to this computer"
 )
 LOCAL_ONLY_REFUSAL = (
     "refusing a network path: Windows would offer your credentials to that server; copy it to "

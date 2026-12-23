@@ -46,7 +46,8 @@ def test_the_server_instructions_name_no_internal_reference() -> None:
 
 def test_the_instructions_pin_the_audio_rule_and_who_gates_it() -> None:
     text = ss._instructions()
-    assert "change ONLY through vam_core_audio_output" in text
+    assert "set ONLY through vam_core_audio_output" in text
+    assert "can still change them" in text
     assert "the user's MCP client can gate on its own" in text
 
 

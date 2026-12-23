@@ -77,7 +77,7 @@ namespace VamMcp
                 {
                     error = Err("item_missing",
                         "no body part '" + part + "' on " + uid
-                        + ". Use list_body_parts to see the real names.");
+                        + ". Use vam_core_list_body_parts to see the real names.");
                     return false;
                 }
                 world = body.position;

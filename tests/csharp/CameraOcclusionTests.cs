@@ -223,7 +223,7 @@ namespace VamMcp.Tests
         public void The_reported_position_is_the_MAIN_CONTROLLERS_not_the_container_root()
         {
             // A freshly-added Cube's atom root stays at its spawn point while its mainController
-            // moves to where `add_atom` places it (measured live, 3.30 m apart). Reporting the root
+            // moves to where `add_atom` places it (3.30 m apart in VaM). Reporting the root
             // would send a camera to empty space. The controller is the actionable point.
             using (var w = new VamWorld())
             {

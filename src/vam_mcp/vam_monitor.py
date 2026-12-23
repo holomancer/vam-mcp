@@ -12,8 +12,8 @@
   record, the pid AND its creation time are re-checked and VaM is stopped at once. A stop that
   does not take is reported and retried on a backoff, without copying the logs again.
 - Never stops VaM under a HUMAN lease (lapsed included, as `close` treats it): the trip is recorded
-  once, nothing counts while the user holds VaM, and TRIP_STREAK fresh readings after they let go
-  trip it normally.
+  once, after it nothing counts while the user holds VaM, and TRIP_STREAK fresh readings after they
+  let go trip it normally.
 - A failure inside a tick (a lease that cannot be locked or read, a process table that will not
   enumerate) is logged and recorded, and the monitor tries again next second: it never dies quietly.
   Only a POSITIVE read of a record naming another run ends it.

@@ -91,9 +91,9 @@
                 "captureRadius": "0.012",
                 "clamped": "past-tip",
                 "engaged": "false",
-                "formula": "ToySerialController: t = clamp(dot(opening - base, up), 0, L); depth = L - t; lateral = |base + up*t - opening|; engaged = lateral <= captureRadius",
+                "formula": "ToySerialController: along = dot(opening - base, up); t = clamp(along, 0, L); depth = L - t; lateral = |base + up*t - opening|; engaged = 0 <= along <= L and lateral <= captureRadius",
                 "ladder": [],
-                "ladderMeans": "active = some collider (any atom, unless the trigger's atom filter is set) is inside that trigger volume: a second signal independent of the geometry, not a depth. Needs collisions ON for BOTH atoms (live 2026-11-12): with either off it stays inactive at any depth, so an all-inactive ladder then says nothing",
+                "ladderMeans": "active = some collider (any atom, unless the trigger's atom filter is set) is inside that trigger volume: a second signal independent of the geometry, not a depth. Needs collisions ON for BOTH atoms: with either off it stays inactive at any depth, so an all-inactive ladder then says nothing",
                 "ladderMissing": [
                   "LabiaTrigger",
                   "VaginaTrigger",

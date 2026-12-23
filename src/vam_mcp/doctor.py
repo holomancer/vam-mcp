@@ -166,8 +166,7 @@ def _unknown_settings(env: Mapping[str, str]) -> Check:
         f"{', '.join(names)} {'is' if len(names) == 1 else 'are'} not read by VaM MCP, so "
         f"{'it is' if len(names) == 1 else 'they are'} ignored",
         "check the spelling, or remove it from the environment your MCP client starts VaM MCP "
-        "with (settings that were removed before release have no replacement; "
-        "docs/PERMISSIONS.md says where each decision lives now)",
+        "with (docs/PERMISSIONS.md says where each permission is decided)",
     )
 
 

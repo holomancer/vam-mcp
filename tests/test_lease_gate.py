@@ -215,7 +215,7 @@ class TestTheLeaseTool:
         assert "the other session" in got["advice"]
 
     async def test_an_agent_can_NEVER_claim_the_human_lease(self, rig: Rig) -> None:
-        # The human lease is the user's, through vam_lease_human (which their client asks about),
+        # The human lease is the user's, through vam_lease_human (which their client can gate),
         # never an action of the agent's own vam_lease.
         with pytest.raises(HubToolError):
             await rig.call("vam_lease", {"mode": "human"})

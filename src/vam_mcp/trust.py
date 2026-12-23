@@ -45,7 +45,7 @@ from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
-from vam_mcp.errors import D011Category
+from vam_mcp.errors import ErrorCategory
 from vam_mcp.models import ProviderKind
 
 
@@ -162,7 +162,7 @@ class TrustDecision:
 
     allowed: bool
     needs_opt_in: bool = False  # True when the user must (re-)opt-in before this plugin is usable
-    category: D011Category | None = None
+    category: ErrorCategory | None = None
     reason: str = ""
 
 
@@ -222,8 +222,9 @@ class TrustStore:
         grant at a NEW hash without it drops the old record, which describes something else now.
 
         A HUMAN decision: reachable only through paths a person controls -- the CLI, or the
-        `vam_trust_plugin` tool, which is marked destructive and open-world so every MCP client
-        asks before it runs, and which `vam_invoke` refuses (the client is the only human gate).
+        `vam_trust_plugin` tool, which a client can gate by name (it is also marked
+        destructive and open-world) and which `vam_invoke` refuses (the client is the only human
+        gate).
 
         If any of the provider's tools carry an injection flag, the caller MUST pass
         ``acknowledge_quarantined=True``. Failing CLOSED here is the point: a prompt that
@@ -437,6 +438,6 @@ def authorize_provider(
     return TrustDecision(
         False,
         needs_opt_in=True,
-        category=D011Category.PERMISSION_DENIED,
+        category=ErrorCategory.PERMISSION_DENIED,
         reason=f"plugin {provider_id!r} is off by default; user opt-in required for its tools",
     )
