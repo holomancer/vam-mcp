@@ -1,5 +1,5 @@
 {
-  "why": "P6-02..P6-07 (2026-10-09): every decision point in the six verification ops. These instruments exist to stop false conclusions, so the worst defect each could have is to report a clean-looking wrong answer -- a wait that never waits, a hold check that reads mid-frame, a strip with frames drawn over each other, a marker with a live collider or one that silently does not draw on top, a mesh delta that counts whole-body motion, a zoom shot that calls Camera.Render() or leaves the borrowed camera changed. Each mutation below is one of those.",
+  "why": "The verification ops exist to stop false conclusions, so the worst defect each could have is a clean-looking wrong answer: a wait that never waits, a hold check that reads mid-frame, a strip with frames drawn over each other, a marker that keeps its collider or silently does not draw on top, a mesh delta that counts whole-body motion, a zoom shot that calls Camera.Render() or leaves the borrowed camera changed. Each mutation is one of those.",
   "command": [
     "dotnet",
     "test",

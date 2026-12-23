@@ -1,5 +1,5 @@
 {
-  "why": "docs/TOOLS.md is read by sessions whose MCP server is NOT connected, so they cannot cross-check it: a wrong catalogue would simply be believed. A wrong effect, a broken table and a --check that cannot fail are each a mutation here.",
+  "why": "docs/TOOLS.md is read by sessions whose MCP server is NOT connected, so they cannot cross-check it and would simply believe a wrong catalogue. Each tool's effect must be stated right, the table must not break, and --check must fail on a stale file.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",

@@ -78,7 +78,7 @@
       "name": "module-level code is not named by its assignment",
       "file": "scripts/sweep_context.py",
       "find": "                if isinstance(target, ast.Name):\n                    return target.id\n",
-      "replace": "",
+      "replace": "                pass\n",
       "within": "_python_scope"
     },
     {

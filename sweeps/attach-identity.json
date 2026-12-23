@@ -1,5 +1,5 @@
 {
-  "why": "Pre-release cleanup A, Task 3 (spec D4, D5, D6). The direct-token handshake, the identity-less attach, the stand-in `hub:<principal>` identity and `holds` were deleted; each mutation re-opens one of them, or loses a guard that shared their branch: a token or a nonce-less proof accepted, a replay or a stale frame accepted, a token riding a refusal, a non-ASCII attach token crashing on_client, an attach with no (or the human's) identity bound, a refusal swallowed so the proxy spawns a hub that loses the port, ping_hub refused, the stop notice withheld, a departed or never-bound principal acting as a made-up session, and a motion or frames run started as its session left that no release hook stops. Final fix wave: a pid past 32 bits accepted as an identity or raising out of pid_alive (M1, which failed every other session's lease check), and a refusal that says what did not happen -- a never-bound undo told its session left, a call that starts after its session left told a lease was taken and given back, or a waiting acquire that loses the reason it stopped for (M2). 1.2 spec C (D-094), the update-only link: the protocol is checked last, after the token, the role, the proof, freshness and the nonce; a peer on another protocol that fails any of them is told what 1.1 told it (protocol mismatch, no nonce spent); only a plain protocol word opens it; the stateless check never does; an equal ack is the 1.1 ack; a listener without the handler refuses as 1.1; the session is never attached, sends no op, passes on only update_requested and says a refusal once; one session at a time, the older hung up, the attached link untouched; health names it without echoing the peer, and it is not a refusal and clears none. Round 1: a listener with no update-only handler refuses before the nonce is spent; a bridge redialling every 30 s is logged once and never touches the attached VaM's heartbeat or answer; each linked VaM sees only the answer to its own press; an update-only cause includes its protocol (a refusal's does not) and starts a new generation; health forgets an update-only link whose VaM spoke and left, and only that record. Round 2: each press carries where its answer goes, so an answer reported later reaches the VaM that pressed; started stays on the VaM whose apply runs, and its end clears the others it kept on started; a newer update-only session starts without the old one's answer unless that apply still runs; a replaced session is never sent the attached VaM's answer; the pump's failure is DEBUG. Round 3: an apply's end that comes after its update-only VaM left is kept for the next update-only VaM (once), so \"started\" never sticks; a late answer to a replaced attached VaM is dropped; a bridge pressing through an apply is remembered once. Security wave A: a refused peer's protocol is rendered in the log and in health, and an unknown frame type is never echoed (I1); a live update-only link wins over a later refusal until its session ends (M3); only four protocol words get an update-only cause of their own (M4); a nonce is spent until its frame is stale, max(ts, now) + max_age (M5). Security wave A, round 2: a nonce is pruned only strictly after its frame's last fresh instant.",
+  "why": "Who may attach, and as whom. VaM's plugin needs a fresh, single-use proof of the token; an AI app's proxy needs a real session id and pid, and a call from a session that left, or never had one, takes no lease, acts as no made-up session and is told what did not happen. A peer that proves the token on another protocol gets only the update-only link (never attached, sent no op, only its update request passed on), any other is refused exactly as vam-mcp 1.1 refused it, and text a peer chose reaches the log or health only when it is a plain protocol word.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",
@@ -20,7 +20,7 @@
   ],
   "mutations": [
     {
-      "name": "a plaintext token alone is a credential again",
+      "name": "a plaintext token alone is a credential",
       "file": "src/vam_mcp/auth.py",
       "find": "    if proof is None and nonce is None and ts is None:\n        return HandshakeResult(False, \"no valid credential (proof required)\")\n",
       "replace": "    if proof is None and nonce is None and ts is None:\n        tok = payload.get(\"token\")\n        if isinstance(tok, str) and tok == expected_token:\n            return HandshakeResult(True, None, role)\n        return HandshakeResult(False, \"no valid credential (proof required)\")\n",
@@ -55,7 +55,7 @@
       "within": "_perform_handshake"
     },
     {
-      "name": "a non-ASCII attach token raises inside on_client again",
+      "name": "a non-ASCII attach token raises inside on_client",
       "file": "src/vam_mcp/shared_hub.py",
       "find": "        if not presented or not presented.isascii() or not secrets.compare_digest(presented, token):\n",
       "replace": "        if not presented or not secrets.compare_digest(presented, token):\n",
@@ -90,21 +90,21 @@
       "within": "identity_refusal"
     },
     {
-      "name": "a pid past 32 bits is an identity (M1)",
+      "name": "a pid past 32 bits is an identity",
       "file": "src/vam_mcp/lease.py",
       "find": "    if pid > MAX_PID:\n",
       "replace": "    if False:\n",
       "within": "identity_refusal"
     },
     {
-      "name": "the widest Windows pid is refused (M1, off by one)",
+      "name": "the widest Windows pid is refused",
       "file": "src/vam_mcp/lease.py",
       "find": "    if pid > MAX_PID:\n",
       "replace": "    if pid >= MAX_PID:\n",
       "within": "identity_refusal"
     },
     {
-      "name": "a pid past 32 bits reaches OpenProcess again, masked onto a live pid (M1)",
+      "name": "a pid past 32 bits reaches OpenProcess, masked onto a live pid",
       "file": "src/vam_mcp/procs.py",
       "find": "    if not 0 < pid < 2**32:\n",
       "replace": "    if pid <= 0:\n",
@@ -132,7 +132,7 @@
       "within": "try_attach"
     },
     {
-      "name": "a stale state file's token refusal no longer starts a hub",
+      "name": "a stale state file's token refusal does not start a hub",
       "file": "src/vam_mcp/shared_hub.py",
       "find": "        if isinstance(doc, dict) and doc.get(\"attached\") is False and reason != BAD_ATTACH_TOKEN:\n",
       "replace": "        if isinstance(doc, dict) and doc.get(\"attached\") is False:\n",
@@ -167,7 +167,7 @@
       "within": "tool"
     },
     {
-      "name": "a bound principal's label is no longer kept",
+      "name": "a bound principal's label is not kept",
       "file": "src/vam_mcp/lease_gate.py",
       "find": "                    self._bound[principal] = who\n",
       "replace": "                    pass\n",
@@ -237,21 +237,21 @@
       "within": "_dispatch"
     },
     {
-      "name": "a never-bound undo is told its session's last connection closed (M2)",
+      "name": "a never-bound undo is told its session's last connection closed",
       "file": "src/vam_mcp/router.py",
       "find": "                left = self.lease is not None and self.lease.has_left(principal)\n",
       "replace": "                left = True\n",
       "within": "_dispatch"
     },
     {
-      "name": "a departed undo is told it was never bound (M2)",
+      "name": "a departed undo is told it was never bound",
       "file": "src/vam_mcp/router.py",
       "find": "                left = self.lease is not None and self.lease.has_left(principal)\n",
       "replace": "                left = False\n",
       "within": "_dispatch"
     },
     {
-      "name": "has_left says a principal left when it never did (M2)",
+      "name": "has_left says a principal left when it never did",
       "file": "src/vam_mcp/lease_gate.py",
       "find": "            return principal in self._departed\n",
       "replace": "            return True\n",
@@ -272,42 +272,42 @@
       "within": "_lease_tool"
     },
     {
-      "name": "a waiting acquire whose session left before it polls to its deadline (M2)",
+      "name": "a waiting acquire whose session left before it polls to its deadline",
       "file": "src/vam_mcp/router.py",
       "find": "                if result.get(\"advice\") in (LEFT_BEFORE_CALL, LEFT_DURING_ACQUIRE, NO_IDENTITY):\n",
       "replace": "                if result.get(\"advice\") in (LEFT_DURING_ACQUIRE, NO_IDENTITY):\n",
       "within": "_lease_tool"
     },
     {
-      "name": "a waiting acquire whose session left DURING it polls again (M2: the next poll's reason)",
+      "name": "a waiting acquire whose session left DURING it polls again and gives the next poll's reason",
       "file": "src/vam_mcp/router.py",
       "find": "                if result.get(\"advice\") in (LEFT_BEFORE_CALL, LEFT_DURING_ACQUIRE, NO_IDENTITY):\n",
       "replace": "                if result.get(\"advice\") in (LEFT_BEFORE_CALL, NO_IDENTITY):\n",
       "within": "_lease_tool"
     },
     {
-      "name": "a write that starts after its session left is told a lease was taken and given back (M2)",
+      "name": "a write that starts after its session left is told a lease was taken and given back",
       "file": "src/vam_mcp/lease_gate.py",
       "find": "            raise SessionLeft(LEFT_BEFORE_CALL)\n",
       "replace": "            raise SessionLeft(LEFT_DURING_ACQUIRE)\n",
       "within": "require"
     },
     {
-      "name": "a write that starts after its session left is lease_held, retriable (G-060)",
+      "name": "a write that starts after its session left is lease_held, retriable",
       "file": "src/vam_mcp/lease_gate.py",
       "find": "            raise SessionLeft(LEFT_BEFORE_CALL)\n",
       "replace": "            raise LeaseHeld(LEFT_BEFORE_CALL, {\"retriable\": True})\n",
       "within": "require"
     },
     {
-      "name": "a write whose session left during the acquire is lease_held, retriable (G-060)",
+      "name": "a write whose session left during the acquire is lease_held, retriable",
       "file": "src/vam_mcp/lease_gate.py",
       "find": "            raise SessionLeft(LEFT_DURING_ACQUIRE)\n",
       "replace": "            raise LeaseHeld(LEFT_DURING_ACQUIRE, {\"retriable\": True})\n",
       "within": "require"
     },
     {
-      "name": "an acquire that starts after its session left is told a lease was taken and given back (M2)",
+      "name": "an acquire that starts after its session left is told a lease was taken and given back",
       "file": "src/vam_mcp/lease_gate.py",
       "find": "                    return refused | {\"advice\": LEFT_BEFORE_CALL}  # nothing taken\n",
       "replace": "                    return refused\n",
@@ -356,14 +356,14 @@
       "within": "_released"
     },
     {
-      "name": "_dispatch's caller has a default again",
+      "name": "_dispatch's caller has a default",
       "file": "src/vam_mcp/router.py",
       "find": "        caller: _Caller,\n    ) -> VamResponse:\n",
       "replace": "        caller: _Caller = _Caller(None, 0),\n    ) -> VamResponse:\n",
       "within": "_dispatch"
     },
     {
-      "name": "a never-bound write is lease_held again",
+      "name": "a never-bound write is refused as lease_held",
       "file": "src/vam_mcp/router.py",
       "find": "                    raise HubToolError(str(exc), D011Category.PRECONDITION_FAILED.value) from exc\n",
       "replace": "                    raise HubToolError(str(exc), LEASE_HELD) from exc\n",
@@ -398,7 +398,7 @@
       "within": "_control"
     },
     {
-      "name": "the protocol is checked first again (a proven peer on another protocol is refused)",
+      "name": "the protocol is checked first (a proven peer on another protocol is refused)",
       "file": "src/vam_mcp/auth.py",
       "find": "        equal = _protocol_equal(payload, self.expected_protocol)\n",
       "replace": "        equal = _protocol_equal(payload, self.expected_protocol)\n        if not equal:\n            return HandshakeResult(False, PROTOCOL_MISMATCH)\n",
@@ -622,7 +622,7 @@
       "within": "verify"
     },
     {
-      "name": "every update-only session's end is logged at INFO again",
+      "name": "every update-only session's end is logged at INFO",
       "file": "src/vam_mcp/runtime.py",
       "find": "        logger.debug(\"update-only VaM link closed\")\n",
       "replace": "        logger.info(\"update-only VaM link closed\")\n",
@@ -671,7 +671,7 @@
       "within": "record"
     },
     {
-      "name": "a 1.1 refusal's cause gains the protocol",
+      "name": "a refusal's cause gains the protocol",
       "file": "src/vam_mcp/link_diagnosis.py",
       "find": "        cause = (reason, detail, self._update_only_word(peer_protocol) if update_only else \"\")\n",
       "replace": "        cause = (reason, detail, self._update_only_word(peer_protocol))\n",
@@ -790,7 +790,7 @@
       "within": "_answer_for"
     },
     {
-      "name": "an update-only pump's failure is logged at WARNING again",
+      "name": "an update-only pump's failure is logged at WARNING",
       "file": "src/vam_mcp/runtime.py",
       "find": "        logger.debug(\"update-only VaM link ended: %s\", exc)\n",
       "replace": "        logger.warning(\"update-only VaM link ended: %s\", exc)\n",

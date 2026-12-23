@@ -1,5 +1,5 @@
 {
-  "why": "P8-10 / D-035: vam_core_press_button is a MUTATE write aimed at the atom, reaching the press_button wire op with no arm.",
+  "why": "vam_core_press_button is a MUTATE write aimed at the atom, and reaches the press_button wire op.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",
@@ -14,7 +14,7 @@
   ],
   "mutations": [
     {
-      "name": "press is classed UNSAFE again (D-035)",
+      "name": "press is classed UNSAFE",
       "file": "src/vam_mcp/tools/plugins.py",
       "find": "        \"press_button\",\n        OpClass.MUTATE,\n        PermissionClass.MUTATE,",
       "replace": "        \"press_button\",\n        OpClass.MUTATE,\n        PermissionClass.UNSAFE,",

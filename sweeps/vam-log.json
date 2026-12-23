@@ -1,5 +1,5 @@
 {
-  "why": "vam_log reads VaM's own Message Log / Error Log (owner question, 2026-11-12): both logs with counts, 'which' narrows, 'limit' keeps the NEWEST lines, 'after*Count' returns only what is new.",
+  "why": "vam_log reads VaM's own Message Log and Error Log: both with their counts, 'which' narrows, 'limit' keeps the NEWEST lines, and 'after*Count' returns only what is new.",
   "command": [
     "dotnet",
     "test",

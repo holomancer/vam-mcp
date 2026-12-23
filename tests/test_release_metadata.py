@@ -7,7 +7,7 @@
 - CONTRIBUTING says the sign-off is checked by hand, since nothing automates it.
 - docs/DEVELOPMENT.md and docs/SUPPORT.md agree on which Claude Desktop route was tested.
 - docs/DEVELOPMENT.md says how to let read-only tools through in Claude Desktop.
-- a local scratch folder is ignored by git.
+- AGENTS.local.md, a contributor's own notes, is ignored by git.
 """
 
 from __future__ import annotations
@@ -90,6 +90,6 @@ def test_the_docs_say_how_to_let_read_only_tools_through_in_claude_desktop() -> 
     assert tip in _flat("docs/DEVELOPMENT.md")
 
 
-def test_the_local_scratch_folder_is_ignored() -> None:
+def test_a_contributors_local_notes_are_ignored() -> None:
     lines = (ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()
-    assert ".superpowers/" in [line.strip() for line in lines]
+    assert "AGENTS.local.md" in [line.strip() for line in lines]

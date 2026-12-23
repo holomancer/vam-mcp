@@ -1,5 +1,5 @@
 {
-  "why": "Pre-launch spec section 8: the recorded wire fixtures must notice when the bridge drops an op or renames a reply field.",
+  "why": "The recorded wire fixtures must notice when the bridge drops an op or renames a reply field.",
   "command": [
     "dotnet",
     "test",
@@ -9,7 +9,7 @@
   ],
   "mutations": [
     {
-      "name": "the bridge no longer knows an op the hub sends",
+      "name": "the bridge does not know an op the hub sends",
       "file": "bepinex/OpRegistry.cs",
       "find": "            new Op(\"get_param\", true, (b, a, id) => b.GetParam(a)),\n",
       "replace": "            new Op(\"get_paramX\", true, (b, a, id) => b.GetParam(a)),\n",

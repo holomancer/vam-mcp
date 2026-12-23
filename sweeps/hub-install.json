@@ -1,5 +1,5 @@
 {
-  "why": "The install lane is the ONE path that writes into AddonPackages, from the Hub or from a .var the user has. Pre-launch spec section 4 removed the licence, scene-reference and deny-list rules; every integrity guard stays and is pinned here: TLS to the Hub, HTTPS-only hops, the size and structure checks, the would-not-serve report, the hostile-filename refusals, the never-overwrite placement, and the install tool's own argument and refresh rules in core_tools.",
+  "why": "The install lane is the ONE path that writes into AddonPackages, from the Hub or from a .var the user has. Every integrity guard is pinned here: TLS to the Hub, HTTPS-only hops, the size and structure checks, the would-not-serve report, the hostile-filename refusals, network paths only with network: true, a placement that never overwrites (a replace moves the old file aside first), and the install tool's own argument and refresh rules in core_tools.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",
@@ -361,98 +361,98 @@
       "within": "install_hub_package"
     },
     {
-      "name": "network: true skips nothing (phase 5, #31)",
+      "name": "network: true skips nothing",
       "file": "src/vam_mcp/hub_install.py",
       "find": "        if network:\n            _check_share_path(text)\n            return\n",
       "replace": "",
       "within": "check_local_path"
     },
     {
-      "name": "a mapped share is read without network: true (phase 5, #31)",
+      "name": "a mapped share is read without network: true",
       "file": "src/vam_mcp/hub_install.py",
       "find": "    if not network:\n        _refuse_remote(text, offer_network=offer_network)\n",
       "replace": "",
       "within": "check_local_path"
     },
     {
-      "name": "a package over the cap is downloaded first (phase 5, #30)",
+      "name": "a package over the cap is downloaded first",
       "file": "src/vam_mcp/hub_install.py",
       "find": "    if pre.allowed and package.file_size > MAX_DOWNLOAD_BYTES:\n",
       "replace": "    if False:\n",
       "within": "install_package"
     },
     {
-      "name": "a renamed var is not recognised (phase 5, #36)",
+      "name": "a renamed var is not recognised",
       "file": "src/vam_mcp/hub_install.py",
       "find": "    return f\"{creator.strip()}.{package.strip()}\"\n",
       "replace": "    return None\n",
       "within": "_var_base_from_zip"
     },
     {
-      "name": "a renamed var installs without its version (phase 5, #36)",
+      "name": "a renamed var installs without its version",
       "file": "src/vam_mcp/core_tools.py",
       "find": "            if base is not None and version is None:\n",
       "replace": "            if False:\n",
       "within": "_install_local"
     },
     {
-      "name": "version is taken on anything (phase 5, #36)",
+      "name": "version is taken on anything",
       "file": "src/vam_mcp/core_tools.py",
       "find": "            if base is None and version is not None:\n",
       "replace": "            if False:\n",
       "within": "_install_local"
     },
     {
-      "name": "a version may be zero (phase 5, #36)",
+      "name": "a version may be zero",
       "file": "src/vam_mcp/core_tools.py",
       "find": "            isinstance(version, bool) or not isinstance(version, int) or version < 1\n",
       "replace": "            isinstance(version, bool) or not isinstance(version, int) or version < 0\n",
       "within": "install_hub_package"
     },
     {
-      "name": "a device path passes as a share (phase 5 review I2)",
+      "name": "a device path passes as a share",
       "file": "src/vam_mcp/hub_install.py",
       "find": "    elif lower.startswith((\"//?/\", \"//./\")):\n",
       "replace": "    elif False:\n",
       "within": "_check_share_path"
     },
     {
-      "name": "a share path is not checked segment by segment (phase 5 review I2)",
+      "name": "a share path is not checked segment by segment",
       "file": "src/vam_mcp/hub_install.py",
       "find": "            seg in (\".\", \"..\")\n            or \":\" in seg\n",
       "replace": "            False\n            or False\n",
       "within": "_check_share_path"
     },
     {
-      "name": "a dot in a meta.json name is used (phase 5 review I3)",
+      "name": "a dot in a meta.json name is used",
       "file": "src/vam_mcp/hub_install.py",
       "find": "        if not _VAR_NAME_PART.match(value.strip()) or value.strip() != value.strip(\" \"):\n",
       "replace": "        if False:\n",
       "within": "_var_base_from_zip"
     },
     {
-      "name": "a renamed var's name is read from another read (phase 5 review minor 5)",
+      "name": "a renamed var's source path is not checked (a share or device path passes)",
       "file": "src/vam_mcp/hub_install.py",
       "find": "    check_local_path(str(source), network=network)\n    private = PrivateFiles(addon_dir.parent, HubInstallError)\n    private.check(source)\n    if not source.is_file():\n",
       "replace": "    private = PrivateFiles(addon_dir.parent, HubInstallError)\n    private.check(source)\n    if not source.is_file():\n",
       "within": "install_renamed_var"
     },
     {
-      "name": "a scene bundle is claimed as a renamed var (phase 5 review minor 6)",
+      "name": "a scene bundle is claimed as a renamed var",
       "file": "src/vam_mcp/hub_install.py",
       "find": "    if any(i.filename.lower().endswith(\".json\") and i is not metas[0] for i in top):\n        return None\n",
       "replace": "",
       "within": "_var_base_from_zip"
     },
     {
-      "name": "an unused version is accepted on a well-named var (phase 5 review I4)",
+      "name": "an unused version is accepted on a well-named var",
       "file": "src/vam_mcp/core_tools.py",
       "find": "        if is_var and is_well_named_var(path.name) and version is not None:\n",
       "replace": "        if False:\n",
       "within": "_install_local"
     },
     {
-      "name": "an oversize refusal has no denial (phase 5 review minor 7)",
+      "name": "an oversize refusal has no denial",
       "file": "src/vam_mcp/hub_install.py",
       "find": "            denial=InstallDenial.TOO_LARGE,\n",
       "replace": "",

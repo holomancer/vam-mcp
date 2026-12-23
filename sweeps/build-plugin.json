@@ -1,5 +1,5 @@
 {
-  "why": "P3-1 (audit 05 C2) + its review: the plugin build works from any VaM folder, FAILS loudly when the compiler, folder or a reference is missing, and a deterministic build is reproducible (fixed source order, pinned SDK) with a record --verify can check. Task 14a: the reproducible Roslyn build is the DEFAULT (for --check too); --framework-csc opts out and does not mix with --deterministic/--sdk; a missing SDK names the way out.",
+  "why": "The plugin build works from any VaM folder and FAILS loudly when the compiler, the folder or a reference is missing. The default Roslyn build is reproducible (fixed source order, pinned SDK) and writes a record that --verify can check, also for the build against the stand-in; --framework-csc opts out and does not mix with --deterministic or --sdk.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",
@@ -54,7 +54,7 @@
       "within": "_compile"
     },
     {
-      "name": "the default build loses /nostdlib+",
+      "name": "the framework build loses /nostdlib+",
       "file": "scripts/build_plugin.py",
       "find": "        return [\"/nologo\", \"/nostdlib+\", \"/noconfig\"",
       "replace": "        return [\"/nologo\", \"/noconfig\"",
@@ -75,7 +75,7 @@
       "within": "_flags"
     },
     {
-      "name": "the deterministic build optimises unlike the default",
+      "name": "the deterministic build optimises unlike the framework build",
       "file": "scripts/build_plugin.py",
       "find": "        \"-debug-\",\n",
       "replace": "        \"-debug-\",\n        \"-optimize+\",\n",
@@ -229,7 +229,7 @@
       "within": "_compile"
     },
     {
-      "name": "the default build is the framework csc again",
+      "name": "the default build is the framework csc",
       "file": "scripts/build_plugin.py",
       "find": "    deterministic = not args.framework_csc\n",
       "replace": "    deterministic = args.deterministic\n",
@@ -292,56 +292,56 @@
       "within": "verify"
     },
     {
-      "name": "D-081 review I1: an edited stand-in is not drift",
+      "name": "an edited stand-in is not drift",
       "file": "scripts/build_plugin.py",
       "find": "        elif here[name] != recorded[name]:\n            drift.append(",
       "replace": "        elif False:\n            drift.append(",
       "within": "stand_in_drift"
     },
     {
-      "name": "D-081 review I1: a missing stand-in lock is not drift",
+      "name": "a missing stand-in lock is not drift",
       "file": "scripts/build_plugin.py",
       "find": "        return [f\"cannot read {lock.name}, the record of the stand-in ({exc}); {fix}\"]",
       "replace": "        return []",
       "within": "stand_in_drift"
     },
     {
-      "name": "D-081 review I1: the lock omits the stand-in hashes",
+      "name": "the lock omits the stand-in hashes",
       "file": "scripts/build_plugin.py",
       "find": "    body = {\"sdk\": sdk, \"sources\": _stand_in_digests(src)}",
       "replace": "    body = {\"sdk\": sdk, \"sources\": {}}",
       "within": "write_stand_in_lock"
     },
     {
-      "name": "D-081 review I2: the stand-in build takes the newest SDK",
+      "name": "the stand-in build takes the newest SDK",
       "file": "scripts/build_plugin.py",
       "find": "        sdk = proven_sdk(STAND_IN_LOCK)\n",
       "replace": "        sdk = None\n",
       "within": "main"
     },
     {
-      "name": "D-081: verify accepts a changed stand-in source",
+      "name": "verify accepts a changed stand-in source",
       "file": "scripts/build_plugin.py",
       "find": "            elif here[name] != recorded[name]:\n                problems.append(",
       "replace": "            elif False:\n                problems.append(",
       "within": "verify"
     },
     {
-      "name": "D-081: a stand-in record needs a VaM to verify",
+      "name": "a stand-in record needs a VaM to verify",
       "file": "scripts/build_plugin.py",
       "find": "        needs_vam = not (isinstance(kind, dict) and kind.get(\"kind\") == \"stand-in\")\n",
       "replace": "        needs_vam = True\n",
       "within": "main"
     },
     {
-      "name": "D-081: a swapped DLL beside the record still verifies",
+      "name": "a swapped DLL beside the record still verifies",
       "file": "scripts/build_plugin.py",
       "find": "    if beside is not None and beside.is_file() and _sha256(beside) != want:",
       "replace": "    if False:",
       "within": "verify"
     },
     {
-      "name": "D-081: a DIFFERENT VaM build is not kept for diagnosis",
+      "name": "a DIFFERENT VaM build is not kept for diagnosis",
       "file": "scripts/build_plugin.py",
       "find": "                shutil.copyfile(vam_out, kept)\n",
       "replace": "",

@@ -1,5 +1,5 @@
 {
-  "why": "Task 14d: the server instructions name exactly the tools vam_invoke refuses (CLIENT_GATED_TOOLS), and the README's tool counts (always / with VPB) match the code.",
+  "why": "The server instructions name exactly the tools vam_invoke refuses (CLIENT_GATED_TOOLS), and the tool counts in docs/DEVELOPMENT.md (always, and with VPB) match the code.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",
@@ -26,14 +26,14 @@
       "within": "build_instructions"
     },
     {
-      "name": "the README miscounts the tools",
+      "name": "DEVELOPMENT.md miscounts the tools",
       "file": "docs/DEVELOPMENT.md",
       "find": "publishes 81 tools (85 with VPB installed)",
       "replace": "publishes 80 tools (85 with VPB installed)",
       "within": "<file>"
     },
     {
-      "name": "the README miscounts the VPB tools",
+      "name": "DEVELOPMENT.md miscounts the tools with VPB",
       "file": "docs/DEVELOPMENT.md",
       "find": "publishes 81 tools (85 with VPB installed)",
       "replace": "publishes 81 tools (84 with VPB installed)",

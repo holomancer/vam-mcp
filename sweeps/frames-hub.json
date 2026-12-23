@@ -1,5 +1,5 @@
 {
-  "why": "Spec 2026-11-20 frame-stats, hub: status is a read, any session may stop a run, the starter's lease release stops it, and a run already stopped is not stopped again.",
+  "why": "The status of a frames run is a read, any session may stop a run, the starter's lease release stops it, and a run already stopped is not stopped again.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",

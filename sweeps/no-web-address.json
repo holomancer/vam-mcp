@@ -1,5 +1,5 @@
 {
-  "why": "Network is a human opt-in (D-048). Live 2026-11-15: set_param stored 'zz:/x.png' on an ImagePanel url (Mono keeps a mid-path colon). A URL SPOT -- a url param, its own text box, a storable_json trigger action aimed at one, the audio library's clips[].url -- takes only a file (UrlScopeError: no web address, host or network share; a local drive is fine); other text is text (refusal audit phase 2, D-053); only a value already at a url spot round-trips.",
+  "why": "The generic tools never point VaM at a web address. Every URL SPOT (a url param, its own text box, a storable_json trigger action aimed at one, the audio library's clips[].url) takes only a file: no web address, host or network share, while a local drive is fine. Text anywhere else is only text, and a value already at a url spot may round-trip.",
   "command": [
     "dotnet",
     "test",

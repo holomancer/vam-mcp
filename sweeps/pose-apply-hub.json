@@ -1,5 +1,5 @@
 {
-  "why": "P7-07 hub side: every controller (and the root grounding moves) and every param authorized through _authorize_op (params audio-gated); one denial refuses the whole pose; never batched; nested shape and option types refused rather than ignored; D-034's ceiling keyed on provider kind.",
+  "why": "Every controller of a pose (and the root that grounding moves) and every param is authorized through _authorize_op, params with the audio check, and one denial refuses the whole pose. A pose is never batched, nested shapes and mistyped options are refused rather than ignored, and the larger tool ceiling holds only for the core provider.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",

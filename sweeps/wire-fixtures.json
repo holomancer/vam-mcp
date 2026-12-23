@@ -1,5 +1,5 @@
 {
-  "why": "Pre-launch spec 8: the recorded wire fixtures must notice when the hub starts sending something different, or stops reading what the bridge answers.",
+  "why": "The recorded wire fixtures must notice when the hub starts sending something different, or stops reading what the bridge answers.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",

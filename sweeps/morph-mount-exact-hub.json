@@ -1,5 +1,5 @@
 {
-  "why": "P8-06: the hub publishes find_morphs.exact and mount_package kind 'morph'.",
+  "why": "The hub publishes find_morphs' exact option and mount_package's kind 'morph'.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",

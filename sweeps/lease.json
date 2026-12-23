@@ -1,5 +1,5 @@
 {
-  "why": "P6-09 / D-032 (2026-10-08): the VaM lease is a FILE that two independent implementations (the hub and the scene-builder's vamctl) read and write, so every rule of docs/lease/SPEC.md has to be pinned by a test that FAILS when the rule is broken -- a rule only one reader happens to follow is a rule the other will break silently. Each mutation below breaks one stated rule.",
+  "why": "The VaM lease is a FILE that any tool driving the same VaM may read and write, so every rule of docs/lease/SPEC.md is pinned by a test that FAILS when the rule is broken: a rule only one reader follows is a rule another breaks silently. Each mutation breaks one stated rule.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",
@@ -116,7 +116,7 @@
       "within": "set_human"
     },
     {
-      "name": "the POSIX process name 'claude' is not recognised",
+      "name": "a process named plain 'claude' is not recognised",
       "file": "src/vam_mcp/lease.py",
       "find": "        if name.lower() in (\"claude.exe\", \"claude\"):",
       "replace": "        if name.lower() in (\"claude.exe\",):",
@@ -144,21 +144,21 @@
       "within": "set_human"
     },
     {
-      "name": "D-096 review round 1: release ignores the hold it is asked to end",
+      "name": "release ignores the hold it is asked to end",
       "file": "src/vam_mcp/lease.py",
       "find": "            return only is None or entry.get(\"hold_id\") == only\n",
       "replace": "            return True\n",
       "within": "ours"
     },
     {
-      "name": "D-096 review round 1: every acquisition has the same hold id",
+      "name": "every acquisition has the same hold id",
       "file": "src/vam_mcp/lease.py",
       "find": "    return secrets.token_hex(8)\n",
       "replace": "    return \"same\"\n",
       "within": "new_hold_id"
     },
     {
-      "name": "D-096 review round 1: the lease status shows the hold id",
+      "name": "the lease status shows the hold id",
       "file": "src/vam_mcp/lease.py",
       "find": "        \"holder\": shown(holder),",
       "replace": "        \"holder\": holder,",

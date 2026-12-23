@@ -1,5 +1,5 @@
 {
-  "why": "P7-01..03 (2026-10-09): three verdicts contradicted their own numbers live -- stable before the window elapsed, micrometre jitter called MOVING, and held:true on a frozen body. Each mutation below restores one of those lies, or a step of its fix.",
+  "why": "A verdict must agree with its own numbers: never stable before the window has elapsed, micrometre jitter is not MOVING, and held is not claimed on a frozen body. Each mutation makes a verdict claim more than was measured.",
   "command": [
     "dotnet",
     "test",
@@ -9,7 +9,7 @@
   ],
   "mutations": [
     {
-      "name": "a trailing window is judged before it has elapsed (the live P7-01 bug)",
+      "name": "a trailing window is judged before it has elapsed",
       "file": "bepinex/SamplingOps.cs",
       "find": "            if (times.Count == 0 || times[0] > cutoff) return false;\n",
       "replace": "",
@@ -23,7 +23,7 @@
       "within": "TrailingRangeWithin"
     },
     {
-      "name": "jitter below the noise floor is called motion (the live P7-02 bug)",
+      "name": "jitter below the noise floor is called motion",
       "file": "bepinex/SamplingOps.cs",
       "find": "                else if (range <= noiseFloor)",
       "replace": "                else if (false)",
@@ -51,7 +51,7 @@
       "within": "SampleCo"
     },
     {
-      "name": "a frozen atom is not detected (the live P7-03 bug)",
+      "name": "a frozen atom is not detected",
       "file": "bepinex/TransformOps.cs",
       "find": "                bool frozen = atom.isPhysicsFrozen;",
       "replace": "                bool frozen = false;",

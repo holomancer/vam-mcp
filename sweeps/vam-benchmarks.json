@@ -1,5 +1,5 @@
 {
-  "why": "Spec 2026-11-20 vam-benchmarks: the nine names only, alone (no scene/VR), the .bat args + our log, the old log emptied (no stale line), the record names the benchmark and the prefs hash; wait reads only a benchmark launch's own log, fails on a dead VaM, says when its time is an upper bound, reports prefs and memory; close parses the log into lastRun with how VaM stopped and prefs at close; the parser keeps unknown fields and names missing ones; the default wait is twice the slowest measured benchmark, rounded up to 30 s.",
+  "why": "vam_process can launch VaM's nine built-in benchmarks, by those names only and without a scene or VR. A result must come from this launch: the old log is emptied, only a benchmark launch's own log is read, and a VaM that died ends the wait. The parser keeps unknown fields and names missing ones, and the reply says when its time is an upper bound and whether VaM's prefs changed. The default wait is twice the slowest measured benchmark, rounded up to 30 s.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",
@@ -147,49 +147,49 @@
       "within": "_wait_for_benchmark"
     },
     {
-      "name": "I1: a truncated value passes as a number",
+      "name": "a truncated value passes as a number",
       "file": "src/vam_mcp/vam_benchmark.py",
       "find": "        if _NUMBER.fullmatch(raw):\n",
       "replace": "        if _NUMBER.match(raw):\n",
       "within": "parse_result"
     },
     {
-      "name": "I1: a fractional target framerate is truncated",
+      "name": "a fractional target framerate is truncated",
       "file": "src/vam_mcp/vam_benchmark.py",
       "find": "    if target and _INT.fullmatch(target[\"value\"]):\n",
       "replace": "    if target and _INT.match(target[\"value\"]):\n",
       "within": "parse_result"
     },
     {
-      "name": "M6: an unknown label overwrites a known field",
+      "name": "an unknown label overwrites a known field",
       "file": "src/vam_mcp/vam_benchmark.py",
       "find": "            key = label  # an unknown label never overwrites a known field: it keeps its own text\n",
       "replace": "            pass\n",
       "within": "parse_result"
     },
     {
-      "name": "I2: a forced close of an exited benchmark loses it",
+      "name": "a forced close of an exited benchmark loses it",
       "file": "src/vam_mcp/vam_process.py",
       "find": "    if (ours or not running) and vam_root is not None:\n",
       "replace": "    if ours and vam_root is not None:\n",
       "within": "_force_close"
     },
     {
-      "name": "M2: a line written as VaM exits is lost",
+      "name": "a line written as VaM exits is lost",
       "file": "src/vam_mcp/router.py",
       "find": "                if line is not None:\n                    break\n                raise HubToolError(\n",
       "replace": "                if False:\n                    break\n                raise HubToolError(\n",
       "within": "_wait_for_benchmark"
     },
     {
-      "name": "M1: a missing start time reads as gone",
+      "name": "a missing start time reads as gone",
       "file": "src/vam_mcp/router.py",
       "find": "ops.is_vam(pid) and (started is None or same_start(ops.started(pid), started))",
       "replace": "ops.is_vam(pid) and same_start(ops.started(pid), started)",
       "within": "_wait_for_benchmark"
     },
     {
-      "name": "M3: benchmark with vr reaches launch",
+      "name": "benchmark with vr reaches launch",
       "file": "src/vam_mcp/router.py",
       "find": "                if arguments.get(\"benchmark\") and (arguments.get(\"path\") or arguments.get(\"vr\")):\n",
       "replace": "                if False:\n",

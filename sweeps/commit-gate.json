@@ -1,5 +1,5 @@
 {
-  "why": "Pre-launch Task 5: with the arm removed, the commit token is the only thing between a preview and an irreversible commit (load, overwrite or restore a scene, remove an atom). Its guards: single use, bound to the session that previewed, to the exact operation and arguments, and to the scene's atom list at preview time, with a short expiry; and the commit re-reads the scene hash at commit time. Each mutation breaks one the way a real bug would.",
+  "why": "The commit token ties an irreversible commit (load, overwrite or restore a scene, overwrite a look, remove an atom) to its preview. It is single use, expires soon, and is bound to the session that previewed, to the exact operation and arguments, and to the scene's atom list at preview time, which the commit reads again. Each mutation breaks one of these the way a real bug would.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",

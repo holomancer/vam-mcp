@@ -1,5 +1,5 @@
 {
-  "why": "Task 13 review M1/M2: the camera reply says when the hub put the view back, and the tool explains its two positions.",
+  "why": "The camera's reply says when the hub put the user's view back.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",

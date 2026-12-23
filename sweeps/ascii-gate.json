@@ -1,5 +1,5 @@
 {
-  "why": "AGENTS.md principle 8, narrowed to PowerShell and enforced (user, 2026-08-24). The repo-invariant half of this gate CANNOT FAIL today -- there are zero PowerShell files here -- so the scanner is the only part carrying real weight, and a scanner nobody has broken on purpose is a scanner nobody has tested. Each mutation below is a way the gate could go quietly green while non-ASCII sailed through: the wrong comparison, only the first offender reported, an undecodable file swallowed, the generated-directory exclusion eating everything. NOTE: two anchors here were re-pointed after `ruff format` collapsed the comprehension onto one line -- the harness reported them as ERRORS rather than skipping them, which is exactly why a missing anchor must never be silent.",
+  "why": "PowerShell files must be ASCII, because Windows PowerShell 5.1 reads a UTF-8 file without a BOM as ANSI. The repo holds no PowerShell file, so the check of the repo itself cannot fail and the scanner's own tests carry the weight. Each mutation is a way for the scanner to pass non-ASCII text, misreport it, or skip a file.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",

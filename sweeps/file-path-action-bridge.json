@@ -1,5 +1,5 @@
 {
-  "why": "Refusal audit phase 1, inventory #11: a file-path action runs with its path checked like a url param (inside the VaM install or a package address).",
+  "why": "A file-path action runs with its path checked like a url param: inside the VaM install, or a package address.",
   "command": [
     "dotnet",
     "test",
@@ -30,7 +30,7 @@
       "within": "InvokeFilePathAction"
     },
     {
-      "name": "file-path actions are refused again",
+      "name": "file-path actions are refused",
       "file": "bepinex/AtomOps.cs",
       "find": "                return InvokeFilePathAction(args, storable, action, kind, content);\n",
       "replace": "                return Err(\"bad_request\", \"refused\", content);\n",

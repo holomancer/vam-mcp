@@ -1,5 +1,5 @@
 {
-  "why": "G-037 smalls, the bridge: set_param range/morph honesty, worn_items character, audio_info time, physicsPaused, wear built-ins, plugin pinning, the batch mount.",
+  "why": "The bridge reports what VaM did, not what was asked: set_param says when a range was widened or clamped and when a morph is for the other gender, worn_items names the character, audio_info gives the play time, and a pause of the physics names what holds it. wear takes VaM's built-in toggles, add_plugin pins a '.latest' url and says so, and a batch mount answers for each package.",
   "command": [
     "dotnet",
     "test",
@@ -30,7 +30,7 @@
       "within": "SetFloatParam"
     },
     {
-      "name": "a clamp at the held bound is no effect again",
+      "name": "a clamp at the held bound reads as no effect",
       "file": "bepinex/ParamRangeOps.cs",
       "find": "            if (!clamped\n                && JudgeReadBack",
       "replace": "            if (true\n                && JudgeReadBack",

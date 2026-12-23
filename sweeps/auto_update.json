@@ -1,5 +1,5 @@
 {
-  "why": "1.2 spec A1-A5, A8, F5, F6 (plan Task 4): auto-update changes a user's install with no person asking. So each reason decide gives (off, not the bundle, nothing newer, rolled back, already applied or staged, a failure's day, an unknown protocol, VaM running for another wire, an AI app attached for another attach), the once-per-version record and the day's wait after a failure, the busy lock that is not a failure, a failed check acted on by nothing, and the ordering of a different-wire pass (the update lock, then the lease, VaM checked under it and again just before the switch, hub then plugin, recorded, the lease then the lock given back last) are each pinned here. The review of Task 4 added: the AI-session count read again before a switch to another attach protocol, the hub's memory of what it recorded (never a loop when the file cannot be written), the record waiting for the lock, a failed package reported failed, the lease-file wait logged once, and the daily check turned on without a restart. The re-review added: the file's record trusted only when no write of this hub failed and it is not dated ahead, a last-moment hold returned as held, and another attach protocol asking for the restart that waits for no attached AI app. The PR A final review added: the file gated per section (a bad field, a longer list, a newer hub's result word or keys never cost the rolled-back list, and what is unread is written back), the pass reading strictly and doing nothing when it cannot, the hub's union of rolled-back versions, the screen again inside the update lock, the release source check, the no_lease_file hold, and a repeated runner failure logged once. Its re-review added: a rollback's record retried and then kept in a pending note that the pass reads and the next write folds in, a record that is not a JSON object (or not UTF-8) holding auto until a person's change, and the bounds on unknown key names and on the hub's memory of rollbacks.",
+  "why": "Auto-update changes a user's install with no person asking, so every reason not to act is pinned: it is off, the install is not the bundle, nothing is newer, the version was rolled back or already has a result, a failure's day is not over, the check failed, the release comes from another source or names no protocol, or VaM or an attached AI app still needs the current protocol. The pass holds the update lock (then the lease, for another wire protocol) and looks at VaM and the attached apps again just before the switch. Its record outlives a failed write, a damaged file, fields from a newer hub and a clock that moved, so a version you rolled back from never comes back by itself and no failure loops.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",
@@ -14,14 +14,14 @@
   ],
   "mutations": [
     {
-      "name": "D-095: health says a non-bundle release installs itself",
+      "name": "health says a non-bundle release installs itself",
       "file": "src/vam_mcp/update_check.py",
       "find": "\"auto_update\": settings.auto and kind == \"bundle\",",
       "replace": "\"auto_update\": settings.auto,",
       "within": "update_view"
     },
     {
-      "name": "D-095: auto_update is off by default again",
+      "name": "auto_update is off by default",
       "file": "src/vam_mcp/operator_config.py",
       "find": "auto = _read_bool(present, ENV_AUTO_UPDATE, default=True)",
       "replace": "auto = _read_bool(present, ENV_AUTO_UPDATE, default=False)",
@@ -308,756 +308,756 @@
       "within": "run_auto_update"
     },
     {
-      "name": "Important 1: an AI app attached before the switch is not seen",
+      "name": "an AI app attached before the switch is not seen",
       "file": "src/vam_mcp/auto_update.py",
       "find": "        if sessions_now is not None and sessions_now() > 0:",
       "replace": "        if False:",
       "within": "guarded"
     },
     {
-      "name": "Important 1: one AI app attached at the switch is not counted",
+      "name": "one AI app attached at the switch is not counted",
       "file": "src/vam_mcp/auto_update.py",
       "find": "        if sessions_now is not None and sessions_now() > 0:",
       "replace": "        if sessions_now is not None and sessions_now() > 1:",
       "within": "guarded"
     },
     {
-      "name": "Important 1: the same-wire apply does not read the count again",
+      "name": "the same-wire apply does not read the count again",
       "file": "src/vam_mcp/auto_update.py",
       "find": "        last = _last_moment(install.try_out, ops=None, sessions_now=guard_sessions)",
       "replace": "        last = _last_moment(install.try_out, ops=None, sessions_now=None)",
       "within": "run_pass"
     },
     {
-      "name": "Important 1: the lease-path apply does not read the count again",
+      "name": "the lease-path apply does not read the count again",
       "file": "src/vam_mcp/auto_update.py",
       "find": "            install, release, record, sessions_now=guard_sessions, memory=memory",
       "replace": "            install, release, record, sessions_now=None, memory=memory",
       "within": "run_pass"
     },
     {
-      "name": "Important 1: an equal attach protocol is held for attached AI apps",
+      "name": "an equal attach protocol is held for attached AI apps",
       "file": "src/vam_mcp/auto_update.py",
       "find": "    guard_sessions = sessions_now if attach_changes else None",
       "replace": "    guard_sessions = sessions_now",
       "within": "run_pass"
     },
     {
-      "name": "Important 1: an AI app attached at the switch is recorded as a failure",
+      "name": "an AI app attached at the switch is recorded as a failure",
       "file": "src/vam_mcp/auto_update.py",
       "find": "    except _AiAttached:\n        return (\"held\", \"ai_app_attached\")",
       "replace": "    except _AiAttached:\n        return (\"failed\", \"attached\")",
       "within": "_apply_once"
     },
     {
-      "name": "Important 2: the hub's memory is not consulted",
+      "name": "the hub's memory is not consulted",
       "file": "src/vam_mcp/auto_update.py",
       "find": "    return _with_memory(state, memory, now)",
       "replace": "    return state",
       "within": "_known"
     },
     {
-      "name": "Important 2: a record that could not be written is not remembered",
+      "name": "a record that could not be written is not remembered",
       "file": "src/vam_mcp/auto_update.py",
       "find": "            written = change(AutoState(last=memory.last, next_try_at=memory.next_try_at))",
       "replace": "            return",
       "within": "record"
     },
     {
-      "name": "Important 2: an older memory overrides the file",
+      "name": "an older memory overrides the file",
       "file": "src/vam_mcp/auto_update.py",
       "find": "        and last.at <= file_last.at <= now + update_check.CLOCK_SLACK_S\n",
       "replace": "        and False\n",
       "within": "_with_memory"
     },
     {
-      "name": "Important 2: the runner forgets between passes",
+      "name": "the runner forgets between passes",
       "file": "src/vam_mcp/auto_update.py",
       "find": "                memory=memory,",
       "replace": "                memory=Memory(),",
       "within": "run_auto_update"
     },
     {
-      "name": "Minor 1: the record does not wait for the update lock",
+      "name": "the record does not wait for the update lock",
       "file": "src/vam_mcp/auto_update.py",
       "find": "                written = update_state(path, change, wait=update_apply.BUSY_WAIT_S)",
       "replace": "                written = update_state(path, change, wait=0)",
       "within": "record"
     },
     {
-      "name": "Minor 2: the record under the lock takes the lock again",
+      "name": "the record under the lock takes the lock again",
       "file": "src/vam_mcp/auto_update.py",
       "find": "                written = update_state_held(path, change)",
       "replace": "                written = update_state(path, change, wait=0)",
       "within": "record"
     },
     {
-      "name": "Minor 2: the lease path does not take the update lock",
+      "name": "the lease path does not take the update lock",
       "file": "src/vam_mcp/auto_update.py",
       "find": "        with update_apply._one_at_a_time(install.env, wait=0):",
       "replace": "        with (\n            update_apply.contextlib.nullcontext()\n            if decision.lease\n            else update_apply._one_at_a_time(install.env, wait=0)\n        ):",
       "within": "run_pass"
     },
     {
-      "name": "Minor 2: a busy lock on the lease path is not caught",
+      "name": "a busy lock on the lease path is not caught",
       "file": "src/vam_mcp/auto_update.py",
       "find": "    except update_apply.UpdateBusy:\n        logger.debug(\"auto-update: an update or rollback is running; the next pass tries again\")\n        return None\n    if outcome is None:",
       "replace": "    except ValueError:\n        logger.debug(\"auto-update: an update or rollback is running; the next pass tries again\")\n        return None\n    if outcome is None:",
       "within": "run_pass"
     },
     {
-      "name": "Minor 3: a protocol download that failed reads as an apply",
+      "name": "a protocol download that failed reads as an apply",
       "file": "src/vam_mcp/auto_update.py",
       "find": "        return failed(\"unverified_package\")",
       "replace": "        return apply(\"both\")",
       "within": "run_pass"
     },
     {
-      "name": "Minor 4: the lease-file wait is logged every pass",
+      "name": "the lease-file wait is logged every pass",
       "file": "src/vam_mcp/auto_update.py",
       "find": "    if key in memory.said:",
       "replace": "    if False:",
       "within": "_say_once"
     },
     {
-      "name": "Minor 5: a check off at start never comes back on",
+      "name": "a check off at start never comes back on",
       "file": "src/vam_mcp/update_check.py",
       "find": "    reason = _fixed_skip()\n    if reason:",
       "replace": "    reason = _fixed_skip() or _setting_skip(env)\n    if reason:",
       "within": "run_daily"
     },
     {
-      "name": "Re-review minor: a future-dated record in the file is trusted",
+      "name": "a future-dated record in the file is trusted",
       "file": "src/vam_mcp/auto_update.py",
       "find": "        and last.at <= file_last.at <= now + update_check.CLOCK_SLACK_S\n",
       "replace": "        and last.at <= file_last.at\n",
       "within": "_with_memory"
     },
     {
-      "name": "Re-review minor: an older record in the file wins over the memory",
+      "name": "an older record in the file wins over the memory",
       "file": "src/vam_mcp/auto_update.py",
       "find": "        and last.at <= file_last.at <= now + update_check.CLOCK_SLACK_S\n",
       "replace": "        and file_last.at <= now + update_check.CLOCK_SLACK_S\n",
       "within": "_with_memory"
     },
     {
-      "name": "Re-review minor: no clock slack for a record a little ahead",
+      "name": "no clock slack for a record a little ahead",
       "file": "src/vam_mcp/auto_update.py",
       "find": "        and last.at <= file_last.at <= now + update_check.CLOCK_SLACK_S\n",
       "replace": "        and last.at <= file_last.at <= now\n",
       "within": "_with_memory"
     },
     {
-      "name": "Re-review minor: a failed write does not make the memory win",
+      "name": "a failed write does not make the memory win",
       "file": "src/vam_mcp/auto_update.py",
       "find": "        not memory.write_failed\n",
       "replace": "        True\n",
       "within": "_with_memory"
     },
     {
-      "name": "Re-review minor: a failed write is not noted",
+      "name": "a failed write is not noted",
       "file": "src/vam_mcp/auto_update.py",
       "find": "            memory.write_failed = True\n",
       "replace": "            pass\n",
       "within": "record"
     },
     {
-      "name": "Re-review minor: a write that lands does not clear the note",
+      "name": "a write that lands does not clear the note",
       "file": "src/vam_mcp/auto_update.py",
       "find": "            memory.write_failed = False\n",
       "replace": "            pass\n",
       "within": "record"
     },
     {
-      "name": "Re-review nit: a hold at the last moment returns apply",
+      "name": "a hold at the last moment returns apply",
       "file": "src/vam_mcp/auto_update.py",
       "find": "        return held(outcome[1] or \"\")",
       "replace": "        return decision",
       "within": "run_pass"
     },
     {
-      "name": "Follow-on: another attach protocol asks for the plain restart",
+      "name": "another attach protocol asks for the plain restart",
       "file": "src/vam_mcp/auto_update.py",
       "find": "        install = replace(install, restart=install.restart_detached)",
       "replace": "        pass",
       "within": "run_pass"
     },
     {
-      "name": "Final review: the apply takes the update lock again",
+      "name": "the apply takes the update lock again",
       "file": "src/vam_mcp/auto_update.py",
       "find": "        out = update_apply.apply_held(\n            install, release.version, \"both\", release=release, by_auto=True\n        )",
       "replace": "        out = update_apply.apply(\n            install, release.version, \"both\", release=release, by_auto=True, wait=0\n        )",
       "within": "_apply_once"
     },
     {
-      "name": "Final review I1a: the pass reads the file leniently",
+      "name": "the pass reads the file leniently",
       "file": "src/vam_mcp/auto_update.py",
       "find": "        state = _read_strict(path)\n    except OSError as exc:",
       "replace": "        state = read_state(path)\n    except OSError as exc:",
       "within": "_known"
     },
     {
-      "name": "Final review I1a: an unreadable file is acted on as no record",
+      "name": "an unreadable file is acted on as no record",
       "file": "src/vam_mcp/auto_update.py",
       "find": "    except _Unreadable:\n        return None\n    world = world_now(install)",
       "replace": "    except _Unreadable:\n        state = AutoState()\n    world = world_now(install)",
       "within": "run_pass"
     },
     {
-      "name": "Final review I1b: no screen inside the lock",
+      "name": "no screen inside the lock",
       "file": "src/vam_mcp/auto_update.py",
       "find": "            if again is not None:\n                return _said_skip(memory, release.version, again)",
       "replace": "            if False:\n                return _said_skip(memory, release.version, again)",
       "within": "run_pass"
     },
     {
-      "name": "Final review I1b: a file unreadable inside the lock is acted on",
+      "name": "a file unreadable inside the lock is acted on",
       "file": "src/vam_mcp/auto_update.py",
       "find": "            except _Unreadable:\n                return None\n            if again",
       "replace": "            except _Unreadable:\n                again = None\n            if again",
       "within": "run_pass"
     },
     {
-      "name": "Final review I1: an unknown result word counts as a retry",
+      "name": "an unknown result word counts as a retry",
       "file": "src/vam_mcp/auto_update.py",
       "find": "    if last is not None and last.version == latest and last.result not in (\"held\", \"failed\"):",
       "replace": "    if last is not None and last.version == latest and last.result in (\"applied\", \"staged\"):",
       "within": "screen"
     },
     {
-      "name": "Final review I1: a result word a newer hub wrote is not kept",
+      "name": "a result word a newer hub wrote is not kept",
       "file": "src/vam_mcp/auto_update.py",
       "find": "    if not isinstance(result, str) or _REASON.fullmatch(result) is None:",
       "replace": "    if result not in RESULTS:",
       "within": "_last"
     },
     {
-      "name": "Final review I1: a bad version or time in last costs the whole file",
+      "name": "a bad version or time in last costs the whole file",
       "file": "src/vam_mcp/auto_update.py",
       "find": "    except _Bad:\n        return None\n    result = value.get(\"result\")",
       "replace": "    except _Bad:\n        raise\n    result = value.get(\"result\")",
       "within": "_last"
     },
     {
-      "name": "Final review I1: a bad error costs the whole file",
+      "name": "a bad error costs the whole file",
       "file": "src/vam_mcp/auto_update.py",
       "find": "        error=_or_none(_error, value.get(\"error\")),",
       "replace": "        error=_error(value.get(\"error\")),",
       "within": "_last"
     },
     {
-      "name": "Final review I1: a bad reason costs the whole file",
+      "name": "a bad reason costs the whole file",
       "file": "src/vam_mcp/auto_update.py",
       "find": "        reason=_or_none(_reason, value.get(\"reason\")),",
       "replace": "        reason=_reason(value.get(\"reason\")),",
       "within": "_last"
     },
     {
-      "name": "Final review I1: a bad wait costs the whole file",
+      "name": "a bad wait costs the whole file",
       "file": "src/vam_mcp/auto_update.py",
       "find": "        next_try_at=_or_time(doc.get(\"next_try_at\")),",
       "replace": "        next_try_at=None if doc.get(\"next_try_at\") is None else _time(doc[\"next_try_at\"]),",
       "within": "_gate"
     },
     {
-      "name": "Final review I1: a longer list is refused whole",
+      "name": "a longer list is refused whole",
       "file": "src/vam_mcp/auto_update.py",
       "find": "    for item in value[-MAX_ROLLED_BACK:]:",
       "replace": "    if len(value) > MAX_ROLLED_BACK:\n        raise _Bad\n    for item in value:",
       "within": "_rolled_back"
     },
     {
-      "name": "Final review I1: a longer list keeps its oldest",
+      "name": "a longer list keeps its oldest",
       "file": "src/vam_mcp/auto_update.py",
       "find": "    for item in value[-MAX_ROLLED_BACK:]:",
       "replace": "    for item in value[:MAX_ROLLED_BACK]:",
       "within": "_rolled_back"
     },
     {
-      "name": "Final review I1: an entry that is not a version costs the list",
+      "name": "an entry that is not a version costs the list",
       "file": "src/vam_mcp/auto_update.py",
       "find": "        except _Bad:\n            if _small(item, MAX_OTHER_ENTRY_CHARS):",
       "replace": "        except _Bad:\n            raise\n            if _small(item, MAX_OTHER_ENTRY_CHARS):",
       "within": "_rolled_back"
     },
     {
-      "name": "Final review I1: entries it cannot read are not kept",
+      "name": "entries it cannot read are not kept",
       "file": "src/vam_mcp/auto_update.py",
       "find": "                other.append(item)",
       "replace": "                pass",
       "within": "_rolled_back"
     },
     {
-      "name": "Final review I1: an entry of any size is kept",
+      "name": "an entry of any size is kept",
       "file": "src/vam_mcp/auto_update.py",
       "find": "            if _small(item, MAX_OTHER_ENTRY_CHARS):",
       "replace": "            if True:",
       "within": "_rolled_back"
     },
     {
-      "name": "Final review I1: unread entries are not written back",
+      "name": "unread entries are not written back",
       "file": "src/vam_mcp/auto_update.py",
       "find": "    doc[\"rolled_back_from\"] = other + list(state.rolled_back_from)",
       "replace": "    doc[\"rolled_back_from\"] = list(state.rolled_back_from)",
       "within": "_doc"
     },
     {
-      "name": "Final review I1: unknown keys are not kept",
+      "name": "unknown keys are not kept",
       "file": "src/vam_mcp/auto_update.py",
       "find": "        if key not in KNOWN_KEYS\n        and len(key)",
       "replace": "        if False\n        and len(key)",
       "within": "_extra"
     },
     {
-      "name": "Final review I1: an unknown value of any size is kept",
+      "name": "an unknown value of any size is kept",
       "file": "src/vam_mcp/auto_update.py",
       "find": "        and _small(value, MAX_EXTRA_CHARS)",
       "replace": "        and True",
       "within": "_extra"
     },
     {
-      "name": "Final review I1: a known key is kept as unknown",
+      "name": "a known key is kept as unknown",
       "file": "src/vam_mcp/auto_update.py",
       "find": "        if key not in KNOWN_KEYS\n        and len(key)",
       "replace": "        if True\n        and len(key)",
       "within": "_extra"
     },
     {
-      "name": "Final review I1: any number of unknown keys is kept",
+      "name": "any number of unknown keys is kept",
       "file": "src/vam_mcp/auto_update.py",
       "find": "    return tuple(kept[:MAX_EXTRA_KEYS])",
       "replace": "    return tuple(kept)",
       "within": "_extra"
     },
     {
-      "name": "Final review I1: unknown keys are not written back",
+      "name": "unknown keys are not written back",
       "file": "src/vam_mcp/auto_update.py",
       "find": "        if key not in KNOWN_KEYS:\n            doc[key] = value",
       "replace": "        if False:\n            doc[key] = value",
       "within": "_doc"
     },
     {
-      "name": "Final review I1c: the rolled-back versions read are not remembered",
+      "name": "the rolled-back versions read are not remembered",
       "file": "src/vam_mcp/auto_update.py",
       "find": "        memory.rolled_back[version] = None",
       "replace": "        pass",
       "within": "_with_memory"
     },
     {
-      "name": "Final review I1c: the remembered versions are not screened",
+      "name": "the remembered versions are not screened",
       "file": "src/vam_mcp/auto_update.py",
       "find": "    state = replace(state, rolled_back_from=state.rolled_back_from + missing)",
       "replace": "    pass",
       "within": "_with_memory"
     },
     {
-      "name": "Final review M1: a release from another source is applied",
+      "name": "a release from another source is applied",
       "file": "src/vam_mcp/auto_update.py",
       "find": "    if other_source(release) is not None:\n        return skip(\"other_source\")",
       "replace": "    if False:\n        return skip(\"other_source\")",
       "within": "screen"
     },
     {
-      "name": "Final review M1: every source counts as this hub's",
+      "name": "every source counts as this hub's",
       "file": "src/vam_mcp/auto_update.py",
       "find": "        if asset.repo != wanted:",
       "replace": "        if False:",
       "within": "other_source"
     },
     {
-      "name": "Final review M1: health does not say other_source",
+      "name": "health does not say other_source",
       "file": "src/vam_mcp/auto_update.py",
       "find": "    elsewhere = other_source(release) if settings.auto and release is not None else None",
       "replace": "    elsewhere = None",
       "within": "health_view"
     },
     {
-      "name": "Final review M1: health is not given the cached release",
+      "name": "health is not given the cached release",
       "file": "src/vam_mcp/update_check.py",
       "find": "            release=release_from_state(read_state(state_path(env))) if settings.auto else None,",
       "replace": "            release=None,",
       "within": "auto_update_block"
     },
     {
-      "name": "Final review M1: doctor does not say other_source",
+      "name": "doctor does not say other_source",
       "file": "src/vam_mcp/doctor.py",
       "find": "    if block.get(\"other_source\"):",
       "replace": "    if False:",
       "within": "_auto_update_detail"
     },
     {
-      "name": "Final review M2: no lease file is not recorded",
+      "name": "no lease file is not recorded",
       "file": "src/vam_mcp/auto_update.py",
       "find": "        outcome: Outcome = (\"held\", \"no_lease_file\")\n        record(outcome, lock_held=True)",
       "replace": "        outcome: Outcome = (\"held\", \"no_lease_file\")",
       "within": "_apply_under_lease"
     },
     {
-      "name": "Final review M4: a repeated failure is logged at warning every pass",
+      "name": "a repeated failure is logged at warning every pass",
       "file": "src/vam_mcp/auto_update.py",
       "find": "            level = logging.DEBUG if key in memory.said else logging.WARNING",
       "replace": "            level = logging.WARNING",
       "within": "run_auto_update"
     },
     {
-      "name": "Final review M4: a new kind of failure is logged at debug",
+      "name": "a new kind of failure is logged at debug",
       "file": "src/vam_mcp/auto_update.py",
       "find": "            key = (memory.current, f\"pass failed: {type(exc).__name__}\")",
       "replace": "            key = (memory.current, \"pass failed\")",
       "within": "run_auto_update"
     },
     {
-      "name": "Residual 1: the rollback's record is tried once",
+      "name": "the rollback's record is tried once",
       "file": "src/vam_mcp/update_apply.py",
       "find": "    for attempt in range(RECORD_TRIES):",
       "replace": "    for attempt in range(1):",
       "within": "_rollback_record"
     },
     {
-      "name": "Residual 1: no pause between the record's tries",
+      "name": "no pause between the record's tries",
       "file": "src/vam_mcp/update_apply.py",
       "find": "            _sleep(RECORD_PAUSE_S)",
       "replace": "            pass",
       "within": "_rollback_record"
     },
     {
-      "name": "Residual 1: a record that never lands keeps no pending note",
+      "name": "a record that never lands keeps no pending note",
       "file": "src/vam_mcp/update_apply.py",
       "find": "    return bool(note) and auto_update.note_pending(path, note)",
       "replace": "    return False",
       "within": "_rollback_record"
     },
     {
-      "name": "Residual 1: the record is tried fewer times",
+      "name": "the rollback's record is tried fewer times",
       "file": "src/vam_mcp/update_apply.py",
       "find": "RECORD_TRIES = 5",
       "replace": "RECORD_TRIES = 3",
       "within": "RECORD_TRIES"
     },
     {
-      "name": "Residual 1: the record's pause is shorter",
+      "name": "the record's pause is shorter",
       "file": "src/vam_mcp/update_apply.py",
       "find": "RECORD_PAUSE_S = 0.5",
       "replace": "RECORD_PAUSE_S = 0.1",
       "within": "RECORD_PAUSE_S"
     },
     {
-      "name": "Residual 1: the pass ignores the pending note",
+      "name": "the pass ignores the pending note",
       "file": "src/vam_mcp/auto_update.py",
       "find": "    return _with_pending(_read_file(path, strict=True), *_read_pending(path, strict=True))",
       "replace": "    return _read_file(path, strict=True)",
       "within": "_read_strict"
     },
     {
-      "name": "Residual 1: a pending note that cannot be read now is ignored by the pass",
+      "name": "a pending note that cannot be read now is ignored by the pass",
       "file": "src/vam_mcp/auto_update.py",
       "find": "*_read_pending(path, strict=True))",
       "replace": "*_read_pending(path, strict=False))",
       "within": "_read_strict"
     },
     {
-      "name": "Residual 1: a write does not fold the pending note in",
+      "name": "a write does not fold the pending note in",
       "file": "src/vam_mcp/auto_update.py",
       "find": "    new = fn(_with_pending(state, pending, damaged))",
       "replace": "    new = fn(state)",
       "within": "update_state_held"
     },
     {
-      "name": "Residual 1: the pending note is never removed",
+      "name": "the pending note is never removed",
       "file": "src/vam_mcp/auto_update.py",
       "find": "    if pending or damaged:\n        _drop_pending(path)",
       "replace": "    if pending or damaged:\n        pass",
       "within": "update_state_held"
     },
     {
-      "name": "Residual 1: a pending note writes over the versions it kept",
+      "name": "a pending note writes over the versions it kept",
       "file": "src/vam_mcp/auto_update.py",
       "find": "        listed = _with_pending(AutoState(rolled_back_from=kept), plain, \"\").rolled_back_from",
       "replace": "        listed = plain",
       "within": "note_pending"
     },
     {
-      "name": "Residual 1: a pending note that cannot be read now is written over",
+      "name": "a pending note that cannot be read now is written over",
       "file": "src/vam_mcp/auto_update.py",
       "find": "        kept, _damaged = _read_pending(path, strict=True)",
       "replace": "        kept, _damaged = _read_pending(path, strict=False)",
       "within": "note_pending"
     },
     {
-      "name": "Residual 1: a pending note keeps what is not a version",
+      "name": "a pending note keeps what is not a version",
       "file": "src/vam_mcp/auto_update.py",
       "find": "    plain = tuple(v for v in (plain_version(n) for n in versions) if v is not None)",
       "replace": "    plain = tuple(versions)",
       "within": "note_pending"
     },
     {
-      "name": "Residual 1: the pending note's name",
+      "name": "the pending note has another file name",
       "file": "src/vam_mcp/auto_update.py",
       "find": "PENDING_NAME = \"auto-update.pending-rollback.json\"",
       "replace": "PENDING_NAME = \"auto-update.pending.json\"",
       "within": "PENDING_NAME"
     },
     {
-      "name": "Residual 2: bytes that are not UTF-8 raise",
+      "name": "bytes that are not UTF-8 raise",
       "file": "src/vam_mcp/auto_update.py",
       "find": "    except UnicodeDecodeError:\n        return AutoState(damaged=path.name)",
       "replace": "    except UnicodeDecodeError:\n        raise",
       "within": "_read_file"
     },
     {
-      "name": "Residual 2: a document that is not an object reads as no record",
+      "name": "a document that is not an object reads as no record",
       "file": "src/vam_mcp/auto_update.py",
       "find": "    except (ValueError, RecursionError, _Bad):\n        return AutoState(damaged=name)",
       "replace": "    except (ValueError, RecursionError, _Bad):\n        return AutoState()",
       "within": "_parse"
     },
     {
-      "name": "Residual 2: a damaged record does not hold the pass",
+      "name": "a damaged record does not hold the pass",
       "file": "src/vam_mcp/auto_update.py",
       "find": "    if state.damaged:\n        return held(\"state_unreadable\")",
       "replace": "    if False:\n        return held(\"state_unreadable\")",
       "within": "screen"
     },
     {
-      "name": "Residual 2: the pass's record writes over a damaged file",
+      "name": "the pass's record writes over a damaged file",
       "file": "src/vam_mcp/auto_update.py",
       "find": "    if new.damaged:\n        return new",
       "replace": "    if False:\n        return new",
       "within": "update_state_held"
     },
     {
-      "name": "Residual 2: a person's change does not replace a damaged record",
+      "name": "a person's change does not replace a damaged record",
       "file": "src/vam_mcp/auto_update.py",
       "find": "    return replace(state, rolled_back_from=tuple(kept[-MAX_ROLLED_BACK:]), damaged=\"\")",
       "replace": "    return replace(state, rolled_back_from=tuple(kept[-MAX_ROLLED_BACK:]))",
       "within": "with_rollbacks"
     },
     {
-      "name": "Residual 2: a damaged pending note is not damage",
+      "name": "a damaged pending note is not damage",
       "file": "src/vam_mcp/auto_update.py",
       "find": "    return replace(state, damaged=state.damaged or damaged) if damaged else state",
       "replace": "    return state",
       "within": "_with_pending"
     },
     {
-      "name": "Residual 2: health reads no pending note",
+      "name": "health reads no pending note",
       "file": "src/vam_mcp/auto_update.py",
       "find": "    return _with_pending(_read_file(path, strict=False), *_read_pending(path, strict=False))",
       "replace": "    return _read_file(path, strict=False)",
       "within": "read_state"
     },
     {
-      "name": "Residual 2: health does not say the record cannot be read",
+      "name": "health does not say the record cannot be read",
       "file": "src/vam_mcp/auto_update.py",
       "find": "    if settings.auto and state.damaged:",
       "replace": "    if False:",
       "within": "health_view"
     },
     {
-      "name": "Residual 2: doctor does not say the record cannot be read",
+      "name": "doctor does not say the record cannot be read",
       "file": "src/vam_mcp/doctor.py",
       "find": "    if block.get(\"state_unreadable\"):",
       "replace": "    if False:",
       "within": "_auto_update_detail"
     },
     {
-      "name": "Residual 3: a key name of any length is kept",
+      "name": "a key name of any length is kept",
       "file": "src/vam_mcp/auto_update.py",
       "find": "        and len(key) <= MAX_EXTRA_KEY_CHARS",
       "replace": "        and True",
       "within": "_extra"
     },
     {
-      "name": "Residual 3: the key-name cap",
+      "name": "the key-name cap is one higher",
       "file": "src/vam_mcp/auto_update.py",
       "find": "MAX_EXTRA_KEY_CHARS = 64",
       "replace": "MAX_EXTRA_KEY_CHARS = 65",
       "within": "MAX_EXTRA_KEY_CHARS"
     },
     {
-      "name": "Residual 4: the hub's memory of rollbacks is unbounded",
+      "name": "the hub's memory of rollbacks is unbounded",
       "file": "src/vam_mcp/auto_update.py",
       "find": "    while len(memory.rolled_back) > MAX_REMEMBERED_ROLLBACKS:",
       "replace": "    while False:",
       "within": "_with_memory"
     },
     {
-      "name": "Residual 4: the newest, not the oldest, is forgotten",
+      "name": "the newest, not the oldest, is forgotten",
       "file": "src/vam_mcp/auto_update.py",
       "find": "        del memory.rolled_back[next(iter(memory.rolled_back))]",
       "replace": "        memory.rolled_back.popitem()",
       "within": "_with_memory"
     },
     {
-      "name": "Residual 4: a version read again is not the newest again",
+      "name": "a version read again is not the newest again",
       "file": "src/vam_mcp/auto_update.py",
       "find": "        memory.rolled_back.pop(version, None)",
       "replace": "        pass",
       "within": "_with_memory"
     },
     {
-      "name": "Residual 4: the memory cap",
+      "name": "the cap on remembered rollbacks is higher",
       "file": "src/vam_mcp/auto_update.py",
       "find": "MAX_REMEMBERED_ROLLBACKS = 256",
       "replace": "MAX_REMEMBERED_ROLLBACKS = 300",
       "within": "MAX_REMEMBERED_ROLLBACKS"
     },
     {
-      "name": "Residual 5: an unreadable file is never logged again after it recovered",
+      "name": "an unreadable file is never logged again after it recovered",
       "file": "src/vam_mcp/auto_update.py",
       "find": "    memory.said.discard((str(path), \"unreadable\"))",
       "replace": "    pass",
       "within": "_known"
     },
     {
-      "name": "Last round: health names the state file when the pending note is damaged",
+      "name": "health names the state file when the pending note is damaged",
       "file": "src/vam_mcp/auto_update.py",
       "find": "        name = PENDING_NAME if state.damaged == PENDING_NAME else STATE_NAME",
       "replace": "        name = STATE_NAME",
       "within": "health_view"
     },
     {
-      "name": "Last round: the error clean-up brings damaged back",
+      "name": "the error clean-up brings damaged back",
       "file": "src/vam_mcp/auto_update.py",
       "find": "        cleaned = replace(cleaned, last=replace(state.last, error=doc[\"last\"].get(\"error\")))",
       "replace": "        cleaned = replace(state, last=replace(state.last, error=doc[\"last\"].get(\"error\")))",
       "within": "write_state"
     },
     {
-      "name": "D-098: health says auto-update installs a release you rolled back from",
+      "name": "health says auto-update installs a release you rolled back from",
       "file": "src/vam_mcp/update_check.py",
       "find": "        out[\"auto_update\"] = False\n",
       "replace": "",
       "within": "_with_what_waits"
     },
     {
-      "name": "D-098: health's how hides that the release was rolled back",
+      "name": "health's how hides that the release was rolled back",
       "file": "src/vam_mcp/update_check.py",
       "find": "        out[\"how\"] = ROLLED_BACK_HOW.format(version=latest, how=out[\"how\"])\n",
       "replace": "",
       "within": "_with_what_waits"
     },
     {
-      "name": "D-098: a switched hub's how says to download the release again",
+      "name": "a switched hub's how says to download the release again",
       "file": "src/vam_mcp/update_check.py",
       "find": "        if left.switched and where is not None:",
       "replace": "        if False:",
       "within": "_with_what_waits"
     },
     {
-      "name": "D-098: a switched hub's how ignores the restart the hub was asked for",
+      "name": "a switched hub's how ignores the restart the hub was asked for",
       "file": "src/vam_mcp/update_check.py",
       "find": "hub_restart_step(read_current(where) or latest, asked=asked, pending=pending)",
       "replace": "hub_restart_step(read_current(where) or latest, asked=False, pending=pending)",
       "within": "_with_what_waits"
     },
     {
-      "name": "D-098: a switched hub's how drops the plugin still to download",
+      "name": "a switched hub's how drops the plugin still to download",
       "file": "src/vam_mcp/update_check.py",
       "find": "            if left.plugin:\n                steps.append(_plugin_step())\n",
       "replace": "",
       "within": "_with_what_waits"
     },
     {
-      "name": "D-098: the runtime never tells health a restart was asked",
+      "name": "the runtime never tells health a restart was asked",
       "file": "src/vam_mcp/runtime.py",
       "find": "            restart_asked=restart_asked,\n",
       "replace": "",
       "within": "running_hub"
     },
     {
-      "name": "D-099: a skip found before the lock is never said",
+      "name": "a skip found before the lock is never said",
       "file": "src/vam_mcp/auto_update.py",
       "find": "        return _said_skip(memory, release.version, early)",
       "replace": "        return early",
       "within": "run_pass"
     },
     {
-      "name": "D-099: a skip found inside the lock is never said",
+      "name": "a skip found inside the lock is never said",
       "file": "src/vam_mcp/auto_update.py",
       "find": "                return _said_skip(memory, release.version, again)",
       "replace": "                return again",
       "within": "run_pass"
     },
     {
-      "name": "D-099: a skip is said on every pass",
+      "name": "a skip is said on every pass",
       "file": "src/vam_mcp/auto_update.py",
       "find": "        _say_once(memory, version, f\"skip:{decision.reason}\", message)",
       "replace": "        logger.info(message, version)",
       "within": "_said_skip"
     },
     {
-      "name": "D-099: off and nothing newer are said too",
+      "name": "off and nothing newer are said too",
       "file": "src/vam_mcp/auto_update.py",
       "find": "    message = SKIP_SAID.get(decision.reason) if decision.action == \"skip\" else None",
       "replace": "    message = SKIP_SAID.get(decision.reason, \"auto-update: %s skipped\")",
       "within": "_said_skip"
     },
     {
-      "name": "D-099: one reason said for a version silences the others",
+      "name": "one reason said for a version silences the others",
       "file": "src/vam_mcp/auto_update.py",
       "find": "        _say_once(memory, version, f\"skip:{decision.reason}\", message)",
       "replace": "        _say_once(memory, version, \"skip\", message)",
       "within": "_said_skip"
     },
     {
-      "name": "G11/D-100: the release zip's how is a download by hand again",
+      "name": "the release zip's how is a download by hand",
       "file": "src/vam_mcp/update_check.py",
       "find": "    if kind == \"bundle\":\n        return update_routes(kind, plugin=plugin)\n",
       "replace": "    if kind == \"bundle\":\n        return f\"download the release zip from {RELEASES_PAGE} and extract it into your VaM folder\"\n",
       "within": "how_to_update"
     },
     {
-      "name": "G11/D-100: Update now is named for a plugin that has none",
+      "name": "Update now is named for a plugin that has none",
       "file": "src/vam_mcp/update_check.py",
       "find": "    routes = [UPDATE_NOW_ROUTE] if has_update_now(plugin) else []",
       "replace": "    routes = [UPDATE_NOW_ROUTE]",
       "within": "update_routes"
     },
     {
-      "name": "G11/D-100: a plugin half outside the bundle loses its routes",
+      "name": "a plugin half outside the bundle loses its routes",
       "file": "src/vam_mcp/update_check.py",
       "find": "        routes = f\"update VaM's plugin: {update_routes(kind, plugin=plugin)}\"",
       "replace": "        routes = _plugin_step()",
       "within": "how_to_update"
     },
     {
-      "name": "G14: the already line says not installed again while a plugin waits",
+      "name": "the \"already\" line says not installed again while a staged plugin waits",
       "file": "src/vam_mcp/auto_update.py",
       "find": "    \"install (a staged plugin still goes in once VaM is closed)\",",
       "replace": "    \"install of it; it is not installed again\",",
       "within": "SKIP_SAID"
     },
     {
-      "name": "review round 1, I1: Claude Desktop's extension is told to run a command it has not",
+      "name": "Claude Desktop's extension is told to run a command it has not",
       "file": "src/vam_mcp/update_check.py",
       "find": "    if kind == \"mcpb\":\n        return None\n",
       "replace": "",
       "within": "apply_command"
     },
     {
-      "name": "review round 1, I1: a source checkout is told to run vam-mcp from PATH",
+      "name": "a source checkout is told to run vam-mcp from PATH",
       "file": "src/vam_mcp/update_check.py",
       "find": "    return f\"`{module_command_line('update', '--apply')}`\"",
       "replace": "    return \"`vam-mcp update --apply`\"",
       "within": "apply_command"
     },
     {
-      "name": "review round 3, I1: a package install is told to fetch from PyPI",
+      "name": "a package install is told to fetch from PyPI",
       "file": "src/vam_mcp/update_check.py",
       "find": "                \"reinstall VaM MCP from the new release's source the way you installed this one \"",
       "replace": "                \"update the VaM MCP package (uvx vam-mcp@latest; pip install -U vam-mcp) \"",
       "within": "how_to_update"
     },
     {
-      "name": "review round 3, I1: auto-update's why-not line names PyPI again",
+      "name": "auto-update's why-not line names PyPI",
       "file": "src/vam_mcp/auto_update.py",
       "find": "    \"package\": \"package installs update through a reinstall from the new release's source\",",
       "replace": "    \"package\": \"package installs update through uvx vam-mcp@latest\",",
       "within": "BLOCKED"
     },
     {
-      "name": "review round 1, M2: Update now is judged by the installed DLL while VaM runs another",
+      "name": "Update now is judged by the installed DLL while VaM runs another",
       "file": "src/vam_mcp/update_check.py",
       "find": "            plugin=plugin if running is None else running,",
       "replace": "            plugin=plugin,",

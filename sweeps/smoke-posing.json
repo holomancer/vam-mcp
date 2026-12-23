@@ -1,5 +1,5 @@
 {
-  "why": "Pre-launch spec 8, posing family: each posing check is judged by another reader (list_body_parts for anatomy, get_transform for handles, list_atoms for atoms) and must FAIL when one judged condition is broken, a read was unreadable, the tool erred, or physics is not running; and must not act on a before-state it could not read.",
+  "why": "Each live posing check is judged by another reader (list_body_parts for anatomy, get_transform for handles, list_atoms for atoms). It must FAIL when one judged condition is broken, a read was unreadable, the tool erred or physics is not running, and it must not act on a before-state it could not read.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",

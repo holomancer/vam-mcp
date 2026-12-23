@@ -1,5 +1,5 @@
 {
-  "why": "D-073: the plugin-call ABI requires the callId echo. The bridge refuses a call without a callId before the plugin runs, and a result that does not echo this call's id or echoes another's, returning none of the slot.",
+  "why": "A plugin call must be answered with its own callId. The bridge refuses a call without a callId before the plugin runs, and refuses a result that echoes no id or another call's, returning none of the slot.",
   "command": [
     "dotnet",
     "test",
@@ -9,21 +9,21 @@
   ],
   "mutations": [
     {
-      "name": "CALLID: a result with no echo is accepted",
+      "name": "a result with no echo is accepted",
       "file": "bepinex/VamMcpBridge.cs",
       "find": "            if (string.IsNullOrEmpty(echoed))\n                return Err(\"provider_error\",\n",
       "replace": "            if (false)\n                return Err(\"provider_error\",\n",
       "within": "PluginCall"
     },
     {
-      "name": "CALLID: another call's echo is accepted",
+      "name": "another call's echo is accepted",
       "file": "bepinex/VamMcpBridge.cs",
       "find": "            if (echoed != callId)\n",
       "replace": "            if (false)\n",
       "within": "PluginCall"
     },
     {
-      "name": "CALLID: a call without a callId reaches the plugin",
+      "name": "a call without a callId reaches the plugin",
       "file": "bepinex/VamMcpBridge.cs",
       "find": "            if (callId.Length == 0)\n",
       "replace": "            if (false)\n",

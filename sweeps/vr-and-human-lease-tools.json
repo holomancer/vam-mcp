@@ -1,5 +1,5 @@
 {
-  "why": "Pre-launch Task 3: moving the user's view in VR and taking VaM for the user are grants the user makes by asking their agent, each on its own tool the client gates by name. The guards: the ordinary camera refuses a view move in VR and only the VR tool passes consent; vam_invoke refuses both tools; both ask even in the development profile; the human lease is routed before the lease gate and carries its time limit.",
+  "why": "Moving the user's view in VR and taking VaM for the user are grants the user makes by asking their agent, so each has its own tool that the client gates by name. The ordinary camera refuses to move the view in VR, vam_invoke refuses both tools, and both ask even in the development profile. The user's lease goes ahead of any agent's and ends at its time limit; an expiry that is missing, unreadable or too far off counts as over.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",
@@ -130,7 +130,7 @@
       "within": "camera"
     },
     {
-      "name": "a human hold with no expiry holds for ever again",
+      "name": "a human hold with no expiry holds for ever",
       "file": "src/vam_mcp/lease.py",
       "find": "        return now < _human_end(holder)",
       "replace": "        return \"expires_utc\" not in holder or now < _human_end(holder)",

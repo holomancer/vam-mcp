@@ -1,5 +1,5 @@
 {
-  "why": "P7-06: one read of a whole pose. Its worst defect is reporting the TARGET as the pose -- the target and the body come apart (springs, freezes) -- or mislabelling the springs that decide it.",
+  "why": "One read of a whole pose. Its worst defect is reporting the TARGET as the pose, because the target and the body come apart (springs, freezes), or mislabelling the springs that decide it.",
   "command": [
     "dotnet",
     "test",

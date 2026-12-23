@@ -1,5 +1,5 @@
 {
-  "why": "D-083 (the owner's settings audit): only the setup screen's setting shows in the F1 window, the rest are hidden but bound; a zero op cap still drains requests; the F1 row's Open setup screen button opens the panel in any state, and that request ends when the panel closes or a new state commits, so an AI app attaching still clears the screen at once.",
+  "why": "Only the setup screen's setting shows in the F1 window; the rest are hidden but bound, and an op cap of zero still drains requests. The F1 row's Open setup screen button opens the panel in any state, and that request ends when the panel closes or a new state commits, so an AI app attaching still clears the screen at once.",
   "command": [
     "dotnet",
     "test",

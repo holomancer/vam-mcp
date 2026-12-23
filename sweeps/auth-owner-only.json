@@ -1,5 +1,5 @@
 {
-  "why": "G-049 / D-072: the token store's owner-only access, Windows only now (the POSIX chmod and its mode sweep went with Linux and Mac support). `_restrict` cuts inheritance and grants the current user alone, the folder's grant inherited by what is made inside it. Each mutation gives the plaintext token one more reader, or leaves a file made in the folder without the owner's grant.",
+  "why": "The token store is readable by its owner alone. `_restrict` cuts inheritance and grants the current user only, and what is made inside the folder inherits that grant. Each mutation gives the plaintext token one more reader, or leaves a file made in the folder without the owner's grant.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",

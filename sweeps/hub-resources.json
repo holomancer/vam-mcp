@@ -1,5 +1,5 @@
 {
-  "why": "G-031 (D-079): vam_hub_resources reads the VaM Hub, ported from hub_read.py with its lessons: hub.virtamate.com only (first address and every redirect, exact host), bounded, the consent cookie by default, the age gate and a fetch failure as errors never empty answers, an empty tab redirected to the overview said as none, a page past the last refused not substituted, downloads/rating sorted hub-side because the API ignores sort and the cap said, a paid resource's package from its dependencies key, spoilers included, text cut to maxChars, every argument for another mode refused, the scan never cutting what the budget allows, no lease, and the reader wired only by the running hub, and emoji XenForo draws as images kept as their alt text (G-091).",
+  "why": "vam_hub_resources reads the VaM Hub and only the Hub: hub.virtamate.com by exact host, at the first address and at every redirect, with bounded reads. What it could not get is said, never an empty answer: the age gate and a failed fetch are errors, a tab redirected to the overview is none, a page past the last is refused, and a sort the Hub's API ignores is done here with its cap named. Text is cut to maxChars, the untrusted-text scan never cuts what that budget allows, and the reader is wired only by the running hub.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",

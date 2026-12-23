@@ -1,5 +1,5 @@
 {
-  "why": "Pre-launch spec 8, plugins family: the harness's own fixture plugin on the smoke Cube, judged by its own params via get_param (a build-named param proves a recompile), its Keybindings command by the count it bumps; everything removed and the folder deleted.",
+  "why": "The live checks of the plugin tools load the harness's own fixture plugin on the smoke Cube and judge it by its own params (one named after the build proves a recompile) and its Keybindings command by the count it bumps. The plugin is removed and its folder deleted, but never a folder that holds other files.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",

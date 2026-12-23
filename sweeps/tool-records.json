@@ -1,5 +1,5 @@
 {
-  "why": "Pre-launch spec 6a: the tool-record loader refuses records that do not add up, keeps the published order (CORE_TOOLS follows it), reads every area file, and every record field reaches the surface (dropping or altering one fails a test).",
+  "why": "The tool-record loader refuses records that do not add up, keeps the published order (CORE_TOOLS follows it) and reads every area file. Every record field reaches the published surface, so dropping or altering one fails a test.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",
@@ -147,7 +147,7 @@
       "within": "records"
     },
     {
-      "name": "get_transform is no longer batch-excluded",
+      "name": "get_transform is not batch-excluded",
       "file": "src/vam_mcp/tools/posing.py",
       "find": "    out.append(ToolRecord(spec, definition, batch_excluded=batch_excluded))\n",
       "replace": "    out.append(ToolRecord(spec, definition))\n",

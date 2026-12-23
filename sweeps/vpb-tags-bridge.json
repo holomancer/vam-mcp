@@ -1,5 +1,5 @@
 {
-  "why": "G-012: the VPB tag adapter binds VPB's internal store by reflection, refuses categories VPB would store invisibly, and reports what changed from a read-back rather than from VPB's return value.",
+  "why": "The VPB tag ops bind VPB's internal store by reflection, refuse a category VPB would store but never show, and report what changed from a read-back rather than from VPB's return value.",
   "command": [
     "dotnet",
     "test",

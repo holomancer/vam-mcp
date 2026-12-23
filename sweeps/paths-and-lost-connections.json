@@ -1,5 +1,5 @@
 {
-  "why": "CI 2026-12-01: what 3.11 and the Windows runner found. One link check for every Python, a short folder name in a local source (never as the file's own name), a hub that loses the port leaves no task, and a dead replacement link is a failed attempt.",
+  "why": "Paths and lost connections are handled the same on every supported Python and Windows account: one link check for all of them, a short (8.3) folder name accepted in a local source but never as the file's own name, and a name or destination Windows cannot take refused in words. A hub that loses the port leaves no task behind, and a dead replacement link is a failed attempt, not a dead proxy.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",

@@ -1,5 +1,5 @@
 {
-  "why": "G-054 (2026-12-02): the lease tests proved 'the short best-effort wait, not the long default' with a 0.3 s stopwatch, which a slow file write on a CI runner overran (0.375 s, Windows py3.12). They now raise the LONG default to 60 s and bound the call at 10 s (20 s for the hub stop and the waiting acquire), so the long path is unmistakable and the short one has seconds of room. Each mutation here makes the code take the long wait (or the long drain) again; every one must be killed by the rewritten tests, or the loosened bound has stopped discriminating. A killed mutant costs up to a minute (it really waits out the long default): that is the point.",
+  "why": "The lease tests tell the short best-effort wait from the long default without a tight stopwatch: they raise the long default to 60 s and bound the call at 10 s (20 s for the waiting acquire and some hub stops), so a slow disk cannot fail them. Each mutation makes the code take the long wait or the long drain, and one that survives means the bound does not discriminate. A killed mutant can cost up to a minute, because it waits out the long default.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",
@@ -77,7 +77,7 @@
       "within": "_lease_tool"
     },
     {
-      "name": "every request is counted by the stop drain (the G-043 bug)",
+      "name": "every request is counted by the stop drain",
       "file": "src/vam_mcp/shared_hub.py",
       "find": "                        and message.method not in OPEN_ENDED_METHODS\n",
       "replace": "                        and True\n",

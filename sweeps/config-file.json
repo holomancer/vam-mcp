@@ -1,5 +1,5 @@
 {
-  "why": "P3-6 / D-049: the config file must fail loudly on bad operator input, never beat a real environment variable, still apply under a blank or placeholder one, and reach every loader through the entry point.",
+  "why": "The config file must fail loudly on bad operator input, never beat a real environment variable, still apply under a blank or placeholder one, and reach every loader through the entry point. The update settings are read from it live, and a broken file turns them off with the reason. set_bool changes its one key and nothing else in the user's file.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",
@@ -241,7 +241,7 @@
       "within": "apply_config_file"
     },
     {
-      "name": "the environment no longer wins over the file",
+      "name": "the environment does not win over the file",
       "file": "src/vam_mcp/operator_config.py",
       "find": "    return name not in file_keys(env)\n",
       "replace": "    return False\n",

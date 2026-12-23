@@ -1,5 +1,5 @@
 {
-  "why": "Pre-release cleanup A, D1: guards that stand in two places, and the end-to-end lease rule, each mutated alone and run against ONLY the tests that hold the other place out of the way. In unpublished-names.json another test can kill the same mutant first.",
+  "why": "Some guards on unpublished names stand in two places, and the lease rule runs end to end. Each is mutated alone here and run against ONLY the tests that hold the other place out of the way, because in unpublished-names.json another test can kill the same mutant first.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",

@@ -1,5 +1,5 @@
 {
-  "why": "G-038/G-039 (spec 2026-11-28-g038-g039-maintenance-design.md): every hub process appends to the hub log at the OS level (FILE_APPEND_DATA without FILE_WRITE_DATA on Windows), so a start race never overwrites a line; a hand-started hub also logs to that file, once, including why it stopped; the daemon's stderr is UTF-8 unless the operator chose otherwise; the refused-handshake line drops exactly one duplicated full stop; the p2 exit driver opts in through the real approval tools and checks the grant against D-042; the undo stack is keyed by the Claude session, so a vam-mcp call shares it. The append mutants only die on Windows (POSIX O_APPEND already travels to the child).",
+  "why": "Every hub process appends to the hub log at the OS level (FILE_APPEND_DATA without FILE_WRITE_DATA), so a start race never overwrites a line. A hand-started hub also logs to that file, once, including why it stopped, and the daemon's stderr is UTF-8 unless the operator chose otherwise. The live client script opts in through the real approval tools and expects a withdrawal to keep the grant of an identified plugin only, and the undo stack is keyed by the session, so a `vam-mcp call` shares it.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",
@@ -23,7 +23,7 @@
       "within": "open_append_only"
     },
     {
-      "name": "the spawner goes back to C-runtime append",
+      "name": "the spawner opens the log with C-runtime append",
       "file": "src/vam_mcp/shared_hub.py",
       "find": "    fd = open_append_only(log)\n",
       "replace": "    fd = os.open(log, os.O_WRONLY | os.O_CREAT | os.O_APPEND)\n",
@@ -107,7 +107,7 @@
       "within": "run"
     },
     {
-      "name": "the driver expects every withdrawal to purge the grant (P2-17, before D-042)",
+      "name": "the driver expects every withdrawal to purge the grant",
       "file": "scripts/client_and_withdrawal_live.py",
       "find": "                reg.get_tool(tool_name) is None and kept is identified,\n",
       "replace": "                reg.get_tool(tool_name) is None and not kept,\n",

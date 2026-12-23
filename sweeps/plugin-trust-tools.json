@@ -1,5 +1,5 @@
 {
-  "why": "Pre-launch Task 2: approving a third-party plugin by asking the agent. The guards: a waiting plugin's own text never reaches the agent; an approval binds to the fingerprint the person saw (identity plus the declared-surface hash), so a changed plugin cannot be approved by an old fingerprint; a flagged plugin needs an explicit acknowledgement; approvals and revocations are saved for every session and the CLI; the approval tool is marked so every client asks, and vam_invoke refuses it. Each mutation breaks one of those guards the way a real bug would.",
+  "why": "A user can approve a third-party plugin by asking the agent. A waiting plugin's own text never reaches the agent unscanned, an approval binds to the fingerprint the person saw (identity plus the hash of the declared tools), so a changed plugin cannot be approved by an old fingerprint, and a flagged plugin needs an explicit acknowledgement. Approvals and revocations are saved for every session and the CLI, the approval tool is marked so every client asks, and vam_invoke refuses it.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",
@@ -64,10 +64,10 @@
       "within": "_identity"
     },
     {
-      "name": "an approval acts on a trust file the CLI has since changed",
+      "name": "the list is made from a trust file the CLI has since changed",
       "file": "src/vam_mcp/plugin_trust.py",
       "find": "        text as declared (the router's external-text scan cleans and flags it on the way out).\"\"\"\n        self.refresh()",
-      "replace": "        \"\"\"What ``vam_trust_list`` returns: approved and waiting plugins, never a plugin's text.\"\"\"",
+      "replace": "        text as declared (the router's external-text scan cleans and flags it on the way out).\"\"\"",
       "within": "listing"
     },
     {

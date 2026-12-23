@@ -1,5 +1,5 @@
 {
-  "why": "G-005 / D-010 (2026-10-08): one shared hub daemon, every session a thin proxy. The first mutation IS the old shape -- the entry point binding the VaM port in-process -- so the sweep proves the two-session test fails on the code that produced the bug, not merely passes on the fix. The rest are the ways the new shape could quietly regress: sessions sharing one principal (one session's arm authorising another's calls), the attach token not checked, a dead daemon leaving calls hanging or a replacement serving an uninitialised session, a daemon that never exits, a successor's attach file deleted, the port owner mis-parsed or never named. ADDED 2026-10-08: CI caught a start race on 2 of 4 Windows runs -- a losing proxy gave the winner a fixed 2 s to advertise and reported the shared hub itself as foreign; the fix waits on a LIVE CLAIM instead, and these mutations pin it.",
+  "why": "One shared hub daemon serves every session, and each session is a thin proxy, because only one process can own the port VaM dials. The first mutation makes the entry point bind that port itself. The rest are ways the sharing can break: sessions sharing one principal (one session's commit token would be good for another), the attach token not checked, a dead daemon leaving calls hanging, a replacement serving an uninitialised session, a daemon that never exits, another hub's attach file deleted, the port's owner misread, or a proxy that lost a start race reporting the shared hub as foreign.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",
@@ -11,7 +11,7 @@
   ],
   "mutations": [
     {
-      "name": "the entry point goes back to binding the VaM port itself (the G-005 bug)",
+      "name": "the entry point binds the VaM port itself",
       "file": "src/vam_mcp/runtime.py",
       "find": "        return run_proxy()",
       "replace": "        logging.basicConfig(level=logging.INFO)\n        asyncio.run(run_hub())\n        return 0",
@@ -102,7 +102,7 @@
       "within": "build_degraded_server"
     },
     {
-      "name": "a daemon never claims the port it races for (the CI start race returns)",
+      "name": "a daemon never claims the port it races for",
       "file": "src/vam_mcp/shared_hub.py",
       "find": "    marker.write_text(str(os.getpid()), encoding=\"utf-8\")",
       "replace": "    pass",

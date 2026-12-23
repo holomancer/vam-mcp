@@ -1,5 +1,5 @@
 {
-  "why": "P8-04 hub side: vam_core_reload_plugin is a SLOW MUTATE aimed at the individual plugin, follows the plugin trio's scope rule, and reaches the reload_plugin wire op.",
+  "why": "vam_core_reload_plugin is a SLOW MUTATE aimed at the individual plugin, follows the scope rule of the other plugin tools, and reaches the reload_plugin wire op.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",

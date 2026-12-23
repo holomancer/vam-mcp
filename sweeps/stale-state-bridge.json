@@ -1,5 +1,5 @@
 {
-  "why": "Final whole-history review 2026-11-18 (bridge): each fix's guard, removed or weakened, must fail a test.",
+  "why": "The bridge never acts on a state that is gone. A load is refused for a path VaM cannot find and while VaM is loading, markers leave with their atom or scene, and a mesh snapshot is not stored for an atom that was removed, renamed or pooled back meanwhile. A peer that is silent, or drips bytes without proving itself, is dropped at the deadline.",
   "command": [
     "dotnet",
     "test",

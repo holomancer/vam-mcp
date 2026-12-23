@@ -1,5 +1,5 @@
 {
-  "why": "P3-4, update-channel spec 7.5: `vam-mcp update --apply` installs a downloaded DLL into BepInEx, where it runs inside VaM. So the pinned repo, TLS to GitHub's hosts on the first URL AND every redirect, the required sha256 digest, the size check, the download bound, the parse gate on what the network sends (tag, asset names, ETag), the 404/304/rate-limit statuses, and the refusal to apply a non-newer or uncomparable release are each pinned here.",
+  "why": "`vam-mcp update --apply` installs a downloaded DLL into BepInEx, where it runs inside VaM. So these are pinned: the repo, TLS to GitHub's hosts on the first URL AND every redirect, the required sha256 digest, the size check and the download bound, the checks on what the network sends (tag, asset names, ETag), the 404, 304 and rate-limit answers, and the refusal to apply a release that is not newer or cannot be compared.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",

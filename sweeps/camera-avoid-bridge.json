@@ -1,5 +1,5 @@
 {
-  "why": "G-040, the bridge: camera avoid + adjustments + embedded report, scene-camera pose, the ceiling probe, wear's built-in ready signal, includePhysical on a look save.",
+  "why": "The bridge's exact and avoiding camera moves: `avoid` with every adjustment listed, the embedded report, the scene camera's own pose and the ceiling probe. Also wear's ready signal for a built-in item, and includePhysical on a look save, which puts the user's own toggle back.",
   "command": [
     "dotnet",
     "test",

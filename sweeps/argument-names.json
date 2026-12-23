@@ -1,5 +1,5 @@
 {
-  "why": "Pre-launch argument rename (owner 2026-11-19): the selector is `mode`, a file is `path`, a name substring is `keyword`, end to end. Every hub guard that branches on one of these must read the NEW name (an old-name read turns the guard off silently), the hub's own wire calls send the new name, and a name the tool does not have is refused at every validation point (router chokepoint, core validate_args, two-call validation).",
+  "why": "One argument name per meaning, end to end: the selector is `mode`, a file is `path`, a name substring is `keyword`. A hub guard that reads any other name never fires and says nothing, so each one is pinned, with the hub's own wire calls. A name the tool does not have is refused at every validation point (the router, core validate_args and the two-call validation).",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",
@@ -43,63 +43,63 @@
       "within": "_validate_irreversible"
     },
     {
-      "name": "the read/write split reads the old selector",
+      "name": "the read/write split reads the selector from `action`",
       "file": "src/vam_mcp/router.py",
       "find": "    return str(arguments.get(\"mode\", default)) in reads\n",
       "replace": "    return str(arguments.get(\"action\", default)) in reads\n",
       "within": "is_read_call"
     },
     {
-      "name": "clear_quarantine reads the old selector",
+      "name": "clear_quarantine reads the selector from `action`",
       "file": "src/vam_mcp/router.py",
       "find": "        if name == PLUGIN_TRUST_TOOL and arguments.get(\"mode\") == \"clear_quarantine\":",
       "replace": "        if name == PLUGIN_TRUST_TOOL and arguments.get(\"action\") == \"clear_quarantine\":",
       "within": "_route_raw"
     },
     {
-      "name": "the motion stop's lease exemption reads the old selector",
+      "name": "the motion stop's lease exemption reads the selector from `action`",
       "file": "src/vam_mcp/router.py",
       "find": "                name in (\"vam_core_motion\", \"vam_core_frames\") and arguments.get(\"mode\") == \"stop\"",
       "replace": "                name in (\"vam_core_motion\", \"vam_core_frames\") and arguments.get(\"action\") == \"stop\"",
       "within": "_needs_lease"
     },
     {
-      "name": "the stop on lease release sends the old selector",
+      "name": "the stop on lease release sends the selector as `action`",
       "file": "src/vam_mcp/router.py",
       "find": "                op, {\"mode\": \"stop\", \"reason\": \"lease-released\"}, timeout=5.0\n",
       "replace": "                op, {\"action\": \"stop\", \"reason\": \"lease-released\"}, timeout=5.0\n",
       "within": "_stop_for_lease"
     },
     {
-      "name": "the vam_lease tool reads the old selector",
+      "name": "the vam_lease tool reads the selector from `action`",
       "file": "src/vam_mcp/lease_gate.py",
       "find": "        mode = arguments.get(\"mode\", \"status\")\n",
       "replace": "        mode = arguments.get(\"action\", \"status\")\n",
       "within": "tool"
     },
     {
-      "name": "load_scene's missing-file check reads the old name",
+      "name": "load_scene's missing-file check reads the file from `scene`",
       "file": "src/vam_mcp/core_tools.py",
       "find": "        scene = arguments.get(\"path\")  # absent for new:true",
       "replace": "        scene = arguments.get(\"scene\")  # absent for new:true",
       "within": "_missing_scene"
     },
     {
-      "name": "repair_scene's write target reads the old name",
+      "name": "repair_scene's write target reads the file from `scene`",
       "file": "src/vam_mcp/tools/scene.py",
       "find": "        target_storable_arg=\"path\",\n",
       "replace": "        target_storable_arg=\"scene\",\n",
       "within": "records"
     },
     {
-      "name": "find_content reads the old substring name",
+      "name": "find_content reads the substring from `match`",
       "file": "src/vam_mcp/router.py",
       "find": "            match=_opt_str(arguments.get(\"keyword\")) or \"\",",
       "replace": "            match=_opt_str(arguments.get(\"match\")) or \"\",",
       "within": "_find_content"
     },
     {
-      "name": "a storable_json get no longer withholds the plugin interface",
+      "name": "a storable_json get does not withhold the plugin interface",
       "file": "src/vam_mcp/core_tools.py",
       "find": "        if name == \"vam_core_storable_json\" and arguments.get(\"mode\") == \"get\":",
       "replace": "        if name == \"vam_core_storable_json\" and arguments.get(\"action\") == \"get\":",

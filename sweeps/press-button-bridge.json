@@ -1,5 +1,5 @@
 {
-  "why": "P8-10: press_button presses the button the atom's UIButtonTrigger is wired to -- never one found in the hierarchy -- and only when Unity's own Button.Press would (active and interactable).",
+  "why": "press_button presses the button the atom's UIButtonTrigger is wired to, never one found in the hierarchy, and only when Unity's own Button.Press would (active and interactable).",
   "command": [
     "dotnet",
     "test",

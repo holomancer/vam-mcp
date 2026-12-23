@@ -1,5 +1,5 @@
 {
-  "why": "G-044 live-smoke judges: check_invoke reads set_param's reply as the object it has been since G-034 (`value`, never a bare value or get_param's {result}); the trace period is measured on the SIMULATED clock st (vam_core_motion's), the run lasts until the motion's own elapsed reaches 4 simulated seconds (20 s wall cap), the wall-clock period, physicsSpeed and simSeconds are reported, every unreadable figure is None, st must never step back, a motion that stops early fails (its last status kept), the trace's simulated span must agree with the motion's last readable elapsed both ways (no more than 0.2 s short, and no longer than 0.2 s plus the wall time the harness measured outside that reading, scaled by a physicsSpeed above 1), the trace's own cap (60 s) leaves the harness's stop to end it, a trace that ended itself (stopReason not stopped, or lost) fails, and only a run the wall cap cut short of 2.25 periods of the motion's own elapsed with nothing else it could judge wrong is CANNOT GRADE (a period that was read and is wrong still fails; under 0.75 periods the peak-to-peak is held to what the sine must have shown: at least the amplitude past the crest, never over twice it), which is gradeable false: named on the console and in the evidence, not a failure of the run or its exit code (AGENTS evidence rule 8); the harness opens VaM's New scene right after the user's copy, judged by a marker the load removes and that never outlives the check, refuses a copy holding a leftover marker, names the copy (absolute) at once and puts the user's scene back even when the run is aborted or cancelled, saying whether it did (and why, when the put-back itself raised, without masking the abort); the marker's removal is judged by a listing.",
+  "why": "The live smoke harness must not pass, fail or excuse a run wrongly. The motion trace is timed on VaM's SIMULATED clock, checked against the motion's own elapsed both ways, and fails when it ended itself or the motion stopped early. Only a run the wall cap cut short, with nothing else wrong, is CANNOT GRADE, which is named on the console and in the evidence and does not fail the run. The harness saves the user's open scene, starts from VaM's New scene, and puts the user's scene back even when the run is aborted, saying whether it did.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",
@@ -36,14 +36,14 @@
       "within": "_set_value"
     },
     {
-      "name": "invoke reads its reply as get_param's (the G-044 bug)",
+      "name": "invoke reads its reply as get_param's",
       "file": "scripts/live_smoke.py",
       "find": "        and _same(_set_value(action), target)\n",
       "replace": "        and _same(_result(action), target)\n",
       "within": "check_invoke"
     },
     {
-      "name": "the period is measured on the wall clock (the G-044 bug)",
+      "name": "the period is measured on the wall clock",
       "file": "scripts/live_smoke.py",
       "find": "    out[\"periodS\"] = _period(st, sx, centre)\n",
       "replace": "    out[\"periodS\"] = _period(t, sx, centre)\n",

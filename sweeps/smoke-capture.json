@@ -1,5 +1,5 @@
 {
-  "why": "Pre-launch spec 8, capture family: the camera, markers and pixel_probe are judged through camera get and the rendered frame against each other; zoom_shot by the file, the head list_body_parts reports and the user's unmoved camera; mesh_delta by list_body_parts and a control region measured while the hand moves.",
+  "why": "The live checks of the camera, marker and pixel tools judge each by another reader: the camera through camera get, the markers by the rendered frame, zoom_shot by its file, the head's place from list_body_parts and the user's unmoved camera, and mesh_delta by list_body_parts and a control region measured while the hand moves. A check that skips one of these would pass a tool that does nothing.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",

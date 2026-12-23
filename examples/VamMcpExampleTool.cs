@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
-// vam-mcp EXAMPLE THIRD-PARTY PLUGIN (P2-05) + the author template (P2-06).
+// An example third-party plugin that offers an MCP tool, with no library: a template to copy.
 //
 // Drop this on any atom as an ordinary MVRScript plugin. It publishes ONE tool ("echo_upper") to an
-// AI agent through the vam-mcp hub -- with ZERO changes to the hub or the core plugin. That is the
-// whole point of the extensibility spine: a third party ships tools, the hub discovers them.
+// AI agent through the vam-mcp hub, with no change to the hub or its bridge plugin: a third party
+// ships tools, the hub discovers them.
 //
 // THE 4-STORABLE ABI (implement exactly these four members; the names are the contract):
 //   vamMcpManifest (JSONStorableString) - your manifest JSON. MUST carry "vam_mcp_manifest": true,
@@ -13,25 +13,24 @@
 //   vamMcpResult   (JSONStorableString) - you WRITE the outcome here as
 //                                         {"status":"ok"|"error"|"pending", "content":..., "error":...}
 //
-// WHAT THE HUB DOES TO YOU (know this before you design your tool):
-//   * Your declared permissionClass is IGNORED as a downgrade: every third-party tool is FLOORED to
-//     `destructive`, so the user's MCP client asks before an agent calls it. You cannot
-//     self-classify as `read`.
-//   * Your plugin is OFF BY DEFAULT. A human must opt each script in (`vam-mcp trust pending`
-//     shows the command). The grant binds the tools you declare (names, text, schemas), not your
-//     package version: an update with the same tools keeps it, and one that adds or changes a
-//     tool lapses it until they re-approve. That is deliberate.
-//   * Your manifest is UNTRUSTED input: it is size-capped, control-chars are stripped, and
-//     imperative / cross-tool / safety-sounding text in your descriptions is QUARANTINED (flagged as
-//     an injection attempt). Write plain descriptive text.
+// WHAT THE HUB DOES TO YOUR PLUGIN (know this before you design your tool):
+//   * Your declared permissionClass cannot lower your gating: every third-party tool is published
+//     as `destructive`, so a client that goes by the hints asks before an agent calls it.
+//   * Your plugin is OFF BY DEFAULT. A person must approve each script, by asking their agent or at a
+//     terminal (`vam-mcp trust pending` shows the command). The approval binds the tools you declare
+//     (names, text, schemas), not your package version: an update with the same tools keeps it, and
+//     one that adds or changes a tool lapses it until they approve again.
+//   * Your manifest is UNTRUSTED input: it is size-capped, control characters are stripped, and
+//     imperative / cross-tool / safety-sounding text in your descriptions is flagged as a possible
+//     injection attempt. Write plain descriptive text.
 //   * Your Invoke() runs SYNCHRONOUSLY on VaM's single Unity main thread. If you block or spin,
 //     you freeze the ENTIRE GAME -- rendering, physics, every other plugin -- and NOTHING can stop
 //     you: the hub's timeout only bounds how long IT waits, it cannot interrupt you. If your work
 //     needs multiple frames, write {"status":"pending"} (echoing the callId), declare
-//     "requiresPolling": true, and finish later: the hub polls your result field until it changes.
+//     "requiresPolling": true, and finish later: the hub polls your result field for about 25 s.
 //   * Check your manifest offline with `vam-mcp plugin check manifest.json` before shipping.
 //   * The VaM MVRScript sandbox blocks System.Reflection but NOT Process / System.Net. That means
-//     the sandbox is NOT what keeps a user safe from you -- the human opt-in is. Behave accordingly.
+//     the sandbox is NOT what keeps a user safe: their choice to load a plugin, and to approve it, is.
 //
 // MIT licence: copy this file, rename the class, change the manifest + Execute(). Keep ASCII.
 using System;
@@ -60,7 +59,7 @@ namespace VamMcpExample
 
         public override void Init()
         {
-            // NOT saved into scenes (audit 06 I4): otherwise every scene the user saves carries your
+            // NOT saved into scenes: otherwise every scene the user saves carries your
             // manifest, the last call's arguments and its last result -- and a saved manifest could
             // overwrite a newer version's on scene load. They are live state, not configuration.
             _manifest = new JSONStorableString("vamMcpManifest", ManifestJson);
@@ -113,7 +112,7 @@ namespace VamMcpExample
             return "{\"status\":\"ok\",\"content\":" + Quote(text.ToUpperInvariant()) + "}";
         }
 
-        // ECHO THE CALL ID (P2-14). One provider hosts many tools behind a single args/result pair,
+        // ECHO THE CALL ID. One provider hosts many tools behind a single args/result pair,
         // so without an id the hub cannot tell YOUR answer from a stale or concurrent one. Echo the
         // `callId` you were given and the hub can trust the result belongs to the call it made. It
         // is REQUIRED: a result without it, or with another call's, is refused.

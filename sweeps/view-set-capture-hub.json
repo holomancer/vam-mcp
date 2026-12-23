@@ -1,5 +1,5 @@
 {
-  "why": "P8-05: the camera route scopes a capture path itself (it bypasses dispatch) and refuses a path on any mode but view-set, before the view moves.",
+  "why": "The camera call does not go through the ordinary dispatch, so it checks a capture path itself, before the view moves. A path on get or reset, and any capture in VR, is refused.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",

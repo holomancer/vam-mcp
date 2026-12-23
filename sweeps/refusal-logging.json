@@ -1,5 +1,5 @@
 {
-  "why": "G-030 (2026-11-16): a refused VaM was logged once per 30 s dial for 50 minutes, and no line said which token it had proved. The hub now names the token source a refused proof matches (carrier, BepInEx config, neither -- files only, never a token) with advice for that cause, logs a refusal once per cause and then at most every ten minutes with a count, says when VaM gets through again, carries the explanation into vam_health, runs the explanation off the event loop, and resolves the install only for a foreign proof. A non-ASCII proof is refused instead of crashing the accept path. Security wave A, round 2: a deeply nested frame is a malformed frame, not a RecursionError out of the accept path; anything else that breaks that path is a refusal through the throttle with its writer closed, naming only the exception's class; a refusal reason is one bounded line in the log and in health (`untrusted_text.one_line`).",
+  "why": "A VaM that is refused dials again and again, so a refusal is logged once per cause and then at most every ten minutes with a count, and the log says when VaM gets through. The line and vam_health name which token source the refused proof matches (the per-run token file, or carrier; the BepInEx config; or neither), never a token, with the advice for that cause. A malformed, deeply nested or non-ASCII frame is a refusal, never a crash of the accept path, and what a peer sent is logged as one bounded line.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",
@@ -532,7 +532,7 @@
       "within": "_hub_fault_trace"
     },
     {
-      "name": "from None no longer hides the context",
+      "name": "from None does not hide the context",
       "file": "src/vam_mcp/net.py",
       "find": "    elif exc.__context__ is not None and not exc.__suppress_context__:\n",
       "replace": "    elif exc.__context__ is not None:\n",

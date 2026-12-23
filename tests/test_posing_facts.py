@@ -60,6 +60,6 @@ def test_the_facts_doc_names_its_evidence_and_the_key_facts() -> None:
         "holdRotationSpring",
         "rIndex2",
         "Gen2",
-        "measured on real VaM, 2026-10-09",
+        "measured in VaM 1.22.0.13",
     ):
         assert fact in text, fact

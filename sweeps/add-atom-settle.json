@@ -1,5 +1,5 @@
 {
-  "why": "B3: a positioned add_atom replies once the point a child would attach to has stopped moving, in simulated time.",
+  "why": "A positioned add_atom replies once the point a child would attach to has stopped moving, measured in simulated time, so the next call attaches to a body that is at rest. It says so when the wait reaches its cap first.",
   "command": [
     "dotnet",
     "test",

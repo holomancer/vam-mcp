@@ -1,5 +1,5 @@
 {
-  "why": "Task 11 (pre-launch spec 7): the hub opens a plugin's result envelope, makes its error an MCP error, publishes an APPROVED plugin's output schema only when self-contained, valid and object-typed (prose cleaned), checks every plugin result against it as a plugin error, and `vam-mcp plugin call` calls through the hub. Review of Task 11: an allow-listed schema rebuild (plugin_schema.py), the plugin's error text held to prose rules, a capped mismatch message, and a CLI that passes the author's environment and never prints a traceback.",
+  "why": "The hub opens a plugin's result envelope and makes its error an MCP error, with the plugin's text held to the prose rules. An APPROVED plugin's output schema is rebuilt from an allow list of keywords, published only when it is self-contained, valid and object-typed, and every result is checked against it. `vam-mcp plugin call` goes through the hub, passes the author's environment and never prints a traceback.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",
@@ -181,14 +181,14 @@
       "within": "_drain_pending"
     },
     {
-      "name": "CALLID: a first result that does not echo the call is accepted",
+      "name": "a first result that does not echo the call is accepted",
       "file": "src/vam_mcp/core_tools.py",
       "find": "        if response.ok and not _echoes(response, call_id):\n            return _deny(D011Category.PROVIDER_ERROR, NO_ECHO_REFUSAL)\n",
       "replace": "        if False:\n            return _deny(D011Category.PROVIDER_ERROR, NO_ECHO_REFUSAL)\n",
       "within": "_drain_pending"
     },
     {
-      "name": "CALLID: a result with no echo counts as echoed",
+      "name": "a result with no echo counts as echoed",
       "file": "src/vam_mcp/core_tools.py",
       "find": "    return isinstance(call_id, str) and bool(call_id) and echoed == call_id\n",
       "replace": "    return echoed in (call_id, None)\n",

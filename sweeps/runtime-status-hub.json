@@ -1,5 +1,5 @@
 {
-  "why": "PR #15 code review, hub side: stale or untrustworthy runtime status never reads as current.",
+  "why": "A stale or untrustworthy runtime status from the bridge never reads as current.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",

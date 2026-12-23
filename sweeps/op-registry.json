@@ -1,5 +1,5 @@
 {
-  "why": "Pre-launch spec 6a, Task 9 step 3: the bridge's op registry keeps every op, its handler, its request id and its batch flag; the wire fixtures and OpRegistryTests notice any change.",
+  "why": "The bridge's op registry keeps every op, its handler, its request id and its batch flag. The wire fixtures and OpRegistryTests notice any change.",
   "command": [
     "dotnet",
     "test",
@@ -10,7 +10,7 @@
   ],
   "mutations": [
     {
-      "name": "a batchable read is no longer batchable",
+      "name": "a batchable read is not batchable",
       "file": "bepinex/OpRegistry.cs",
       "find": "            new Op(\"get_param\", true,",
       "replace": "            new Op(\"get_param\", false,",

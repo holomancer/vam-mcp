@@ -1,5 +1,5 @@
 {
-  "why": "Task 13 item 3: a commit takes the preview's other arguments from its token -- never another principal's, a used or expired token's -- except an option that changes what is approved (autoCheckpoint off, merge on), which the commit must state; a given argument that differs from the preview is still refused. (No mutant swaps the merge order: the lent set never holds a key the commit gave, so the order is not observable.)",
+  "why": "A commit takes the preview's other arguments from its token, never from another principal's, a used or an expired one. An option that changes what is approved (autoCheckpoint off, merge on) must be stated on the commit, and a given argument that differs from the preview is refused. (No mutant swaps the merge order: the lent set never holds a key the commit gave, so the order is not observable.)",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",
@@ -81,7 +81,7 @@
       "within": "issue"
     },
     {
-      "name": "the wrong_op hint asks for every argument again",
+      "name": "the wrong_op hint asks for every argument",
       "file": "src/vam_mcp/commit_token.py",
       "find": "        \"again, and leave out or repeat the other arguments exactly ('timeout' may differ)\"\n",
       "replace": "        \"again, with exactly the preview's arguments ('timeout' may differ)\"\n",

@@ -1,5 +1,5 @@
 {
-  "why": "Spec 2026-11-20 frame-stats: nearest-rank percentiles, the slowest 1% as the 1% low, strict buckets, hitches, GC, PerfMon sums, a bounded buffer, segments (a new start closes the open one; abort marked), the per-second series, cheap status; the tick uses the wall clock, skips the first tick, flags GC, sizes for 300 FPS, stops at max seconds / a lost link, counts loading frames; segments re-wrap, chain the plugin's own callbacks, detect an abort, restore only what is ours, end on a gone storable, refuse a missing target; lease-release named.",
+  "why": "Frame statistics must be right and cheap: nearest-rank percentiles, the slowest 1% as the 1% low, strict buckets, GC flags, a preallocated buffer sized for at least 500 FPS, and a status that does not recompute the report. The tick uses the wall clock, skips the first tick, counts loading frames, and stops at max seconds or on a lost link. Segments chain a plugin's own callbacks, restore only what is ours, detect an abort, and end when the storable is gone or the lease is released.",
   "command": [
     "dotnet",
     "test",
@@ -166,7 +166,7 @@
       "within": "RewrapSegments"
     },
     {
-      "name": "stop puts back a callback that is no longer ours",
+      "name": "stop puts back a callback that is not ours",
       "file": "bepinex/FrameOps.cs",
       "find": "            if (_fsAction.actionCallback == _fsEndWrapper) _fsAction.actionCallback = _fsEndInner;",
       "replace": "            _fsAction.actionCallback = _fsEndInner;",

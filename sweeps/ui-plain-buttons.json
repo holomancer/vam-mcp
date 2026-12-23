@@ -1,5 +1,5 @@
 {
-  "why": "G-015: VaM's own plain Buttons are listed and pressable through the SAME guard chain as plugin widgets, are not listed twice when they belong to a UIDynamic, and a click reports what appeared/disappeared on screen (a UI change IS an observed change).",
+  "why": "VaM's own plain Buttons are listed and pressed through the SAME guards as plugin widgets, and are not listed twice when they belong to a UIDynamic. A click reports what appeared or disappeared on screen, because a UI change IS an observed change.",
   "command": [
     "dotnet",
     "test",
@@ -40,14 +40,14 @@
       "within": "EnsureHudVisible"
     },
     {
-      "name": "Quit no longer needs confirm",
+      "name": "Quit needs no confirm",
       "file": "bepinex/UiOps.cs",
       "find": "            \"quit\", \"exit\", \"new scene\", \"new empty\", \"load\",",
       "replace": "            \"exit\", \"new scene\", \"new empty\", \"load\",",
       "within": "UiDiffEntry"
     },
     {
-      "name": "Load no longer needs confirm",
+      "name": "Load needs no confirm",
       "file": "bepinex/UiOps.cs",
       "find": "            \"quit\", \"exit\", \"new scene\", \"new empty\", \"load\",",
       "replace": "            \"quit\", \"exit\", \"new scene\", \"new empty\",",

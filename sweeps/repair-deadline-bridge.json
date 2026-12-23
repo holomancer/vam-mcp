@@ -1,5 +1,5 @@
 {
-  "why": "repair_scene's bridge budget is 160 s (the hub's lane ceiling less its margin), as the default AND the cap; it used the 300 s load ceiling, so a repair outlived the hub's wait. The budget counts from the op's start and keeps a reserve for the work after the recovery (review of the fix: a slow first check plus a full recovery reached exactly 180 s).",
+  "why": "repair_scene's bridge budget is 160 s (the hub's ceiling for one op less its margin), as the default AND the cap, so a repair never outlives the hub's wait. The budget counts from the op's start and keeps a reserve for the work after the recovery.",
   "command": [
     "dotnet",
     "test",

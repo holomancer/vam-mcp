@@ -1,5 +1,5 @@
 {
-  "why": "Pre-launch spec 8, sampling family: each sampler is judged against a sine of known amplitude driven by vam_core_motion, on a fake with a virtual clock; every judged condition, the drive's length, the put-back and the cleanup order must matter.",
+  "why": "Each live check of a sampling tool is judged against a sine of known amplitude, driven by vam_core_motion; its unit tests run on a fake with a virtual clock. Every judged condition, the drive's length, the put-back and the cleanup order must matter.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",

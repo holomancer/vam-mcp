@@ -1,5 +1,5 @@
 {
-  "why": "P8-03 review C1 / P8-09: every controller-state write goes through one helper that keeps VaM's positionState/rotationState choosers in step with the field and honours stateCanBeModified -- for link_controller and pose_apply alike.",
+  "why": "Every controller-state write, from link_controller and pose_apply alike, goes through one helper that keeps VaM's positionState and rotationState choosers in step with the field and honours stateCanBeModified.",
   "command": [
     "dotnet",
     "test",

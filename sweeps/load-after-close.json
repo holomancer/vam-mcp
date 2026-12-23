@@ -1,5 +1,5 @@
 {
-  "why": "Perf validation of d60e35bb (minor) and its review: every close that returns -- a VaM closed, or one already gone (closed: None) -- takes its scene-load record with it; a refused close raises first and keeps it (no guard needed, so no mutant for one).",
+  "why": "Every close that returns (a VaM closed, or one already gone) takes its scene-load record with it, so status never shows a load of a VaM that is not running. A refused close raises first and keeps the record, so it needs no guard and has no mutant.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",

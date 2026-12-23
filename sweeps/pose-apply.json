@@ -1,5 +1,5 @@
 {
-  "why": "P7-07: a whole pose in one call. Each mutation breaks one decision of the spec or one fix from its code review -- validate before mutating, root first with a frame between, PRIOR states restored (the atom's OWN freeze flag; global animation first on failure; read back), one real-time budget and no overlapping runs, settle on velocity in simulated time, grounding re-measured, only what was requested checked.",
+  "why": "A whole pose in one call. It is validated before anything changes, the root is placed first with a frame before the limbs, and the PRIOR states are restored and read back (the atom's OWN freeze flag, and the global animation freeze even when another restore throws). One real-time budget covers the op and runs never overlap, settling is judged on measured movement in simulated time, grounding is measured again afterwards, and only what was requested is claimed.",
   "command": [
     "dotnet",
     "test",
@@ -114,63 +114,63 @@
       "within": "WritePoseCheck"
     },
     {
-      "name": "#1 a temp/grab freeze is written into the atom's own flag",
+      "name": "a temp/grab freeze is written into the atom's own flag",
       "file": "bepinex/PoseOps.cs",
       "find": "bool ownFreezeBefore = atom.freezePhysicsJSON.val;",
       "replace": "bool ownFreezeBefore = atom.isPhysicsFrozen;",
       "within": "PoseApplyCo"
     },
     {
-      "name": "#2 grounding is claimed without re-measuring",
+      "name": "grounding is claimed without re-measuring",
       "file": "bepinex/PoseOps.cs",
       "find": "grounded[\"achieved\"].AsBool = Math.Abs(residual) < GroundToleranceM;",
       "replace": "grounded[\"achieved\"].AsBool = true;",
       "within": "PoseApplyCo"
     },
     {
-      "name": "#3 the op's real-time budget is longer than the hub's deadline allows",
+      "name": "the op's real-time budget is longer than the hub's deadline allows",
       "file": "bepinex/PoseOps.cs",
       "find": "const float PoseOpRealBudgetSec = 20f;",
       "replace": "const float PoseOpRealBudgetSec = 40f;",
       "within": "PoseSnapshotOp"
     },
     {
-      "name": "#3 a second pose may start while one is running",
+      "name": "a second pose may start while one is running",
       "file": "bepinex/PoseOps.cs",
       "find": "if (_poseApplyRunning)",
       "replace": "if (false)",
       "within": "PoseApplyOp"
     },
     {
-      "name": "#4 a throwing restore skips the global animation restore",
+      "name": "a throwing restore skips the global animation restore",
       "file": "bepinex/PoseOps.cs",
       "find": "                if (touchedAnim)\n                {\n                    string e = TryRestore(() => sc.SetFreezeAnimation(false));",
       "replace": "                if (false)\n                {\n                    string e = TryRestore(() => sc.SetFreezeAnimation(false));",
       "within": "PoseApplyCo"
     },
     {
-      "name": "#4 the restored states are not reported",
+      "name": "the restored states are not reported",
       "file": "bepinex/PoseOps.cs",
       "find": "                content[\"restored\"] = RestoredView(sc, atom, restoreErrors);\n                if (grounded != null)",
       "replace": "                if (grounded != null)",
       "within": "PoseApplyCo"
     },
     {
-      "name": "#5 a position is claimed as requested when none was",
+      "name": "a position is claimed as requested when none was",
       "file": "bepinex/PoseOps.cs",
       "find": "if (t.HasPos)\n            {\n                row[\"requested\"]",
       "replace": "if (true)\n            {\n                row[\"requested\"]",
       "within": "WritePoseCheck"
     },
     {
-      "name": "#5 a requested rotation is not checked",
+      "name": "a requested rotation is not checked",
       "file": "bepinex/PoseOps.cs",
       "find": "row[\"rotationErrorDeg\"] = FloatNode(t.RotErrDeg);\n",
       "replace": "",
       "within": "WritePoseCheck"
     },
     {
-      "name": "#6 settling is not re-judged with collision back",
+      "name": "settling is not re-judged with collision back",
       "file": "bepinex/PoseOps.cs",
       "find": "if (collisionRestoredHere && collisionBefore && !frozenBefore)",
       "replace": "if (false)",

@@ -1,5 +1,5 @@
 {
-  "why": "P7-14 (live, docs/evidence/p7-11-live-2026-10-09.json): the occlusion pull-in cast from the CAMERA and parked it on the near face of the obstacle nearest the camera -- outside the locker-room wall, in front of a cube before the subject, still 0/4 both times. Now a spring-arm: cast FROM the focus OUT, the first obstacle met is the one nearest the subject, the camera stops on the subject's side of it; the subject's own colliders around the focus are passed through; too close for a camera to fit = noClearShot, said. Review of dca7ab6: a too-close obstacle is noClearShot with NO pull-in (parked at the minimum it straddled the obstacle and the escape pushed it out the far side); the outward embedded-escape never follows a pull-in; a non-subject the sphere STARTS in is resolved by a radius-0 ray along the arm (ahead = obstacle, behind = none), a nearer sweep hit still wins, and subjects/ignored atoms cost no ray; the sweep stops a radius short of the camera; noClearShot is withdrawn when the shot sees the subject anyway; view-set rows carry both verdicts. Second review: the arm ray's origin, direction and length are pinned (the stub now records every ray -- a camera-origin ray had passed all 951 tests), and a ray hit is converted from surface to sweep-centre distance so both keep 2r clearance.",
+  "why": "When something hides the subject, the camera is pulled in like a spring-arm: the cast runs FROM the focus OUT, so the first obstacle met is the one nearest the subject and the camera stops on the subject's side of it. A cast from the camera would park it outside a wall, still not seeing the subject. The subject's own colliders are passed through, an obstacle the sphere starts in is resolved by a ray along the arm, and an obstacle too close for a camera to fit is reported as noClearShot with no pull-in, unless the shot sees the subject anyway.",
   "command": [
     "dotnet",
     "test",
@@ -142,7 +142,7 @@
       "within": "SpringArm"
     },
     {
-      "name": "the arm ray is the original bug (camera origin, toward the focus)",
+      "name": "the arm ray runs from the camera toward the focus",
       "file": "bepinex/CameraOps.cs",
       "find": "RaycastHit[] ray = CastAll(false, focus, 0f, dir, dist, out rn);",
       "replace": "RaycastHit[] ray = CastAll(false, camPos, 0f, dir * -1f, dist, out rn);",

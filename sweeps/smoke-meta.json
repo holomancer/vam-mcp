@@ -1,5 +1,5 @@
 {
-  "why": "Pre-launch spec 8, meta family: each meta tool is judged by something outside the hub's reply (the lease file, the protocol's tools/list, the trust file, tasklist, storable_json for a write made through vam_invoke); each check must FAIL when the reply disagrees with it, or when the tool reports an error.",
+  "why": "Each live check of the hub's own tools is judged by something outside the hub's reply: the lease file, the protocol's tools/list, the trust file, tasklist, or storable_json for a write made through vam_invoke. A check must FAIL when the reply disagrees with that, or when the tool reports an error.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",

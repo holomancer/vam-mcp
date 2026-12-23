@@ -1,5 +1,5 @@
 {
-  "why": "Task 12: scripts/package_sample.py, the sample's .var: exactly meta.json + the plugin folder, deterministic, refused when broken.",
+  "why": "scripts/package_sample.py builds the sample plugin's .var: exactly meta.json and the plugin folder, the same bytes every time, and refused when the package is broken.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",

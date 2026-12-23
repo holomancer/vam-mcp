@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// MCP Tools Sample -- the reference plugin for VamMcpTools.cs (vam-mcp pre-launch spec 7).
+// MCP Tools Sample -- the reference plugin for VamMcpTools.cs.
 //
 // Copyright (c) 2026 Holomancer. MIT licence. Load it on any atom (or as a session plugin), ask your
 // AI agent to approve it, and the agent can call the four tools below. Each one's effect can be
@@ -145,7 +145,7 @@ namespace Holomancer.MCPToolsSample
         {
             int frames = args.Int("frames");
             // A job factory reports a bad argument by throwing; the library makes it an error result.
-            // At most VamMcpTools.DefaultMaxSteps: the hub waits about ten seconds for a call.
+            // At most VamMcpTools.DefaultMaxSteps: a job still running after that many is stopped.
             if (frames < 1 || frames > VamMcpTools.DefaultMaxSteps)
                 throw new ArgumentException("frames must be 1 to " + VamMcpTools.DefaultMaxSteps);
             return new FrameWait(frames);

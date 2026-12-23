@@ -1,5 +1,5 @@
 {
-  "why": "Task 13b (spec 9b), hub half: the hub tells the bridge how many AI sessions are attached -- a count-only heartbeat, never negative, sent when a session attaches or leaves and when VaM (re)connects, never from a closed client, and a failed send never escapes. Update channel 7.4.2: update news rides on it only as a plain version of at most 20 characters and a known state, and only when it changed.",
+  "why": "The hub tells the bridge how many AI sessions are attached: a count-only heartbeat, never negative, sent when a session attaches or leaves and when VaM connects, never from a closed client, and a failed send never escapes. Update news rides on it only as a plain version of at most 20 characters and a known state, and only when it changed.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",

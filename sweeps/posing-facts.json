@@ -1,5 +1,5 @@
 {
-  "why": "P7-12: the posing essentials reach an MCP-connected agent through the usage-guide prompt, which names docs/vam-posing-facts.md.",
+  "why": "The posing essentials reach a connected agent through the usage guide, which names docs/vam-posing-facts.md for the full list.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",

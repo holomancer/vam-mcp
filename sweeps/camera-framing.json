@@ -1,5 +1,5 @@
 {
-  "why": "P7-11 (live, docs/evidence/p7-batch-live-2026-10-09.json): an omitted lookAt orbited the world origin at floor level, and one-sided environment walls scored as occluders. Fix: aim at the key points' centre (refuse with nothing to aim at); an explicit `ignore` list looked PAST with multi-hit casts, nearest counted hit decides, the cost stated, an unknown uid refused. Review + live (2026-10-09): a FULL NonAlloc buffer (aiming inside a Person fills it with her own colliders) re-casts with the allocating form, never pays for it otherwise; the sphere cast skips distance-0 start overlaps (single-hit SphereCast never reported them); a subject always counts even if also ignored; view-set carries castSaturated; a present-but-wrong-typed ignore/lookAt is refused, presence judged by parse type.",
+  "why": "An omitted lookAt aims at the key points' centre, and is refused with nothing to aim at, so a shot never orbits the world origin. An explicit `ignore` list is looked PAST with multi-hit casts where the nearest counted hit decides: its cost is stated, an unknown uid or a wrong type is refused, a subject counts even when ignored, and a full hit buffer (aiming inside a Person fills it) is cast again with the allocating form. The user's own view is what a reset brings back.",
   "command": [
     "dotnet",
     "test",
@@ -9,7 +9,7 @@
   ],
   "mutations": [
     {
-      "name": "the omitted lookAt still reads as the origin",
+      "name": "an omitted lookAt reads as the origin",
       "file": "bepinex/CameraOps.cs",
       "find": "                lookAt = (lo + hi) * 0.5f;\n",
       "replace": "",

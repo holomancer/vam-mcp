@@ -1,5 +1,5 @@
 {
-  "why": "Refusal audit phase 6c (D-053), hub side: vam_trust_plugin clear_quarantine reaches the bridge; approve/revoke still need a fingerprint; vam_core_security_pref is read-only (a value is refused, and it is not client-gated); the generic deny matches VaM's security pref names EXACTLY and says changing one is the user's own act. #9 (an approved plugin's slow tier) is pinned in sweeps/trust.json.",
+  "why": "vam_trust_plugin's clear_quarantine reaches the bridge, while approve and revoke need a fingerprint. vam_core_security_pref is read-only: a value is refused, so no client needs to gate it. The deny list matches the names of VaM's security preferences EXACTLY and says that changing one is the user's own act.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",
@@ -31,14 +31,14 @@
       "within": "_plugin_trust_tool"
     },
     {
-      "name": "the security tool accepts a value again",
+      "name": "the security tool accepts a value",
       "file": "src/vam_mcp/tools/plugins.py",
       "find": "        optional=(\"pref\",),\n    )\n    definition = ToolDefinition(\n        name=\"vam_core_security_pref\",",
       "replace": "        optional=(\"pref\", \"value\"),\n    )\n    definition = ToolDefinition(\n        name=\"vam_core_security_pref\",",
       "within": "records"
     },
     {
-      "name": "a plugin's own similar param is refused again",
+      "name": "a plugin's own similar param is refused",
       "file": "src/vam_mcp/policy.py",
       "find": "        if name in _ROOT_OF_TRUST_NAMES:",
       "replace": "        if any(t in name for t in _ROOT_OF_TRUST_NAMES):",

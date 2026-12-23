@@ -1,5 +1,5 @@
 {
-  "why": "Pre-launch spec 8, atoms family: each live check must FAIL when the action reports ok but its independent observer disagrees, and must undo what it changed.",
+  "why": "Each live check of the atom tools must FAIL when the action reports ok but its independent observer disagrees, and must undo what it changed.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",

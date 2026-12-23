@@ -1,5 +1,5 @@
 {
-  "why": "Live 2026-11-19: the zoom reply's fromLive is shaped like from ({x,y,z}), not a list of strings.",
+  "why": "The zoom reply's fromLive has the same {x,y,z} shape as from, not a list of strings.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",

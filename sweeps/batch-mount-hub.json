@@ -1,5 +1,5 @@
 {
-  "why": "G-037 smalls, the hub: plugin conflict advice and the batch mount's validation, timeout and per-package authorisation.",
+  "why": "The hub's advice when a plugin is added (clashes, a superseding plugin, a preferred fork, the wrong scope), which never reports a check it could not make as done, and the batch mount's validation, timeout and per-package authorisation.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",
@@ -83,7 +83,7 @@
       "within": "findings"
     },
     {
-      "name": "Deeper is atom scope again",
+      "name": "Deeper is atom scope",
       "file": "src/vam_mcp/plugin_advice.py",
       "find": "    \"deeperplugin\": frozenset({\"scene\", \"session\"}),",
       "replace": "    \"deeperplugin\": frozenset({\"atom\"}),",

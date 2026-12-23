@@ -1,5 +1,5 @@
 {
-  "why": "Task 13 note + review of eba1268: a stalled plugin row says why (VaM's own FileExists: file missing -> usually not installed, else did not compile); a plugin the scene file declares that has no entry now is pluginsNotLoaded (slot match, then url once per instance; renamed Persons paired by order); an atom not found makes the check incomplete; both count against healthy/fixed.",
+  "why": "A stalled plugin row says why, from VaM's own FileExists: a missing file usually means not installed, anything else did not compile. A plugin the scene file declares that has no entry is in pluginsNotLoaded (matched by slot, then by url once per instance, with renamed Persons paired by order), and an atom that is not found makes the check incomplete. Both count against healthy and fixed.",
   "command": [
     "dotnet",
     "test",

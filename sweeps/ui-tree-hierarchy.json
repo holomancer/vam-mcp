@@ -1,5 +1,5 @@
 {
-  "why": "Spec 2026-11-20 UI gaps: labels compare with CR LF and lone CR as LF, rich text kept, a mismatch says 'label differs' with both texts; plain rows carry hierarchy (own GameObject name, 4 named ancestors, the ROOT canvas, '#i' for a shared sibling name, unnamed skipped) and hostAtom, plugin widgets do not; the hierarchy filter is a case-insensitive substring; includeText is off by default, lists active non-blank Text in transform order (parent first), leaves out captions by identity (inside, outside, by ancestry), applies keyword/hierarchy/owner filters, rows carry owner and hostAtom and no ref; cuaRisk reads SELF as the scene's own package, not flagging one it cannot place.",
+  "why": "ui_tree says where each plain row sits (its place in the hierarchy, and hostAtom) and can filter on it. includeText adds the text on screen that is not a widget's caption, without a ref, because it cannot be clicked. Labels are compared with their line breaks normalised, and a mismatch shows both texts. The load preflight reads SELF as the scene's own package, and does not flag one it cannot place.",
   "command": [
     "dotnet",
     "test",
@@ -47,7 +47,7 @@
       "within": "UiScroll"
     },
     {
-      "name": "the mismatch blames a recycled object again",
+      "name": "the mismatch blames a recycled object",
       "file": "bepinex/UiOps.cs",
       "find": "                    + \" -- the widget's text changed, or a virtualised list reused this object for \"",
       "replace": "                    + \" -- the object was recycled by a virtualised list (\"",

@@ -1,5 +1,5 @@
 {
-  "why": "Pre-launch spec 8, params family: each live check must FAIL when a tool reports ok but its independent observer disagrees, must not act on a before-state it could not read, and must put the smoke atom back.",
+  "why": "Each live check of the param tools must FAIL when a tool reports ok but its independent observer disagrees, must not act on a before-state it could not read, and must put the smoke atom back.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",

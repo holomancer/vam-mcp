@@ -1,5 +1,5 @@
 {
-  "why": "G-032: `vam-mcp call` lets a script reach every hub tool, so its refusals (client-gated tools, a one-shot commit), its exit-code contract (3 only when the request never reached a hub or the connection went away; a failure after sending is 1, because it may have been applied), its JSON error output, its one-connection stream read as UTF-8, and lease_held reading as retriable are what stop it from becoming a route around the client's gate or a script that cannot tell a refusal from a result. The unbuffered stdin handle is mutated too: its test runs the CLI in a subprocess and interrupts it while the reader is blocked on an open pipe. (Not mutated: the stdin reader's one-line-per-ask pacing; tests/test_call_cli_hub.py's interactive script would hang rather than fail on a read-ahead, which a sweep cannot time out on.)",
+  "why": "`vam-mcp call` lets a script reach every hub tool, so it must not become a route around the client's gate: it refuses client-gated tools and a one-shot commit. A script must also be able to tell a refusal from a result: exit code 3 only when the request never reached a hub or the connection went away, 1 for a failure after sending (it may have been applied), errors as JSON, a stream read as UTF-8 over one connection, and lease_held marked retriable. (Not mutated: the stdin reader's one-line-per-ask pacing. The interactive script in tests/test_call_cli_hub.py would hang rather than fail on a read-ahead, and a sweep cannot time out on that.)",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",
@@ -247,7 +247,7 @@
       "within": "_error_structure"
     },
     {
-      "name": "D-096: the call's proxy is not marked one-shot",
+      "name": "the call's proxy is not marked one-shot",
       "file": "src/vam_mcp/call_cli.py",
       "find": "    return {**env, ENV_ONE_SHOT: \"1\"}\n",
       "replace": "    return dict(env)\n",

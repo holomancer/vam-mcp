@@ -1,5 +1,5 @@
 {
-  "why": "Pre-launch spec 8, scene family, reworked after review (vam-mcp-scene-review-2026-11-16): the user's scene is copied first (never deleted), the family works on the New scene, and the put-back only calls the user's scene back when VaM visibly has it back.",
+  "why": "The live scene checks replace the open scene, so the user's scene is copied first and the copy is never deleted. The checks work on VaM's New scene, and the put-back reports the user's scene as back only when VaM visibly has it.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",

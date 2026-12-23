@@ -51,6 +51,8 @@ A SPEC is JSON, committed next to what it protects:
 
 Paths are relative to the repo root. `command` is run from the repo root with the mutation applied;
 a NON-ZERO exit means a test failed, which is the mutation being KILLED -- the outcome you want.
+A mutant that does not compile fails every test for free, so it is INVALID, not killed, and fails
+the sweep: rewrite its `replace`.
 
 `find` must match exactly once, and `within` names the function/method/class it lands in (the
 nearest header above it; `python scripts/sweep_context.py --write` fills it). tests/
@@ -64,9 +66,11 @@ import contextlib
 import dataclasses
 import json
 import os
+import re
 import subprocess
 import sys
 import time
+import warnings
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -131,6 +135,8 @@ class Outcome:
     #: The kills that were a run stopped at its timeout (each also in `killed`).
     timed_out: list[str] = field(default_factory=list)
     survived: list[str] = field(default_factory=list)
+    #: The mutant does not compile, so a failing run would say nothing about the tests.
+    invalid: list[str] = field(default_factory=list)
     #: Anchor missing, file missing, or a no-op replacement -- the sweep could not ASK the question.
     errors: list[str] = field(default_factory=list)
     restored_clean: bool = True
@@ -138,6 +144,8 @@ class Outcome:
     @property
     def ok(self) -> bool:
         """Every mutation killed, none unanswerable, and the tree back where it started."""
+        if self.invalid:
+            return False
         return not self.survived and not self.errors and self.restored_clean
 
 
@@ -185,6 +193,33 @@ def failure_summary(output: str) -> str:
     return ""
 
 
+#: The C# compile error of the LAST real run, or "": the mutant did not build, so no test ran.
+LAST_COMPILE_ERROR = ""
+
+#: A build error as `dotnet test` prints it: <path>(line,col): error CS1002: <text> [<project>].
+_CS_ERROR = re.compile(r"([^\\/\n]+\(\d+,\d+\): error CS\d+: .*?)\s+\[.*\.csproj\]$", re.MULTILINE)
+
+
+def compile_error(command: list[str], output: str) -> str:
+    """The first C# compile error of a `dotnet` run, or "". Another command's output is not read:
+    a pytest run can print such a line as its test's own finding."""
+    found = _CS_ERROR.search(output) if command[:1] == ["dotnet"] else None
+    return found[1] if found else ""
+
+
+def python_compile_error(mutation: Mutation, text: str) -> str:
+    """Why the mutated Python file does not compile, or "" (also for any other kind of file)."""
+    if not mutation.file.endswith(".py"):
+        return ""
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            compile(text, mutation.file, "exec", dont_inherit=True)
+    except (SyntaxError, ValueError) as exc:
+        return str(exc)
+    return ""
+
+
 def subprocess_runner(spec: MutationSpec) -> int:
     """The real runner: the spec's command, from the repo root, output suppressed.
 
@@ -210,7 +245,7 @@ def subprocess_runner(spec: MutationSpec) -> int:
             f"cannot run {command[0]!r} (from {spec.root}): {exc}. Give a command on PATH, or a "
             "path relative to the repo root."
         ) from exc
-    global LAST_FAILURE
+    global LAST_FAILURE, LAST_COMPILE_ERROR
     with process:
         try:
             stdout, stderr = process.communicate(timeout=spec.timeout_s)
@@ -224,6 +259,7 @@ def subprocess_runner(spec: MutationSpec) -> int:
             _kill_tree(process)
             raise
     LAST_FAILURE = failure_summary(stdout + "\n" + stderr)
+    LAST_COMPILE_ERROR = compile_error(spec.command, stdout + "\n" + stderr)
     return process.returncode
 
 
@@ -337,7 +373,14 @@ def run_sweep(
             _say(f"ERROR    | {mutation.name} | replacement changes nothing")
             continue
 
-        global LAST_FAILURE
+        broken = python_compile_error(mutation, mutated)
+        if broken:
+            outcome.invalid.append(mutation.name)
+            _say(f"INVALID  | {mutation.name} | does not compile: {broken}")
+            continue
+
+        global LAST_FAILURE, LAST_COMPILE_ERROR
+        LAST_COMPILE_ERROR = ""
         LAST_FAILURE = ""  # an injected runner never sets it: no stale name from an earlier run
         try:
             _write(target, mutated)
@@ -351,6 +394,9 @@ def run_sweep(
             outcome.killed.append(mutation.name)
             outcome.timed_out.append(mutation.name)
             _say(f"KILLED   | {mutation.name} | TIMEOUT after {spec.timeout_s:.0f} s")
+        elif failed and LAST_COMPILE_ERROR:
+            outcome.invalid.append(mutation.name)
+            _say(f"INVALID  | {mutation.name} | does not compile: {LAST_COMPILE_ERROR}")
         elif failed:
             outcome.killed.append(mutation.name)
             _say(f"KILLED   | {mutation.name}" + (f" | by {LAST_FAILURE}" if LAST_FAILURE else ""))
@@ -402,6 +448,7 @@ def main(argv: list[str]) -> int:
     _say(
         f"--- {len(outcome.killed)}/{total} killed{timeouts}"
         f" | survived: {', '.join(outcome.survived) or 'none'}"
+        f" | invalid: {', '.join(outcome.invalid) or 'none'}"
         f" | errors: {', '.join(outcome.errors) or 'none'} ---"
     )
     if outcome.survived:

@@ -35,7 +35,7 @@ Or do it yourself:
 <details>
 <summary>Claude Desktop</summary>
 
-Drag `C:\VaM\vam-mcp\vam-mcp-1.2.0.mcpb` onto Settings > Desktop app > Extensions, then set your VaM folder in the extension's settings. Every tool starts at "Needs approval"; to let the read-only ones through, go to Settings > Desktop app > Extensions > Manage > VaM MCP, then Read-only tools > Always allow.
+Drag `C:\VaM\vam-mcp\vam-mcp-<version>.mcpb` onto Settings > Desktop app > Extensions, then set your VaM folder in the extension's settings. Every tool starts at "Needs approval"; to let the read-only ones through, go to Settings > Desktop app > Extensions > Manage > VaM MCP, then Read-only tools > Always allow.
 
 </details>
 
@@ -234,7 +234,7 @@ Every tool VaM MCP offers, grouped by area. Your AI app shows them with these na
 | Tool | What it does |
 |---|---|
 | `vam_core_camera` | Place, orbit or frame the camera, and say what's visible |
-| `vam_core_camera_vr` | Move the view while you're in VR (your app asks first) |
+| `vam_core_camera_vr` | Move the view while you're in VR (set your app to ask first) |
 | `vam_core_capture` | Take a screenshot or a close-up without moving your view |
 | `vam_core_add_light_rig` | Light a subject |
 | `vam_core_markers` | Put small markers on points so a screenshot shows them |
@@ -276,7 +276,7 @@ Every tool VaM MCP offers, grouped by area. Your AI app shows them with these na
 | `vam_core_ui_scroll` | Scroll a plugin's panel |
 | `vam_core_ui_panel` | Open or close a panel |
 | `vam_core_ui_file` | Use VaM's open and save dialog |
-| `vam_core_browser` | Open a page in a web browser atom (your app asks first) |
+| `vam_core_browser` | Open a page in a web browser atom (set your app to ask first) |
 | `vam_core_security_pref` | Read VaM's security settings (it never changes one; that is yours to do in VaM's preferences) |
 
 #### Sound
@@ -284,7 +284,7 @@ Every tool VaM MCP offers, grouped by area. Your AI app shows them with these na
 |---|---|
 | `vam_core_audio_info` | What an atom is playing |
 | `vam_core_audio_import` | Add a sound file to the scene |
-| `vam_core_audio_output` | Mute, unmute or set the volume (the only tool that can) |
+| `vam_core_audio_output` | Mute, unmute, or change the volume or audio device (the other tools refuse and point here) |
 
 #### Only with VPB installed
 | Tool | What it does |
@@ -292,7 +292,7 @@ Every tool VaM MCP offers, grouped by area. Your AI app shows them with these na
 | `vam_adapter_vpb_load_stats` | VPB's own timings of recent scene loads |
 | `vam_adapter_vpb_tags` | Read VPB's tags, the items carrying them, and tag categories |
 | `vam_adapter_vpb_tag_edit` | Tag or untag items, rename tags, and create, rename, recolour or fill tag categories |
-| `vam_adapter_vpb_tag_delete` | Delete or merge tags, or delete a tag category (your app asks first) |
+| `vam_adapter_vpb_tag_delete` | Delete or merge tags, or delete a tag category (set your app to ask first) |
 
 </details>
 
@@ -303,7 +303,7 @@ VaM MCP asks GitHub once a day whether there's a newer release. When there is, `
 
 If you installed from the release zip, new releases install by themselves. The AI-app half switches over as soon as nothing is using it. VaM's half waits until you close VaM, then goes in. If a new version gives you trouble, ask your agent to roll it back, or run `C:\VaM\vam-mcp\python\python.exe C:\VaM\vam-mcp\boot.py update --rollback`. A version you rolled back is never installed again by itself.
 
-To update only when you choose, press "Turn auto-update off" in the setup screen, or put `auto_update = false` in `%LOCALAPPDATA%\vam-mcp\config.toml`. You can then update with Update now in the setup screen, by asking your agent, which uses `vam_mcp_update` (your AI app asks you every time), or with VaM closed, by running `C:\VaM\vam-mcp\python\python.exe C:\VaM\vam-mcp\boot.py update --apply`. To stop the daily check as well, set `update_check = false`.
+To update only when you choose, press "Turn auto-update off" in the setup screen, or put `auto_update = false` in `%LOCALAPPDATA%\vam-mcp\config.toml`. You can then update with Update now in the setup screen, by asking your agent, which uses `vam_mcp_update` (set your AI app to ask first if you want a say each time), or with VaM closed, by running `C:\VaM\vam-mcp\python\python.exe C:\VaM\vam-mcp\boot.py update --apply`. To stop the daily check as well, set `update_check = false`.
 
 The Claude Desktop extension and pip, uvx or source installs don't install updates by themselves. Update them the way you installed them.
 
@@ -316,9 +316,9 @@ Coming from 1.1.0? It can't install updates by itself, so do this one by hand: a
 
 ![How VaM MCP connects](branding/hub/01_how_it_connects.png)
 
-Tool permissions are managed in your AI app. Every tool is marked as read-only or not, so you can let the reading ones through and keep approving the rest, or let it do as much as you're comfortable with automatically.
+Tool permissions are managed in your AI app. Every tool is marked as read-only or not. In an app that reads those marks, like Claude Desktop, you can let the reading ones through and keep approving the rest. Claude Code goes by the tool's name instead, so set your permissions there per tool. Either way, you can let it do as much as you're comfortable with automatically.
 
-Loading, overwriting or restoring a scene and deleting an atom happen in two steps, a preview and then the real thing, and loading or restoring saves a checkpoint of the open scene first. A look or file it replaces goes to `Saves/vam_mcp/replaced` instead of being deleted. Muting, unmuting and volume all go through one tool, so block that one if you never want it touching your sound. Tools a plugin of yours offers stay hidden until you approve that plugin, and again after each update.
+Loading, overwriting or restoring a scene, saving over a look and deleting an atom happen in two steps, a preview and then the real thing, and loading or restoring saves a checkpoint of the open scene first. A look or package it replaces goes to `Saves/vam_mcp/replaced` instead of being deleted, but a scene file you let it save over is gone. Muting, unmuting and volume all go through one tool, so block that one if you never want it changing them (a scene or preset you load can still bring its own volume). Tools a plugin of yours offers stay hidden until you approve that plugin, and it needs your approval again if an update changes those tools. [SECURITY.md](SECURITY.md) has the details, and [docs/PERMISSIONS.md](docs/PERMISSIONS.md) has ready-made permission settings for Claude Code.
 
 It only listens on your own PC, so ChatGPT and the claude.ai website can't use it, because their connectors run in the vendor's cloud. Once a day it asks GitHub for the latest release and, if you installed from the release zip, installs it by itself; Updates, above, says how to turn either off. An update is installed only after each file's size and sha256 match what the GitHub release lists. Anything a tool sends back goes to your AI app and on to whoever runs its model, screenshots and the names of your scenes and looks included.
 
@@ -329,7 +329,7 @@ If you want to use VaM yourself while an agent is connected, tell it. VaM MCP ha
 <details>
 <summary>For plugin authors: integrate with VaM MCP</summary>
 
-This is for ordinary VaM plugins: the script plugins you package in a .var. BepInEx plugins aren't covered.
+This is for ordinary VaM plugins, the script plugins you package in a .var. A BepInEx plugin can do it too, with the same file: the author guide has a section on it.
 
 Even without doing anything, an agent can already use your plugin's actions, settings and Keybindings commands. Integrating goes further: your plugin can offer the agent tools of its own, with typed arguments and a real answer, like a scene's game logic offering "start chapter 2" and "what state is the scene in?", or an animation plugin offering "play the animation called intro and tell me when it ends".
 
@@ -364,7 +364,7 @@ The source is public on GitHub so you can read exactly what it does, but because
 <details>
 <summary>Why isn't this on the VaM Hub?</summary>
 
-![The VaM Hub support ticket, 9 to 11 December 2026: VaM staff say the Hub won't take resources that include AI instructions or that let an AI change VaM or files on the user's PC, and after a follow-up, that the decision is final.](branding/hub/02_hub_rejection.webp)
+![The VaM Hub support ticket: VaM staff say the Hub won't take resources that include AI instructions or that let an AI change VaM or files on the user's PC, and after a follow-up, that the decision is final.](branding/hub/02_hub_rejection.webp)
 
 </details>
 

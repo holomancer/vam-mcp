@@ -1,5 +1,5 @@
 {
-  "why": "P3-4: the third-party trust boundary (D-042). A plugin's tools stay invisible and uncallable until a human opts in at the exact content hash; the grant lapses on any change to the declared surface, and (D-082) survives a version bump that changes none of it; a flagged tool needs an explicit acknowledgement; plugin tools always floor to destructive and open-world. Each mutation breaks one of those guards the way a real bug would.",
+  "why": "A third-party plugin's tools stay invisible and uncallable until the user approves that plugin at the exact hash of its declared tools. Any change to those tools ends the approval, while a new version with the same tools keeps it. A flagged plugin needs an explicit acknowledgement, and every plugin's tools are treated as destructive and open-world. Each mutation breaks one of those guards.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",
@@ -130,84 +130,84 @@
       "within": "declarations_content_hash"
     },
     {
-      "name": "D-082: the hub's hash still binds the package version (every release re-asks)",
+      "name": "the hub's hash binds the package version (every release asks again)",
       "file": "src/vam_mcp/app.py",
       "find": "        return declarations_content_hash(local_tools(registry, provider_id))",
       "replace": "        return legacy_grant_hash(registry.version_of(provider_id), declarations_content_hash(local_tools(registry, provider_id)))",
       "within": "resolve_hash"
     },
     {
-      "name": "D-082: rekey moves ANY grant of the subject, not only the exact old hash",
+      "name": "rekey moves ANY grant of the subject, not only the exact old hash",
       "file": "src/vam_mcp/trust.py",
       "find": "        if not old or not new or self._opted.get(provider_id) != old:",
       "replace": "        if not old or not new or provider_id not in self._opted:",
       "within": "rekey"
     },
     {
-      "name": "D-082: a tool record is written for a grant it does not describe",
+      "name": "a tool record is written for a grant it does not describe",
       "file": "src/vam_mcp/trust.py",
       "find": "        if self._opted.get(provider_id) != content_hash or self._tools.get(provider_id) == tools:",
       "replace": "        if self._tools.get(provider_id) == tools:",
       "within": "record_tools"
     },
     {
-      "name": "D-082: a tool record with no grant survives a restore",
+      "name": "a tool record with no grant survives a restore",
       "file": "src/vam_mcp/trust.py",
       "find": "            if provider in opted:\n                records[provider] = dict(record)",
       "replace": "            if True:\n                records[provider] = dict(record)",
       "within": "restore"
     },
     {
-      "name": "D-082: a new grant without tools keeps the stale record",
+      "name": "a new grant without tools keeps the stale record",
       "file": "src/vam_mcp/trust.py",
       "find": "        elif changed:\n            self._tools.pop(provider_id, None)",
       "replace": "        elif False:\n            self._tools.pop(provider_id, None)",
       "within": "opt_in"
     },
     {
-      "name": "D-082: an old version-bound grant is never re-keyed",
+      "name": "an old version-bound grant is never re-keyed",
       "file": "src/vam_mcp/app.py",
       "find": "            if legacy != surface and self.trust.rekey(subject, legacy, surface, tools):",
       "replace": "            if False:",
       "within": "reconcile_grants"
     },
     {
-      "name": "D-082 review M3: the merge carries this hub's stale record over a CLI re-grant",
+      "name": "the merge carries this hub's stale record over a CLI re-grant",
       "file": "src/vam_mcp/app.py",
       "find": "        records.update({s: t for s, t in before[\"approvedTools\"].items() if s in granted})\n",
       "replace": "        records.update(before[\"approvedTools\"])\n",
       "within": "_merge_with_file"
     },
     {
-      "name": "D-082 review M4: a re-key inside a merge tells clients twice",
+      "name": "a re-key inside a merge tells clients twice",
       "file": "src/vam_mcp/app.py",
       "find": "        notify, self.trust.on_change = self.trust.on_change, None\n",
       "replace": "        notify = self.trust.on_change\n",
       "within": "_merge_with_file"
     },
     {
-      "name": "D-082 review I1: a re-key or tool record is applied over a CLI revoke or re-grant",
+      "name": "a re-key or tool record is applied over a CLI revoke or re-grant",
       "file": "src/vam_mcp/app.py",
       "find": "            if opted.get(s) == derived_from:\n",
       "replace": "            if True:\n",
       "within": "_merge_with_file"
     },
     {
-      "name": "D-082 review I1: a re-key is journaled as the person's decision",
+      "name": "a re-key is journaled as the person's decision",
       "file": "src/vam_mcp/trust.py",
       "find": "        self._reconciled[provider_id] = (old, new, dict(tools))\n",
       "replace": "        self._granted_since_sync[provider_id] = new\n",
       "within": "rekey"
     },
     {
-      "name": "D-082 review I1: a tool record is journaled as the person's decision",
+      "name": "a tool record is journaled as the person's decision",
       "file": "src/vam_mcp/trust.py",
       "find": "        self._reconciled[provider_id] = (content_hash, content_hash, dict(tools))\n",
       "replace": "        self._granted_since_sync[provider_id] = content_hash\n",
       "within": "record_tools"
     },
     {
-      "name": "D-082 review I1: a registration save locked out never reconciles, losing the proof",
+      "name": "a registration save locked out never reconciles, losing the proof",
       "file": "src/vam_mcp/app.py",
       "find": "        self.reconcile_grants()\n        return self._sync_trust(save=True)\n",
       "replace": "        return self._sync_trust(save=True)\n",
@@ -235,7 +235,7 @@
       "within": "trust_denial"
     },
     {
-      "name": "an approved plugin is kept off the slow tier it declares (refusal audit 6c, #9)",
+      "name": "an approved plugin is kept off the slow tier it declares",
       "file": "src/vam_mcp/core_tools.py",
       "find": "        wants_slow = target_def.requires_polling\n",
       "replace": "        wants_slow = target_def.requires_polling and kind is not ProviderKind.PLUGIN\n",

@@ -1,5 +1,5 @@
 {
-  "why": "G-036 frame trace (bridge): rows preallocated and bounded, per-row path sums, inactive flags, reset, invariant-culture CSV, a reported write failure; endpoints resolve rigidbody first with the right kind, the trace path is confined to Saves/vam_mcp/traces/*.csv, maxSeconds <= 300, a destroyed endpoint stops the run, an off atom is flagged, the file is written whatever ended the run, the buffer is reused only when it fits, t starts at the first row, the end-of-frame loop takes the rows, still endpoints are named, the not-found error lists the devices. Also: the fixed-point formatter (no allocation, NaN as NaN, signs, no trailing zeros), the end-of-run summary (p90, gaps, < 2 rows unreadable), ranges, this run's row limit in a reused buffer, the target's link (toSource by reference, read at the end), the lost endpoint, the cap, sim time, the summary only after the run, and the generation guard.",
+  "why": "A frame trace is measured on the frames VaM draws, so it must not cost frames: its rows go into a preallocated, bounded buffer and its numbers are formatted without allocating. The invariant-culture CSV is written whatever ended the run, only inside Saves/vam_mcp/traces/, and a failed write is reported. Endpoints resolve rigidbody first and carry the right kind, one that is destroyed, off, still or lost is named, and the summary comes only after the run (unreadable with fewer than two rows).",
   "command": [
     "dotnet",
     "test",
@@ -257,7 +257,7 @@
       "within": "Add"
     },
     {
-      "name": "a reused buffer keeps the old limit",
+      "name": "a reused buffer ignores this run's row limit",
       "file": "bepinex/FrameTrace.cs",
       "find": "_limit = limit < 1 ? 1 : limit > _frame.Length ? _frame.Length : limit;",
       "replace": "_limit = _frame.Length;",

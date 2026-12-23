@@ -1,5 +1,5 @@
 {
-  "why": "Refusal audit phase 2 (D-053) hub side: a preset outside the install stays refused because VaM refuses it too, and the refusal names the route; the dead browser rule is gone, so BrowserGUI.url reaches the bridge's url rule.",
+  "why": "A preset outside the install is refused, because VaM refuses it too, and the refusal names the folder to use. The deny list has no browser rule, so BrowserGUI.url reaches the bridge's url rule.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",
@@ -27,10 +27,10 @@
       "within": "validate"
     },
     {
-      "name": "the browser rule is back",
+      "name": "the deny list refuses a browser's url",
       "file": "src/vam_mcp/policy.py",
       "find": "        # (2. No browser rule",
-      "replace": "        if \"browser\" in storable and \"url\" in name:\n            return \"browser\"\n        # (2. No browser rule",
+      "replace": "        if \"browser\" in (target.storable or \"\").lower() and \"url\" in name:\n            return \"browser\"\n        # (2. No browser rule",
       "within": "denies"
     }
   ]

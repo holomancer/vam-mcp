@@ -1,5 +1,5 @@
 {
-  "why": "P8-04: reload_plugin wraps VaM's ReloadPluginWithUID and reports success only on NEW script controllers; an unknown uid is refused without calling VaM. Review fixes: the default reload wait ends inside the hub's deadline, and a NaN timeout falls back to the default for reload AND add. P8-08: add_plugin shares the 5 s default.",
+  "why": "reload_plugin wraps VaM's ReloadPluginWithUID and reports success only on NEW script controllers. An unknown uid is refused without calling VaM. The default wait of add and reload is 5 s, so it ends inside the hub's deadline, and a NaN timeout falls back to it.",
   "command": [
     "dotnet",
     "test",

@@ -1,5 +1,5 @@
 {
-  "why": "Refusal audit phase 6b, bridge side: mount/wear enable:true enables a user-disabled package as VaM's own Enable does and says so; overwrite_look replaces a saved look, keeping the old .vap and thumbnail under Saves/vam_mcp/replaced/ and putting them back on failure, while save_look still refuses; named checkpoints are kept apart from the unnamed 20 (up to 100) and every pruned file is listed.",
+  "why": "mount and wear with enable:true enable a user-disabled package as VaM's own Enable does, and say so. overwrite_look replaces a saved look, keeps the old .vap and thumbnail under Saves/vam_mcp/replaced/ and puts them back on failure, while save_look refuses an existing name. Named checkpoints are kept apart from the unnamed ones, and every pruned file is listed.",
   "command": [
     "dotnet",
     "test",

@@ -1,5 +1,5 @@
 {
-  "why": "Refusal audit phase 6c, bridge side: the quarantine refusal says how long the plugin blocked and names clear_quarantine; plugin_unquarantine clears every host and reports each stall; security_pref only READS VaM's nine security preferences through their public getters and refuses any value; the UI tools refuse VaM's network-access toggle by name (no reflection) and the refusal names the tool.",
+  "why": "The quarantine refusal says how long the plugin blocked VaM and names clear_quarantine, and clearing it frees every host and reports each stall. security_pref only READS VaM's nine security preferences, through their public getters, and refuses any value. The UI tools refuse VaM's network-access toggle by name (no reflection), and the refusal names the tool to use.",
   "command": [
     "dotnet",
     "test",

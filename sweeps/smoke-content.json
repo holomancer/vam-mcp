@@ -1,5 +1,5 @@
 {
-  "why": "Pre-launch spec 8, content family (reworked after review): the item is one its package FILE holds, every mount is scoped to the smoke Person and never names a path its package lacks, wear_item's own claim must agree with the Person's toggle and worn_items, morphs agree with get_param, and a look round-trips through the .vap; everything is put back.",
+  "why": "The live checks of the content tools use an item that its package FILE really holds, mount only for the smoke Person, and never name a path the package lacks. wear_item's own claim must agree with the Person's toggle and with worn_items, a morph's value with get_param, and a look must survive a round trip through its .vap file. Everything is put back.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",

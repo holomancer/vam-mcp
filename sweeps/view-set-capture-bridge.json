@@ -1,5 +1,5 @@
 {
-  "why": "P8-05: view-set captures each known angle inside the call, through the screenshot's own lane, backbuffer read and strip; refusals before anything moves.",
+  "why": "view-set captures each known angle inside the one call, through the screenshot's own lane, backbuffer read and strip. Everything that can be refused is refused before the view moves, and a reset stops the capture and restores the view.",
   "command": [
     "dotnet",
     "test",

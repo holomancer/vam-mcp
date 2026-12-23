@@ -1,5 +1,5 @@
 {
-  "why": "P4-26's PAGED_READS (and the guards P4-29 left in the same file). NOTE the command includes tests/test_ui_tools.py: the first version of this sweep did not, and the audio-name-guard mutation SURVIVED for that reason alone -- the test protecting it lives there. A mis-scoped command reports a hole that is not there. P4-26's PAGED_READS: the argument prep and page bounding that `list_atoms` and `describe_atom` used to do in bespoke dispatch methods, now shared by every path. The whole risk of that change was LOSING a guard on one path while keeping it on another, so each mutation here removes exactly one half from exactly one path -- and something must notice, whichever path it was.",
+  "why": "PAGED_READS holds the argument preparation and page bounding of `list_atoms` and `describe_atom`, shared by single calls and batches. The risk is a guard that holds on one path and not on another, so each mutation removes one half from one path. The command includes tests/test_ui_tools.py because the test for the audio name guard lives there.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",
@@ -90,7 +90,7 @@
       "within": "records"
     },
     {
-      "name": "vam_core_list_plugins leaves the scope-capable set (atom silently ignored again)",
+      "name": "vam_core_list_plugins leaves the scope-capable set (atom silently ignored)",
       "file": "src/vam_mcp/tools/plugins.py",
       "find": "    # \"missing atom\" half of the rule only fires for scope='atom'.\n    out.append(ToolRecord(spec, definition, tables=frozenset({SCOPE_CAPABLE})))\n",
       "replace": "    # \"missing atom\" half of the rule only fires for scope='atom'.\n    out.append(ToolRecord(spec, definition, tables=frozenset()))\n",

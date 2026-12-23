@@ -1,5 +1,5 @@
 {
-  "why": "User 2026-11-11: the MCP must open, close and navigate plugin panels; G-014 Play/Edit switch. activate closes other open panels in its scope through VaM's CloseUI and opens through OpenUI; close wraps CloseUI and verifies by effect; game_mode wraps SuperController.gameMode, reads it back and reports the freeze side effect; a click's 'none' says what it measured.",
+  "why": "Plugin panels and the Play/Edit switch go through VaM's own calls. activate closes the other open panels in its scope with CloseUI and opens with OpenUI, close checks that the panel really closed, and game_mode sets SuperController.gameMode, reads it back and reports the freeze that comes with it. A click that changed nothing says what it measured.",
   "command": [
     "dotnet",
     "test",
@@ -82,7 +82,7 @@
       "within": "UiModalBlock"
     },
     {
-      "name": "a click no longer says what 'none' measured",
+      "name": "a click does not say what 'none' measured",
       "file": "bepinex/UiOps.cs",
       "find": "            else content[\"observedChange\"] = hasOwner\n                ? \"none\"\n                : \"none on screen; no owning plugin, so no params to compare\";",
       "replace": "            else content[\"observedChange\"] = \"none\";",

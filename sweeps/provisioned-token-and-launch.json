@@ -1,5 +1,5 @@
 {
-  "why": "Task 13 follow-ups (and their review): the snapshot scans only UPPER_CASE tables; the link diagnosis reads the token the plugin will send (BOM-tolerant, one reader shared with doctor), compares it with the hub's real token, and names a stale bridge_info.json; vam launch/close ask a patchable liveness check; a missing scene is refused; a smoke run keeps a lease its caller held. (No mutant drops the backslash fold: launch is Windows-only, where '\\' is already a separator, so it is not observable there; the fold keeps the POSIX test honest.)",
+  "why": "The link diagnosis reads the token the plugin will send (BOM-tolerant, one reader shared with doctor), compares it with the hub's real token, and names a stale bridge_info.json. vam launch and close ask a patchable liveness check, a missing scene is refused, a smoke run keeps a lease its caller held, and the wire snapshot scans only UPPER_CASE tables. (No mutant drops the backslash fold: launch is Windows-only, where '\\' is already a separator, so it is not observable.)",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",

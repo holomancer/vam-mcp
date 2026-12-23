@@ -1,5 +1,5 @@
 {
-  "why": "The two-session CI flake, root-caused 2026-10-09: two daemons started in the same millisecond both bound the VaM port and BOTH failed listen() with EADDRINUSE, so no hub came up. The fix retries startup only, after a RANDOM delay, a bounded number of times. Each mutation breaks one of those properties. Also: a reattach whose spawn raises OSError must end readably, not escape the proxy.",
+  "why": "Two hub daemons that start in the same millisecond can both bind the VaM port and BOTH fail listen() with EADDRINUSE, so no hub comes up. Startup alone is retried, after a RANDOM delay and a bounded number of times, and each mutation breaks one of those properties. A reattach whose spawn raises OSError must also end readably, not escape the proxy.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",
@@ -10,7 +10,7 @@
   ],
   "mutations": [
     {
-      "name": "no retry at all (the flake comes back)",
+      "name": "no retry at all",
       "file": "src/vam_mcp/shared_hub.py",
       "find": "BIND_ATTEMPTS = 3",
       "replace": "BIND_ATTEMPTS = 1",

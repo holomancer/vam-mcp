@@ -1,5 +1,5 @@
 {
-  "why": "Refusal audit phase 1 (owner, 2026-11-18): plugin presets and PluginManager restores load as asked, and the reply reports the plugins added and removed; a failed read never fails the call.",
+  "why": "Plugin presets and PluginManager restores load as asked, and the reply reports the plugins added and removed. A failed read of the plugin list never fails the call.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",

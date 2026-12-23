@@ -1,5 +1,5 @@
 {
-  "why": "P6-02..P6-07 (2026-10-09), hub side: each tool's question is pinned by the HUB (fixed mode), its class decides the lease, and a path-bearing capture is scoped before it reaches VaM.",
+  "why": "The hub fixes each verification tool's mode, so a caller cannot turn one into another. A tool's class decides whether it needs the lease, and a capture's path is checked before it reaches VaM.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",

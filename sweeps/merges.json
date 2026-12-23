@@ -1,5 +1,5 @@
 {
-  "why": "Pre-launch spec 6b (Task 10): a merged tool is a published alias over unpublished member records. Its mode (and the mode's fixed arguments) must reach exactly the member's dispatch; a member's own name is refused everywhere, and named in no refusal or hint; errors name the merged tool and mode by whole names; the lease, hints, images and the batch hint classify a member, not the merged name; the published schema is the honest union (anyOf where shapes differ, per-mode needs, fixed arguments hidden).",
+  "why": "A merged tool is a published alias over unpublished member records. Its mode, and the mode's fixed arguments, must reach exactly the member's dispatch, and the lease, hints, images and batch rules classify that member, not the merged name. A member's own name is refused everywhere and appears in no refusal or hint, and the published schema is the honest union: anyOf where shapes differ, each mode's needs, fixed arguments hidden.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",
@@ -240,7 +240,7 @@
       "within": "MERGES"
     },
     {
-      "name": "a reload no longer re-sweeps the loaded plugins",
+      "name": "a reload does not re-sweep the loaded plugins",
       "file": "src/vam_mcp/router.py",
       "find": "    {\"vam_core_add_plugin\", \"vam_core_remove_plugin\", \"vam_core_reload_plugin\"}\n",
       "replace": "    {\"vam_core_add_plugin\", \"vam_core_remove_plugin\"}\n",

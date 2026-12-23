@@ -1,5 +1,5 @@
 {
-  "why": "Spec 2026-11-20 UI gaps, hub half: ui_tree publishes includeText (a boolean) and hierarchy and forwards them; a Text row's text is scanned as prose (stripped, capped, flagged) while labels stay identifiers.",
+  "why": "ui_tree publishes includeText (a boolean) and hierarchy and forwards both. A Text row's text is scanned as prose (stripped, capped, flagged), while labels stay identifiers, which are returned unchanged.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",

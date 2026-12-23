@@ -1,5 +1,5 @@
 {
-  "why": "Camera review I2 follow-up: zoom shoots from the canonical viewpoint (MonitorRig normalised, as screenshots and camera place/get), restores the user's rig at once, and reports hudOffsetMeters.",
+  "why": "zoom shoots from the canonical viewpoint (MonitorRig normalised, as screenshots and camera place and get use), restores the user's rig at once, and reports how far the HUD had moved the view (hudOffsetMeters).",
   "command": [
     "dotnet",
     "test",

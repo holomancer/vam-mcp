@@ -1,5 +1,5 @@
 {
-  "why": "Task 13 item 2: vam_core_audio_import copies only a real sound file the user has into Saves/vam_mcp/audio/ (no links, no URL-special names, never over a different file, only inside the queued work), then sends the Saves path; source_lint lets QueueClip through only in the import op, alone on its line; the smoke check deletes only what it made.",
+  "why": "vam_core_audio_import copies only a real sound file the user has into Saves/vam_mcp/audio/ (no links, no URL-special names, never over a different file, only inside the queued work), then sends the Saves path. source_lint lets QueueClip through only in the import op, alone on its line, and the smoke check deletes only what it made.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",
@@ -200,7 +200,7 @@
       "within": "check_audio_import"
     },
     {
-      "name": "audio import offers a network argument it lacks (phase 5 review C1)",
+      "name": "audio import offers a network argument it lacks",
       "file": "src/vam_mcp/audio_import.py",
       "find": "        check_local_path(str(source), offer_network=False)\n",
       "replace": "        check_local_path(str(source))\n",
