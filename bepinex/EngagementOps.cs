@@ -32,7 +32,7 @@ namespace VamMcp
         const float DefaultReversalMinM = 0.003f;
 
         /// <summary>opening name -> (entrance trigger, deeper trigger) on the receiver. `vagina` is the
-        /// pair ToySerialController uses; `mouth` follows VaM's same trigger pattern (verified live).
+        /// pair ToySerialController uses; `mouth` follows VaM's same trigger pattern.
         /// VaM has no native anal trigger.</summary>
         static bool OpeningTriggers(string opening, out string entrance, out string deeper)
         {

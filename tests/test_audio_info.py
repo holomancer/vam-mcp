@@ -143,7 +143,7 @@ def test_the_description_says_it_never_produces_sound() -> None:
 
 
 def test_audio_info_takes_a_CLIP_CATEGORY_for_the_built_in_library() -> None:
-    # VaM ships 332 built-in clips (measured live); the default summarises, a category lists.
+    # VaM ships 332 built-in clips; the default summarises, a category lists.
     schema = next(
         d.input_schema for d in core_tool_definitions() if d.name == "vam_core_audio_info"
     )

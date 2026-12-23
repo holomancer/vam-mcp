@@ -725,8 +725,8 @@ namespace VamMcp.Tests
         [Fact]
         public void An_inactive_body_is_not_framed()
         {
-            // A female Person's Gen2/Gen3 bodies sit on inactive GameObjects and read (0,0,0)
-            // (seen live). One such point in a full shot would frame the world origin.
+            // A female Person's Gen2/Gen3 bodies sit on inactive GameObjects and read (0,0,0).
+            // One such point in a full shot would frame the world origin.
             using (var w = new VamWorld())
             {
                 w.StageCameraRig();

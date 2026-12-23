@@ -71,9 +71,8 @@ def test_the_key_casts_a_shadow_and_the_others_do_not() -> None:
 
 
 def test_the_default_is_the_variant_with_live_evidence() -> None:
-    # Real creators often prefer key_fill, but three_point is the rig seen live to take a Person
-    # from black silhouette to fully lit. Defaulting to the other would be choosing taste over
-    # measurement.
+    # Real creators often prefer key_fill, but three_point is the rig that takes a Person from
+    # black silhouette to fully lit. Defaulting to the other would be choosing taste over that.
     assert DEFAULT_PRESET == "three_point"
     assert len(THREE_POINT) == 3
     assert len(KEY_FILL) == 2

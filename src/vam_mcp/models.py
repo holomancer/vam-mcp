@@ -30,7 +30,7 @@ class PermissionClass(StrEnum):
     """Effect classification that gates a tool.
 
     NOTE: this class is the *declared/resolved effect*, not the enforcement boundary for audio.
-    Audio OUTPUT state (mute, volume, device) changes only through ``vam_core_audio_output``, a
+    Audio OUTPUT state (mute, volume, device) is set only through ``vam_core_audio_output``, a
     separate tool the user's MCP client gates, so no class decides it. See effective_permission.
     """
 

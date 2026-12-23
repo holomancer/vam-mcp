@@ -265,12 +265,11 @@ namespace VamMcp
             }
         }
 
-        // WHAT `hidden` ACTUALLY DOES -- measured live and grounded in IL, because the
-        // measurement contradicts the obvious reading of the name. Hiding a Cube left it fully in
-        // frame (2.7% of pixels still differing from a baseline whose noise floor was 0.0004%). The
-        // IL says why: Atom.set_hidden -> SyncHidden -> SuperController.SyncHiddenAtoms, which only
-        // rebuilds hiddenAtomUIDs / visibleAtomUIDs / sortedAtomUIDs -- UID LISTS behind VaM's atom
-        // SELECTOR. It is not a renderer toggle at all.
+        // WHAT `hidden` ACTUALLY DOES, which is not what the name suggests. A hidden Cube stays
+        // fully in frame. The IL says why: Atom.set_hidden -> SyncHidden ->
+        // SuperController.SyncHiddenAtoms, which only rebuilds hiddenAtomUIDs / visibleAtomUIDs /
+        // sortedAtomUIDs -- UID LISTS behind VaM's atom SELECTOR. It is not a renderer toggle at
+        // all.
         //   `hidden` = does it appear in VaM's atom list.
         //   `on`     = does it exist in the scene, and therefore whether it draws.
         // An agent wanting something to disappear must use `on`, and the tool description says so.
@@ -318,10 +317,9 @@ namespace VamMcp
         // ---- freeze VaM's animation so a capture is deterministic ----------------------
         //
         // A golden diff needs two captures of an untouched scene to be the SAME, and they are not:
-        // the unchanged-scene diff on a live Person was 0.0286 against a 0.02 tolerance, and a
-        // per-pixel breakdown put 100% of that difference on SUBJECT pixels (background mean |diff|
-        // 0.0028) -- the Person breathes, blinks, and its hair sims. No tolerance constant fixes a
-        // moving subject.
+        // with a Person in an unchanged scene the diff is about 0.029 against a 0.02 tolerance, all
+        // of it on SUBJECT pixels (background mean |diff| 0.0028) -- the Person breathes, blinks,
+        // and its hair sims. No tolerance constant fixes a moving subject.
         //
         // `SuperController.SetFreezeAnimation` is VaM's OWN lever (the Freeze Motion/Sound toggle),
         // so this wraps it rather than trying to still a Person controller by controller. The
@@ -413,8 +411,8 @@ namespace VamMcp
         // (appearance/physical/full) have no counterpart: there is no
         // "PhysicalPresets" storable -- physical is a FLAG (includePhysical) on the legacy path.
         //
-        // EVERY ID BELOW WAS ENUMERATED FROM A LIVE PERSON, not guessed from VaM's naming
-        // convention (a guess gets one wrong: the plugin store is `PluginPresets`, not the
+        // EVERY ID BELOW IS ONE A PERSON LISTS, not one derived from VaM's naming convention (which
+        // gets one wrong: the plugin store is `PluginPresets`, not the
         // `PluginManagerPresets` that appears in scene JSON, a different storable). A Person also
         // lists stores that a third-party plugin added, which is why `storable` accepts an
         // arbitrary id and why omitting `path` lists them: no fixed map can cover them.
@@ -422,7 +420,7 @@ namespace VamMcp
         {
             switch (kind)
             {
-                // All confirmed live on a Person.
+                // A Person has all of these.
                 case "appearance": return "AppearancePresets";
                 case "general":
                 case "full": return "Preset";
@@ -521,7 +519,7 @@ namespace VamMcp
         /// Play a clip through one of VaM's AUDIO-CLIP actions (an AudioSource's PlayNow,
         /// PlayNext, ... or a plugin's own).
         ///
-        /// PLAYING IS AN ORDINARY CONTROL. Audio OUTPUT state (mute, volume, device) changes only
+        /// PLAYING IS AN ORDINARY CONTROL. Audio OUTPUT state (mute, volume, device) is set only
         /// through vam_core_audio_output, which the user's MCP client gates; this op touches none
         /// of it, and no server switch sits in front of it.
         ///
@@ -1400,8 +1398,8 @@ namespace VamMcp
         /// </summary>
         /// <remarks>
         /// A preset EXTRACTED from a live scene has no package membership, so nothing in the file
-        /// records what it was made from. VaM tolerates and ignores unknown top-level keys (confirmed
-        /// live), so a namespaced block is the cheapest place to keep it.
+        /// records what it was made from. VaM tolerates and ignores unknown top-level keys, so a
+        /// namespaced block is the cheapest place to keep it.
         ///
         /// BEST EFFORT BY DESIGN, and it returns false rather than throwing: the preset is already
         /// safely on disk at this point, and losing a provenance stamp must never turn a successful

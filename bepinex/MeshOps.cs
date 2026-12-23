@@ -8,7 +8,7 @@
 // Two decisions, both stated:
 //   * VaM's OWN snapshot path supplies the vertices: DAZCharacterRun.doSnap, held for a few frames,
 //     fills snappedSkinnedVertices from the skinning pass -- what ExportCurrentCharacterOBJ uses.
-//     Measured live: they arrive in the WORLD frame (skinToWorld identity), so they are not
+//     They arrive in the WORLD frame (skinToWorld identity), so they are not
 //     transformed again here.
 //   * They are compared in a BODY-LOCAL frame (default the `hip` rigid body), so moving the whole body
 //     is not mistaken for deformation.

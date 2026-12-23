@@ -234,7 +234,7 @@ namespace VamMcp
         // --- monitor-rig offset normalisation -----------------------------------------------------
         //
         // VaM SHIFTS the desktop view sideways while its main HUD is open, so the subject is not hidden
-        // behind the UI panel. Measured live and traced in Assembly-CSharp IL:
+        // behind the UI panel. The path in Assembly-CSharp:
         //
         //   HideMonitorUI -> HideMainHUD -> SyncMonitorRigPosition
         //     HUD open  + MainHUDAnchoredOnMonitor + no head-possess + useMonitorViewOffsetWhenUIOpen

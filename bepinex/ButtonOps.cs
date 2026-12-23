@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 // Press a scene UIButton atom, firing its authored Trigger. The atom's storables expose no
-// action for it (measured live); the trigger runs from onClick on the button its UIButtonTrigger is
+// action for it; the trigger runs from onClick on the button its UIButtonTrigger is
 // wired to (IL: UIButtonTrigger.Init -> button.onClick.AddListener(OnButtonClick)). So THAT button is
 // pressed -- never one found by searching the atom's hierarchy, which also holds its edit panel
 // (Reset, Remove, presets, the trigger's Test buttons) and any child atom's button.

@@ -593,7 +593,7 @@ def _suggest_another_angle(result: VamResponse) -> VamResponse:
     """A shot that cannot see the subject says what to try next.
 
     ``noClearShot``: nowhere on this line sees the subject. And a pull-in that still sees NOTHING
-    (live: pulled in between a cube and the subject, 0 of 4 in frame) has lost the shot just as
+    (pulled in between a cube and the subject, say, 0 of 4 in frame) has lost the shot just as
     surely, while ``noClearShot`` stays false. Both get a next step. A hint already present -- the
     missing-``subjects`` explanation is the likelier cause -- is never overwritten.
     """

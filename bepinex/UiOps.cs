@@ -2138,7 +2138,7 @@ namespace VamMcp
                     + "another row; re-read the tree and " + verb + " the fresh ref");
             }
 
-            // Guard: audio OUTPUT state (mute, volume, device) changes only through
+            // Guard: audio OUTPUT state (mute, volume, device) is set only through
             // vam_core_audio_output, because the user's MCP client gates that one tool. A click or
             // set whose LABEL names output state is refused here, and `confirm` never satisfies it
             // (unlike the destructive gate). It is a label check (an unlabelled dropdown is judged

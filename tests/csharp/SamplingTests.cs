@@ -110,8 +110,8 @@ namespace VamMcp.Tests
         }
 
         // --- settling happens in SIMULATED time, and the sim slows when VaM is unfocused --------
-        // Desktop physics runs at 72 Hz with at most 2 steps per rendered frame. Measured live: at
-        // the ~10-15 fps VaM renders unfocused, the sim ran at ~40% speed, so a wall-clock wait was
+        // Desktop physics runs at 72 Hz with at most 2 steps per rendered frame. At
+        // the ~10-15 fps VaM renders unfocused, the sim runs at ~40% speed, so a wall-clock wait is
         // ~2.4x too short. The stub's Time.time runs at Time.Stub_SimRate x real time.
 
         static float F(JSONNode n)
@@ -332,8 +332,8 @@ namespace VamMcp.Tests
         [Fact]
         public void MICROMETRE_JITTER_IS_STILL_NOT_MOVING_OR_OSCILLATING()
         {
-            // Physics jitter on a body that is not moving has a range of 0.8 to 3 um (measured
-            // live). It must read as STILL, not as MOVING or OSCILLATING.
+            // Physics jitter on a body that is not moving has a range of 0.8 to 3 um in
+            // VaM. It must read as STILL, not as MOVING or OSCILLATING.
             using (var w = new VamWorld())
             {
                 StageParam(w, t => 1f + ((Time.frameCount & 1) == 0 ? 0.0000004f : -0.0000004f)
@@ -555,9 +555,9 @@ namespace VamMcp.Tests
         // --- ACHIEVED vs REQUESTED rate ---------------------------------------------------------
         //
         // The sampler can only read on a frame it is resumed on, so VaM's frame rate is a hard
-        // ceiling on hz that nothing in the op can raise. Measured live: a 2-second window at hz=30
-        // returned eight samples, 3.8 Hz. So the reply says the rate it actually got, and a caller
-        // never divides by a rate that did not happen or reads density into a sparse window.
+        // ceiling on hz that nothing in the op can raise. A 2-second window at hz=30
+        // can return eight samples, 3.8 Hz. So the reply says the rate it actually got, and a
+        // caller never divides by a rate that did not happen or reads density into a sparse window.
 
         [Fact]
         public void TheACHIEVEDRateIsReportedAndNotJustTheREQUESTEDOne()

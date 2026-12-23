@@ -297,8 +297,8 @@ namespace VamMcp
 
                 // HOW MUCH OF THE COMMAND SURVIVED. `held` and drift describe where the controller
                 // ENDED UP; this describes how much of what was asked for actually happened, and the
-                // two come apart badly on a sprung controller. Measured live: the SAME commanded
-                // 0.05m achieved 100% on the root (held=true) and 10% on a controller whose hold
+                // two come apart badly on a sprung controller. The SAME commanded
+                // 0.05m achieves 100% on the root (held=true) and 10% on a controller whose hold
                 // spring cancels incremental moves, so a caller could not tell "it moved" from "it
                 // barely moved" without this.
                 float commandedM = Vector3.Distance(before, targetPos);

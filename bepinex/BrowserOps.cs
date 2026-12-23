@@ -229,7 +229,7 @@ namespace VamMcp
             content["before"] = before;
             content["after"] = after;
             content["changed"].AsBool = before != after;
-            // Measured live: until the new page commits, VaM's browser loop writes the page it
+            // Until the new page commits, VaM's browser loop writes the page it
             // still shows back into the param, so a re-read can briefly show the OLD address.
             content["note"] = "VaM loads the page itself; it can take a moment to appear (until "
                 + "then BrowserGUI.url may still read the old page), and a site may redirect: "

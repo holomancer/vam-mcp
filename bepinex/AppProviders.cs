@@ -4,10 +4,10 @@
 // uses, on a JSONStorable of its own that lives outside every atom. The bridge lists it as scope
 // "app" with the plugin's GUID in `atom`, and re-finds it at call time by GUID and storeId.
 //
-// WHO OWNS A STORABLE. Every BepInEx plugin sits on ONE shared "BepInEx_Manager" GameObject
-// (verified live), so a storable's GameObject says nothing about whose it is. Its CLASS's
-// assembly does: a storable belongs to the plugin whose DLL defines that class. Text a
-// plugin writes (a name, a manifest field) never decides ownership.
+// WHO OWNS A STORABLE. Every BepInEx plugin sits on ONE shared "BepInEx_Manager" GameObject,
+// so a storable's GameObject says nothing about whose it is. Its CLASS's assembly does: a storable
+// belongs to the plugin whose DLL defines that class. Text a plugin writes (a name, a manifest
+// field) never decides ownership.
 using System;
 using System.Collections.Generic;
 using System.Reflection;

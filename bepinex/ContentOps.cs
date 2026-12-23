@@ -320,8 +320,7 @@ namespace VamMcp
         // ---- DELAYED-FIRE package unregister (TEST FIXTURE, flag-gated) -----------------
         //
         // WHAT IT IS FOR. `wear_item` holds an item for a few seconds and RETRIES if the catalog
-        // drops it mid-hold. The re-mount half is proven live and the detection half offline,
-        // but the two COMBINED -- a real drop noticed and recovered inside one call -- is hard to
+        // drops it mid-hold. A real drop noticed and recovered inside one call is hard to
         // observe, because spontaneous drops are rare. An untested rescue path is a rescue path
         // that may not work, and this fixture stages the failure.
         //
@@ -453,13 +452,12 @@ namespace VamMcp
 
             // AND PROPAGATE IT INTO THE LAYER THE TEST ACTUALLY WATCHES.
             //
-            // MEASURED live: unregistering alone staged NOTHING.
-            // `package_status` showed `resolved` going true -> false across the wear, so the drop
-            // really fired mid-op -- and `wear_item` reported `droppedAfterApply=false` every single
-            // time. The reason is a LAYER MISMATCH: the hold's re-verification watches the PERSON'S
-            // CATALOG (WornAccordingToCatalog / ItemObjectActive + sub-storables), while
-            // UnregisterPackage only removes the package from FileManager's INDEX. An item that is
-            // already applied stays active, so the hold keeps passing.
+            // Unregistering alone stages NOTHING: `package_status` shows `resolved` going true ->
+            // false across the wear, so the drop does fire mid-op, and `wear_item` still reports
+            // `droppedAfterApply=false`. The reason is a LAYER MISMATCH: the hold's re-verification
+            // watches the PERSON'S CATALOG (WornAccordingToCatalog / ItemObjectActive +
+            // sub-storables), while UnregisterPackage only removes the package from FileManager's
+            // INDEX. An item that is already applied stays active, so the hold keeps passing.
             //
             // Rebuilding the catalog is what makes the index change VISIBLE to the catalog -- the
             // same reason MountPackageOp rebuilds it INSIDE its retry rather than after. Reusing
@@ -641,7 +639,7 @@ namespace VamMcp
             }
 
             // DO NOT UNREGISTER WHAT WE CANNOT PUT BACK. After an unregister whose re-register
-            // fails, the package can stay unmountable for the rest of the session (seen live), and
+            // fails, the package can stay unmountable for the rest of the session, and
             // VPB may give no path to bring it back. Unregistering is only safe once the file is
             // known to exist.
             bool onDisk;
@@ -1558,9 +1556,9 @@ namespace VamMcp
                 // holding by the time it decides whether to retry. A missing package stays missing,
                 // so a retry loop can only spin.
                 content["retryable"].AsBool = false;
-                // SCOPE, said plainly rather than left to be assumed -- and MEASURED live, not
-                // theorised: packages have reported mounted=true with 5-9 entries while the
-                // Person gained ZERO clothing params for them. An entry count is a fact about the
+                // SCOPE, said plainly rather than left to be assumed: a package can report
+                // mounted=true with 5-9 entries while the Person gains ZERO clothing params for
+                // them. An entry count is a fact about the
                 // package's own list, not about whether anything became usable.
                 content["scope"] = verifying
                     ? "item-level: a matching item resolved on a Person's catalog"
@@ -1617,8 +1615,9 @@ namespace VamMcp
         // sub-storables: its JSONStorableDynamic.ready only says the TEMPLATE is in -- VaM's own
         // DelayLoad*CreatorItem waits for ready and THEN loads the .vam. A built-in item is loaded
         // when VaM says ready: OnLoadComplete sets it after RegisterDynamicObjs on every load path,
-        // and VaM counts its "loaded hair/clothing items" by it (ReportMemory). Measured live, the built-in
-        // 'SimV2 Hair' registers no material storable and would time out while plainly on.
+        // and VaM counts its "loaded hair/clothing items" by it (ReportMemory). The built-in
+        // 'SimV2 Hair' registers no material storable: waiting for one would time out while it is
+        // plainly on.
         static bool WearLoaded(DAZDynamicItem di, List<string> subs, out string by)
         {
             by = "";
@@ -1942,17 +1941,16 @@ namespace VamMcp
         // Frames between polls while holding a freshly-worn item to see whether it STAYS worn.
         const int WearReverifyFrames = 20;
 
-        // How long a worn item must survive before we believe it. MEASURED, not guessed: with a
-        // 20-frame (~0.33s) re-check, live acceptance runs reported worn=true with
-        // BOTH views agreeing and no failures, and the item was gone by the time the next call and
-        // the screenshot ran a few seconds later. The drop lands outside a third of a second.
+        // How long a worn item must survive before we believe it. A 20-frame (~0.33s)
+        // re-check is too short: it reports worn=true with BOTH views agreeing and no failures, and
+        // the item can be gone a few seconds later. The drop lands outside a third of a second.
         const float WearHoldSec = 4f;
 
         // One retry. THIS IS A MITIGATION, NOT AN EXPLANATION -- what unregisters the package out
         // from under a freshly-mounted item is still unknown, and calling this a fix would be
-        // claiming knowledge we do not have. What the live evidence does say is narrow and
-        // consistent: the FIRST wear in a session failed and every later wear succeeded. The
-        // first wear is the one that has to mount the package. So a re-mount-and-re-apply is worth
+        // claiming knowledge we do not have. What is known is narrow: the FIRST wear in a session
+        // is the one that fails, and later wears succeed. The first wear is the one that has to
+        // mount the package. So a re-mount-and-re-apply is worth
         // exactly one attempt; if the item drops again the op reports the failure rather than grinding.
         const int WearMaxAttempts = 2;
 
@@ -2082,8 +2080,8 @@ namespace VamMcp
                     content["worn"].AsBool = false;
                     content["status"] = "item_not_found";
                     content["retryable"].AsBool = false;
-                    // GENDER is named explicitly because it is a real and confusing cause, seen
-                    // live: a MALE item on a FEMALE Person never enters that Person's catalog at
+                    // GENDER is named explicitly because it is a real and confusing
+                    // cause: a MALE item on a FEMALE Person never enters that Person's catalog at
                     // all, so it lands here looking exactly like a bad path. VaM syncs
                     // Custom/Clothing/Female/ and .../Male/ separately, and a caller reading only
                     // "path is wrong" would check the path forever.
@@ -2202,11 +2200,11 @@ namespace VamMcp
                     content["waitedForMeshSec"].AsFloat = Time.realtimeSinceStartup - t0;
                     if (!(settled && worn)) break;
 
-                    // 4. HOLD IT, and keep watching. Measured live: an item can satisfy every load
-                    //    signal -- active in the catalog, material and sim sub-storables registered
-                    //    -- and be GONE seconds later. With a 0.33s re-check this op
-                    //    reported worn/status=worn/complete with BOTH views agreeing and no
-                    //    failures, while the render showed nothing and the next call disagreed. A
+                    // 4. HOLD IT, and keep watching. An item can satisfy every load signal --
+                    //    active in the catalog, material and sim sub-storables registered -- and
+                    //    be GONE seconds later. With a 0.33s re-check this op would report
+                    //    worn/status=worn/complete with BOTH views agreeing and no failures, while
+                    //    the render shows nothing and the next call disagrees. A
                     //    signal that can evaporate right after being read is not a completion
                     //    signal until it has been watched for longer than the thing that kills it.
                     float h0 = Time.realtimeSinceStartup;

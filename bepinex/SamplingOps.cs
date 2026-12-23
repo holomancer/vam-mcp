@@ -239,8 +239,9 @@ namespace VamMcp
             if (hz > MaxSampleHz) hz = MaxSampleHz;
 
             // Which clock windows, settling and timeouts are counted in. "real" (default) is
-            // wall-clock; "sim" is GAME time (Time.time), which falls behind when frames are slow --
-            // measured live, the sim runs ~40% speed unfocused, so wall-clock waits are 2.4x short.
+            // wall-clock; "sim" is GAME time (Time.time), which falls behind when frames are slow:
+            // the sim runs at ~40% speed while VaM is unfocused, so wall-clock waits are 2.4x
+            // short.
             string clock = args["clock"].Value;
             if (string.IsNullOrEmpty(clock)) clock = "real";
             simClock = clock == "sim";
@@ -300,8 +301,8 @@ namespace VamMcp
                     + "x longer in wall-clock time. Pass clock:'sim' to count the window in "
                     + "simulated seconds.";
 
-            // ACHIEVED, NOT REQUESTED. Measured live: a 2s window at hz=30 returned 8 samples
-            // (3.8 Hz); 5, 30 and 90 Hz all delivered ~2 Hz. The sampler can only read on a frame
+            // ACHIEVED, NOT REQUESTED. A 2s window at hz=30 can return 8 samples (3.8 Hz), and
+            // on a slow VaM 5, 30 and 90 Hz all deliver ~2 Hz. The sampler can only read on a frame
             // it is resumed on, so the game's frame rate is a hard ceiling that nothing here can
             // raise -- but reporting the rate we ASKED for as though we got it is the same
             // clean-looking-wrong-number failure this whole op exists to prevent. `hz` is

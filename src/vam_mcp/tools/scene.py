@@ -570,7 +570,7 @@ def two_call_records() -> list[TwoCallRecord]:
         exactly_one_of=("path", "new"),
         arg_schema={
             # A bare name is skipped silently by VaM, so the preview checks the file exists. With
-            # VPB that check registers an on-demand package (live: a package refresh), as the
+            # VPB that check registers an on-demand package (a package refresh), as the
             # load would, so it is said here.
             "path": {
                 "type": "string",

@@ -140,7 +140,7 @@ namespace VamMcp
 
         /// <summary>A morph from a package's /male/ folder on a FEMALE Person whose
         /// "Use Male Morphs on Female" is off. By the uid PATH only: on a female, universal morphs
-        /// report from the other-gender bank too (measured live), so bank membership says nothing.
+        /// report from the other-gender bank too, so bank membership says nothing.
         /// The setting is read from the LIVE param; when it cannot be read, nothing is claimed.</summary>
         static string MaleMorphWarning(DAZCharacterSelector dcs, DAZMorph morph)
         {
