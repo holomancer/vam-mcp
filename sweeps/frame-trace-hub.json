@@ -136,7 +136,7 @@
       "name": "the period is not checked",
       "file": "scripts/live_smoke.py",
       "find": "and abs(period - 1.0 / TRACE_MOTION[\"hz\"]) < TRACE_PERIOD_TOL_S\n",
-      "replace": "",
+      "replace": "\n",
       "within": "check_frames_trace"
     },
     {

@@ -1,5 +1,5 @@
 {
-  "why": "The harness on itself. A mutation tool that reports KILLED for mutations it never applied is worse than none, because a green sweep is exactly the evidence someone quotes to justify shipping, so every rule in its own docstring is broken here on purpose. A mutant's run is stopped at TIMEOUT_FACTOR times the baseline's run time (never under TIMEOUT_FLOOR_S) and counted KILLED with a TIMEOUT label, and a restore check that hangs is a failed restore. `command` names the venv's interpreter, because a bare `python` may lack the test dependencies.",
+  "why": "The harness on itself. A mutation tool that reports KILLED for mutations it never applied is worse than none, because a green sweep is exactly the evidence someone quotes to justify shipping, so every rule in its own docstring is broken here on purpose. A mutant's run is stopped at TIMEOUT_FACTOR times the baseline's run time (never under TIMEOUT_FLOOR_S) and counted KILLED with a TIMEOUT label, and a restore check that hangs is a failed restore. A mutant that does not compile is INVALID and fails the sweep, never a kill. `command` names the venv's interpreter, because a bare `python` may lack the test dependencies.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",
@@ -183,6 +183,41 @@
       "find": "        _say(f\"could not collect the stopped run's output (pid {process.pid}) within 30 s\")\n",
       "replace": "        pass\n",
       "within": "_kill_tree"
+    },
+    {
+      "name": "a Python mutant that does not compile is run, and killed for free",
+      "file": "scripts/mutate.py",
+      "find": "        if broken:\n",
+      "replace": "        if False:\n",
+      "within": "run_sweep"
+    },
+    {
+      "name": "a C# mutant that does not compile is a kill",
+      "file": "scripts/mutate.py",
+      "find": "        elif failed and LAST_COMPILE_ERROR:\n",
+      "replace": "        elif False:\n",
+      "within": "run_sweep"
+    },
+    {
+      "name": "an invalid mutant does not fail the sweep",
+      "file": "scripts/mutate.py",
+      "find": "        if self.invalid:\n",
+      "replace": "        if False:\n",
+      "within": "ok"
+    },
+    {
+      "name": "a pytest run's C# error line reads as a compile error",
+      "file": "scripts/mutate.py",
+      "find": "if command[:1] == [\"dotnet\"] else None",
+      "replace": "if True else None",
+      "within": "compile_error"
+    },
+    {
+      "name": "the summary does not name an invalid mutant",
+      "file": "scripts/mutate.py",
+      "find": "        f\" | invalid: {', '.join(outcome.invalid) or 'none'}\"\n",
+      "replace": "",
+      "within": "main"
     }
   ]
 }

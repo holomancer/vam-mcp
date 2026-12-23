@@ -388,7 +388,7 @@
       "name": "a ramp puts the volume back by default",
       "file": "src/vam_mcp/core_tools.py",
       "find": "            arguments = {**arguments, \"restore\": False}\n",
-      "replace": "",
+      "replace": "            pass\n",
       "within": "dispatch"
     },
     {

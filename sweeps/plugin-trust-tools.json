@@ -64,10 +64,10 @@
       "within": "_identity"
     },
     {
-      "name": "an approval acts on a trust file the CLI has since changed",
+      "name": "the list is made from a trust file the CLI has since changed",
       "file": "src/vam_mcp/plugin_trust.py",
       "find": "        text as declared (the router's external-text scan cleans and flags it on the way out).\"\"\"\n        self.refresh()",
-      "replace": "        \"\"\"What ``vam_trust_list`` returns: approved and waiting plugins, never a plugin's text.\"\"\"",
+      "replace": "        text as declared (the router's external-text scan cleans and flags it on the way out).\"\"\"",
       "within": "listing"
     },
     {

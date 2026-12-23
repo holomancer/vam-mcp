@@ -238,6 +238,105 @@ def test_a_SURVIVOR_makes_the_sweep_fail(tmp_path: Path) -> None:
     assert not result.ok
 
 
+def test_a_mutant_that_does_not_COMPILE_is_INVALID_never_a_kill(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # Every test that imports the file fails on the syntax error, so a non-zero exit says nothing
+    # about whether any test protects the behaviour.
+    prod = _write(tmp_path, "prod.py", "value = 1\n")
+    spec = _spec(
+        tmp_path,
+        Mutation(name="broken", file="prod.py", find="value = 1", replace="value = "),
+        Mutation(name="real", file="prod.py", find="value = 1", replace="value = 2"),
+    )
+    runs: list[str] = []
+
+    def runner(s: MutationSpec) -> int:
+        runs.append(prod.read_text(encoding="utf-8"))
+        return 0 if _unmutated(s) else 1
+
+    result = run_sweep(spec, runner)
+    assert result.invalid == ["broken"]
+    assert result.killed == ["real"]
+    assert not result.ok
+    assert "value = \n" not in runs  # the question was not asked, so no run was spent on it
+    assert "INVALID  | broken | does not compile: " in capsys.readouterr().out
+
+
+#: What `dotnet test` prints when a C# file does not compile (the tests never start).
+_CS_BUILD_ERROR = (
+    "  Determining projects to restore...\n"
+    "  All projects are up-to-date for restore.\n"
+    "C:\\repo\\bepinex\\UiOps.cs(29,14): error CS1525: Invalid expression term ';' "
+    "[C:\\repo\\tests\\csharp\\VamMcp.Bridge.Tests.csproj]\n"
+)
+
+
+def test_a_CSHARP_mutant_that_does_not_compile_is_INVALID_too(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # Only the build can tell, so the real runner reads it from the output of `dotnet test`.
+    prod = _write(tmp_path, "Prod.cs", "int a = 1;\n")
+    fake = _write(
+        tmp_path,
+        "fake.py",
+        "import pathlib, sys\n"
+        "text = pathlib.Path('Prod.cs').read_text()\n"
+        "if text == 'int a = ;\\n':\n"
+        f"    print({_CS_BUILD_ERROR!r})\n"
+        "    sys.exit(1)\n"
+        "if text == 'int a = 2;\\n':\n"
+        "    print('  Failed VamMcp.Tests.A.B [1 ms]')\n"
+        "    sys.exit(1)\n",
+    )
+    monkeypatch.setattr("scripts.mutate.resolve_command", lambda spec: [sys.executable, str(fake)])
+    spec = MutationSpec(
+        root=tmp_path,
+        command=["dotnet", "test"],
+        mutations=[
+            Mutation(name="broken", file="Prod.cs", find="= 1;", replace="= ;"),
+            Mutation(name="real", file="Prod.cs", find="= 1;", replace="= 2;"),
+        ],
+    )
+    result = run_sweep(spec)
+    assert result.invalid == ["broken"]
+    assert result.killed == ["real"]
+    assert not result.ok
+    assert prod.read_text(encoding="utf-8") == "int a = 1;\n"
+    assert "INVALID  | broken | does not compile: UiOps.cs(29,14): error CS1525: " in (
+        capsys.readouterr().out
+    )
+
+
+def test_only_a_dotnet_build_line_reads_as_a_compile_error() -> None:
+    # A pytest run can print a C# compile error that is itself the test's finding, and a failing
+    # C# test can quote one: neither says the mutant does not compile.
+    from scripts.mutate import compile_error
+
+    assert compile_error(["dotnet", "test"], _CS_BUILD_ERROR) == (
+        "UiOps.cs(29,14): error CS1525: Invalid expression term ';'"
+    )
+    assert compile_error([".venv/Scripts/python.exe", "-m", "pytest"], _CS_BUILD_ERROR) == ""
+    quoted = '  Assert.Equal() Failure: "error CS1525: Invalid expression term"\n'
+    assert compile_error(["dotnet", "test"], quoted) == ""
+    assert compile_error(["dotnet", "test"], _CS_BUILD_ERROR.replace("error", "warning")) == ""
+
+
+def test_main_names_an_INVALID_mutant_and_exits_1(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from scripts import mutate
+
+    (tmp_path / "sweep.json").write_text(
+        '{"command": ["pytest"], "mutations": [{"name": "a", "file": "f", "find": "x", '
+        '"replace": "y"}]}',
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(mutate, "run_sweep", lambda spec: Outcome(invalid=["a"]))
+    assert mutate.main([str(tmp_path / "sweep.json")]) == 1
+    assert "0/1 killed | survived: none | invalid: a | errors: none" in capsys.readouterr().out
+
+
 def test_every_mutation_KILLED_and_a_clean_restore_is_the_only_way_to_pass(tmp_path: Path) -> None:
     _write(tmp_path, "prod.py", "value = 1\n")
     spec = _spec(
@@ -360,6 +459,7 @@ def test_an_outcome_names_every_mutation_exactly_once(tmp_path: Path) -> None:
         Mutation(name="killed", file="prod.py", find="a = 1", replace="a = 9"),
         Mutation(name="survivor", file="prod.py", find="b = 2", replace="b = 9"),
         Mutation(name="stale", file="prod.py", find="c = 3", replace="c = 9"),
+        Mutation(name="broken", file="prod.py", find="b = 2", replace="b = "),
     )
 
     def runner(s: MutationSpec) -> int:
@@ -367,7 +467,8 @@ def test_an_outcome_names_every_mutation_exactly_once(tmp_path: Path) -> None:
         return 1 if "a = 9" in text else 0
 
     result: Outcome = run_sweep(spec, runner)
-    assert sorted(result.killed + result.survived + result.errors) == [
+    assert sorted(result.killed + result.survived + result.invalid + result.errors) == [
+        "broken",
         "killed",
         "stale",
         "survivor",
