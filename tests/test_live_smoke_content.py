@@ -362,6 +362,8 @@ class ContentVaM:
             aside = f"Saves/vam_mcp/replaced/20260101_000000_000/{rel}"
             (self.root / aside).parent.mkdir(parents=True, exist_ok=True)
             path.replace(self.root / aside)
+            if "overwrite_look_keeps_other_bytes" in self.faults:
+                (self.root / aside).write_text("{}", encoding="utf-8")
             reply["movedAside"] = aside
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps({"storables": [], "new": True}), encoding="utf-8")
@@ -632,6 +634,7 @@ def test_nothing_is_stripped_without_a_way_to_see_it_put_back(tmp_path: Path, fa
         ("save_look_reports_other_path", "check_look_round_trip"),
         ("apply_noop", "check_look_round_trip"),
         ("overwrite_look_moves_nothing", "check_overwrite_look"),
+        ("overwrite_look_keeps_other_bytes", "check_overwrite_look"),
     ],
 )
 def test_a_single_fault_FAILS_its_check(tmp_path: Path, fault: str, check: str) -> None:
