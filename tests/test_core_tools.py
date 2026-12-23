@@ -34,7 +34,6 @@ from vam_mcp.op_queue import SerialOpQueue
 from vam_mcp.policy import PolicyEngine, WriteTarget
 from vam_mcp.registry import ProviderRegistry
 from vam_mcp.router import hub_tool_definitions
-from vam_mcp.stop import StopController
 from vam_mcp.testing.mock_transport import MockVamTransport, plugin_result
 from vam_mcp.tools.merges import MERGES, member_names, member_of
 from vam_mcp.tools.schema_parts import DESCRIBE_MAX_PAGE
@@ -69,9 +68,8 @@ def _make(
     transport: MockVamTransport,
     *,
     policy: PolicyEngine | None = None,
-    stop: StopController | None = None,
 ) -> tuple[CoreDispatcher, SerialOpQueue]:
-    queue = SerialOpQueue(stop=stop)
+    queue = SerialOpQueue()
     queue.start()
     disp = CoreDispatcher(
         transport=transport, queue=queue, policy=policy or PolicyEngine(), now=lambda: NOW
@@ -276,17 +274,16 @@ async def test_set_param_on_MASTER_VOLUME_is_routed_to_the_audio_tool() -> None:
 # --- serial-queue composition ---------------------------------------------------------------------
 
 
-async def test_a_hard_stopped_queue_refuses_the_op() -> None:
+async def test_a_closed_queue_refuses_the_op() -> None:
     t = MockVamTransport()
     calls = _counting(t, "get_param")
-    stop = StopController()
-    stop.human_stop()  # out-of-band human stop
-    disp, queue = _make(t, stop=stop)
+    disp, queue = _make(t)
+    await queue.aclose()
     res = await _run(
         disp.dispatch("p", "c", "vam_core_get_param", {"atom": "A", "storable": "S", "param": "p"}),
         queue,
     )
-    assert not res.ok and res.category == ErrorCategory.HARD_STOP_ACTIVE.value
+    assert not res.ok and res.category == ErrorCategory.VAM_NOT_CONNECTED.value
     assert calls == []  # proves the op flowed through the queue (refused pre-dispatch)
 
 
@@ -1857,13 +1854,12 @@ async def test_describe_atom_forwards_pagination_and_computes_has_more() -> None
 
 
 async def test_describe_atom_flows_through_the_queue() -> None:
-    stop = StopController()
-    stop.human_stop()
     t = MockVamTransport()
     calls = _counting(t, "describe_atom")
-    disp, queue = _make(t, stop=stop)
+    disp, queue = _make(t)
+    await queue.aclose()
     res = await _run(disp.describe_atom("p", "c", {"atom": "P", "category": "morphs"}), queue)
-    assert not res.ok and res.category == ErrorCategory.HARD_STOP_ACTIVE.value
+    assert not res.ok and res.category == ErrorCategory.VAM_NOT_CONNECTED.value
     assert calls == []
 
 

@@ -76,7 +76,6 @@ from vam_mcp.content_index import MAX_META_BYTES
 from vam_mcp.install_guard import (
     InstallDecision,
     InstallDenial,
-    InstallLedger,
     InstallRequest,
     ScanHook,
     authorize_install,
@@ -1209,7 +1208,6 @@ def install_package(
     *,
     addon_dir: Path,
     opener: Opener,
-    ledger: InstallLedger | None = None,
     scan: ScanHook | None = None,
     replace: bool = False,
 ) -> InstallOutcome:
@@ -1269,9 +1267,6 @@ def install_package(
     verify_var_payload(data)
 
     target, already, moved = _place_var(addon_dir, filename, data, replace=replace)
-    if ledger is not None and not already:
-        # A record only: it gates nothing. The package is live once VaM refreshes.
-        ledger.record_installed(package.key)
     return InstallOutcome(
         package,
         decision,
@@ -1597,7 +1592,6 @@ def install_renamed_var(
     version: int,
     *,
     addon_dir: Path,
-    ledger: InstallLedger | None = None,
     network: bool = False,
     replace: bool = False,
 ) -> tuple[InstallOutcome, str]:
@@ -1627,7 +1621,6 @@ def install_renamed_var(
         filename,
         addon_dir=addon_dir,
         source=f"{source.name}, renamed from its meta.json",
-        ledger=ledger,
         from_hub=False,
         replace=replace,
     )
@@ -1638,7 +1631,6 @@ def install_local_var(
     source: Path,
     *,
     addon_dir: Path,
-    ledger: InstallLedger | None = None,
     network: bool = False,
     replace: bool = False,
 ) -> InstallOutcome:
@@ -1669,7 +1661,6 @@ def install_local_var(
         filename,
         addon_dir=addon_dir,
         source="a local file",
-        ledger=ledger,
         from_hub=False,
         replace=replace,
     )
@@ -1681,7 +1672,6 @@ def install_var_bytes(
     *,
     addon_dir: Path,
     source: str,
-    ledger: InstallLedger | None = None,
     from_hub: bool = True,
     replace: bool = False,
 ) -> InstallOutcome:
@@ -1699,8 +1689,6 @@ def install_var_bytes(
     package = HubPackage(key=key, filename=filename, file_size=len(data), download_url="")
     decision = InstallDecision(True, reason=f"{key!r} passed its checks ({source})")
     target, already, moved = _place_var(addon_dir, filename, data, replace=replace)
-    if ledger is not None and not already:
-        ledger.record_installed(key)
     return InstallOutcome(
         package,
         decision,

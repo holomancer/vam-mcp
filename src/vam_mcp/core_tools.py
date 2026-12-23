@@ -90,7 +90,6 @@ from vam_mcp.hub_install import (
     renamed_var_base,
     source_is_folder,
 )
-from vam_mcp.install_guard import InstallLedger
 from vam_mcp.lease import LeaseUnreadable
 from vam_mcp.lease_gate import LEASE_HELD
 from vam_mcp.legacy_install import (
@@ -2137,8 +2136,7 @@ SAVE_LOOK_TOOL = "vam_core_save_look"
 #: lease, a busy capture lane, a scene load in progress ("nothing was sent"), a fov VaM did not
 #: apply (put back, nothing placed). Any other failure -- a timeout, a transport or internal
 #: error -- may come after VaM placed the camera and set the fov, so a framed save resets after
-#: it. hard_stop_active is NOT here on purpose: the queue gives it both at admission
-#: (nothing sent) and when a hard stop preempts an op mid-flight, so a reset is the safe side.
+#: it.
 _CAMERA_REFUSED_BEFORE_MOVING = frozenset(
     {
         ErrorCategory.BAD_REQUEST.value,
@@ -2307,9 +2305,6 @@ class CoreDispatcher:
     #: The opener for a file attached to a Hub resource (it also returns headers, for the file
     #: name). Injectable like `hub_opener`; None means the real consent-cookie opener.
     hub_file_opener: Callable[[str], tuple[bytes, int, Mapping[str, str]]] | None = None
-    #: Records the packages this hub installed. Nothing gates on it: installing grants a plugin's
-    #: tools nothing (that is the user's approval).
-    install_ledger: InstallLedger = field(default_factory=InstallLedger)
     #: Pending-poll budget. Bounded on BOTH axes: a wall-clock deadline and a poll count, so
     #: neither a plugin that never settles nor a pathologically small interval can spin forever.
     #: Below the SLOW tier's 30 s eviction: with equal deadlines eviction would always win, so a
@@ -3545,7 +3540,6 @@ class CoreDispatcher:
                 found,
                 addon_dir=addon_dir,
                 opener=opener,
-                ledger=self.install_ledger,
                 replace=replace,
             )
         except InstallClashError as exc:
@@ -3622,7 +3616,6 @@ class CoreDispatcher:
                 listed,
                 addon_dir=addon_dir,
                 opener=opener,
-                ledger=self.install_ledger,
                 cancel=cancel,
             )
         except asyncio.CancelledError:
@@ -3702,7 +3695,6 @@ class CoreDispatcher:
                         path,
                         version,
                         addon_dir=vam_root / "AddonPackages",
-                        ledger=self.install_ledger,
                         network=network,
                         replace=replace,
                     )
@@ -3723,7 +3715,6 @@ class CoreDispatcher:
                     install_local_var,
                     path,
                     addon_dir=vam_root / "AddonPackages",
-                    ledger=self.install_ledger,
                     network=network,
                     replace=replace,
                 )
@@ -3787,7 +3778,6 @@ class CoreDispatcher:
                         var,
                         addon_dir=addon_dir,
                         opener=opener,
-                        ledger=self.install_ledger,
                         replace=replace,
                     )
                 except InstallClashError as exc:
@@ -3855,7 +3845,6 @@ class CoreDispatcher:
                     got.filename,
                     addon_dir=addon_dir,
                     source=f"Hub resource {resource}",
-                    ledger=self.install_ledger,
                     replace=replace,
                 )
                 return await self._var_install_response(
@@ -3918,8 +3907,6 @@ class CoreDispatcher:
         source: dict[str, Any],
         timeout: float | None,
     ) -> VamResponse:
-        for var_name in outcome.vars:
-            self.install_ledger.record_installed(var_name.removesuffix(".var"))
         plan = outcome.plan
         cap = MAX_LISTED
         content: dict[str, Any] = {
@@ -4012,8 +3999,8 @@ class CoreDispatcher:
                 "no VaM install is known; refused rather than guessing where Saves/ is",
             )
         # Authorized as a write, then the COPY runs inside the queued work: a
-        # human STOP, an agent pause or a full queue refuses the call before anything is written,
-        # and two imports through this hub are serialized like every other write.
+        # closed or full queue refuses the call before anything is written, and two imports through
+        # this hub are serialized like every other write.
         _, denial = self._authorize_op(
             principal,
             target=None,

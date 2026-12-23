@@ -1,9 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""The authenticated link the live scripts serve VaM over.
-
-Kept apart from `live_capture.py`: that module imports `safety_model_live` for its PNG decoder, and
-`safety_model_live` needs this helper, so one module holding both would import itself.
-"""
+"""The authenticated link the live scripts serve VaM over."""
 
 from __future__ import annotations
 

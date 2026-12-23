@@ -237,8 +237,8 @@
     {
       "name": "an already-installed package still counts as newly installed",
       "file": "src/vam_mcp/hub_install.py",
-      "find": "        ledger.record_installed(package.key)\n    return InstallOutcome(\n        package,\n        decision,\n        installed=not already,",
-      "replace": "        ledger.record_installed(package.key)\n    return InstallOutcome(\n        package,\n        decision,\n        installed=True,",
+      "find": "    verify_var_payload(data)\n\n    target, already, moved = _place_var(addon_dir, filename, data, replace=replace)\n    return InstallOutcome(\n        package,\n        decision,\n        installed=not already,",
+      "replace": "    verify_var_payload(data)\n\n    target, already, moved = _place_var(addon_dir, filename, data, replace=replace)\n    return InstallOutcome(\n        package,\n        decision,\n        installed=True,",
       "within": "install_package"
     },
     {
@@ -335,8 +335,8 @@
     {
       "name": "a local copy reports no size",
       "file": "src/vam_mcp/hub_install.py",
-      "find": "        ledger.record_installed(key)\n    return InstallOutcome(\n        package,\n        decision,\n        installed=not already,\n        path=str(target),\n        downloaded_bytes=len(data),",
-      "replace": "        ledger.record_installed(key)\n    return InstallOutcome(\n        package,\n        decision,\n        installed=not already,\n        path=str(target),",
+      "find": "({source})\")\n    target, already, moved = _place_var(addon_dir, filename, data, replace=replace)\n    return InstallOutcome(\n        package,\n        decision,\n        installed=not already,\n        path=str(target),\n        downloaded_bytes=len(data),",
+      "replace": "({source})\")\n    target, already, moved = _place_var(addon_dir, filename, data, replace=replace)\n    return InstallOutcome(\n        package,\n        decision,\n        installed=not already,\n        path=str(target),",
       "within": "install_var_bytes"
     },
     {

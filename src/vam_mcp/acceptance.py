@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""LIVE acceptance harness policy: golden diffs, black-frame guard, drift, flakiness.
+"""LIVE acceptance harness policy: golden diffs, black-frame guard, framing and photobombers.
 
 The live tier is where "it worked" is *proved* rather than asserted. It guards against these
 failures:
@@ -10,13 +10,6 @@ failures:
   AUTO-FAILS.
 * **golden diff** -- a rendered view is compared to a stored golden within a tolerance, so silent
   visual regressions are caught by effect rather than by a success flag.
-* **vision soft-gate** -- a model's opinion of a frame FLAGS but never BLOCKS (it is advisory; a
-  false negative must not fail the build).
-* **mock drift** -- the mock transport is only useful while it still matches real VaM. Recorded
-  responses are re-captured against the real thing and any divergence FAILS, so the headless tier
-  cannot quietly drift away from reality.
-* **flakiness N/N** -- async content-load and scene-load recovery must pass every run, not most
-  runs; a single failure in the required streak fails the gate.
 
 Pure policy over INJECTED samples: pixels arrive as plain numeric sequences (the live adapter
 decodes an actual screenshot and hands them in), so this whole module runs on hosted CI with no
@@ -26,7 +19,7 @@ image library and no VaM. ASCII-only.
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 from vam_mcp.errors import _is_true
 
@@ -36,51 +29,6 @@ DEFAULT_MIN_MEAN_LUMINANCE = 12.0
 DEFAULT_MIN_PEAK_LUMINANCE = 40.0
 #: Max normalized mean-absolute difference (0-1) a golden comparison tolerates.
 DEFAULT_GOLDEN_TOLERANCE = 0.02
-#: Consecutive passing runs a flakiness-sensitive check must achieve.
-DEFAULT_REQUIRED_STREAK = 20
-
-
-@dataclass(frozen=True)
-class WriteVerdict:
-    """The outcome of a settle-then-reverify write. ``reverted`` is the dangerous case."""
-
-    applied: bool
-    reverted: bool
-    reason: str = ""
-    settled_value: object = None
-
-
-def verify_write(
-    requested: object, immediate: object, settled: object, *, tol: float = 1e-3
-) -> WriteVerdict:
-    """Judge a write by its SETTLED value, not its immediate read-back.
-
-    **Read-back is not proof.** A controller write can read back EXACTLY right and then be pulled
-    back by physics (a neighbouring controller still pinning the chain), or be held by a *paused*
-    AnimationPattern that keeps driving its controller. Both report success at the moment of the
-    write and are only visible after a settle. So the caller re-reads after a settle window and
-    passes both samples here: matching-then-reverted is reported as ``reverted``, never as applied.
-    """
-    took = _close(requested, immediate, tol)
-    held = _close(requested, settled, tol)
-    if held:
-        return WriteVerdict(True, False, "applied and held", settled)
-    if took:
-        return WriteVerdict(
-            False,
-            True,
-            "read back correctly then REVERTED after settle -- a driver (physics chain, paused "
-            "AnimationPattern, or another owner) is holding this target",
-            settled,
-        )
-    return WriteVerdict(False, False, "the write never took effect", settled)
-
-
-def _close(a: object, b: object, tol: float) -> bool:
-    try:
-        return abs(float(a) - float(b)) <= tol  # type: ignore[arg-type]
-    except (TypeError, ValueError):
-        return str(a) == str(b)
 
 
 @dataclass(frozen=True)
@@ -92,7 +40,7 @@ class LuminanceStats:
 
 @dataclass(frozen=True)
 class CheckResult:
-    """A harness verdict. ``blocking`` False = advisory (the vision gate flags, never fails)."""
+    """A harness verdict. ``blocking`` False = advisory: it flags, never fails."""
 
     passed: bool
     reason: str = ""
@@ -134,32 +82,6 @@ def black_frame_guard(
             stats.peak,
         )
     return CheckResult(True, "frame is lit", stats.mean)
-
-
-def capture_evidence_guard(content: Mapping[str, object] | None) -> CheckResult:
-    """Refuse to grade a capture the BRIDGE itself flagged as blank.
-
-    ``vam_core_capture`` (mode view) returns ``ok=true`` for a blank frame, and that is correct --
-    the file was written, so the op genuinely succeeded. What failed is the EVIDENCE: a backbuffer
-    with no luminance variance (minimized or occluded window) tells you nothing about the scene.
-    Without this guard the ``blankFrame`` field is advisory only, and an agent that does not happen
-    to parse one key treats a flat image as a valid observation -- the same vacuous-measurement trap
-    as grading a zero-pixel sample.
-
-    Fails CLOSED on a missing/None content block: no report is not evidence of a good capture.
-    """
-    if not isinstance(content, Mapping):
-        return CheckResult(False, "capture returned no content block; nothing to verify", None)
-    # VaM's SimpleJSON serializes booleans as QUOTED strings, so bool("false") would be True here.
-    if _is_true(content.get("blankFrame")):
-        return CheckResult(
-            False,
-            "the bridge flagged this capture as a blank frame (no luminance variance); "
-            "the window was likely minimized or occluded. This is NO EVIDENCE either way -- "
-            "do not read it as a dark scene",
-            None,
-        )
-    return CheckResult(True, "capture reports a non-blank frame", None)
 
 
 #: Atom types that RENDER something in a shot without being the subject. A watched
@@ -313,74 +235,6 @@ def golden_capture_gate(
     return results
 
 
-def vision_soft_gate(flagged: bool, note: str = "") -> CheckResult:
-    """A model's opinion of a frame: FLAG only, never block (advisory by construction)."""
-    if flagged:
-        return CheckResult(False, note or "vision model flagged this frame", blocking=False)
-    return CheckResult(True, "vision gate clean", blocking=False)
-
-
 def gate_failed(results: Sequence[CheckResult]) -> bool:
     """True when any BLOCKING check failed; advisory failures never fail the gate."""
     return any((not r.passed) and r.blocking for r in results)
-
-
-@dataclass
-class MockDriftGuard:
-    """Fails when the recorded mock responses no longer match real VaM (the mock-drift guard).
-
-    The headless tier's value depends entirely on the mock resembling reality, so a re-capture
-    against a live VaM must be diffed and any divergence FAILED -- never merged silently.
-    """
-
-    recorded: Mapping[str, object]
-
-    def check(self, live: Mapping[str, object]) -> CheckResult:
-        drifted = [k for k in self.recorded if k in live and live[k] != self.recorded[k]]
-        missing = [k for k in self.recorded if k not in live]
-        added = [k for k in live if k not in self.recorded]
-        if drifted or missing or added:
-            return CheckResult(
-                False,
-                f"mock drift: changed={sorted(drifted)} missing={sorted(missing)} "
-                f"new={sorted(added)}",
-            )
-        return CheckResult(True, "mock matches live VaM")
-
-
-@dataclass
-class FlakinessTracker:
-    """Requires N consecutive passing runs; ANY failure resets and fails the gate."""
-
-    required: int = DEFAULT_REQUIRED_STREAK
-    _streak: int = field(default=0, init=False)
-    _failures: int = field(default=0, init=False)
-
-    @property
-    def streak(self) -> int:
-        return self._streak
-
-    @property
-    def failures(self) -> int:
-        return self._failures
-
-    def record(self, passed: bool) -> None:
-        if passed:
-            self._streak += 1
-        else:
-            self._streak = 0
-            self._failures += 1
-
-    def result(self) -> CheckResult:
-        if self._failures:
-            return CheckResult(
-                False,
-                f"{self._failures} failure(s) in the run set; the required "
-                f"{self.required}/{self.required} streak was broken",
-                float(self._streak),
-            )
-        if self._streak < self.required:
-            return CheckResult(
-                False, f"only {self._streak}/{self.required} runs recorded", float(self._streak)
-            )
-        return CheckResult(True, f"{self._streak}/{self.required} clean", float(self._streak))

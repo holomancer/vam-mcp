@@ -2,7 +2,7 @@
 """Live check of the whole stack: a real MCP client drives a running VaM through the safety gates.
 
 It covers the listed tools, a change confirmed by read-back and by screenshot, the refusals, the
-hard stop, the queue, and the preset and install tools. The stack under test:
+queue, and the preset and install tools. The stack under test:
 
     MCP client  ->  build_gated_server  ->  HubRouter  ->  CoreDispatcher (audio check ->
     deny-first policy -> serial op-queue)  ->  VamClient  ->  TCP  ->  in-VaM plugin  ->  VaM
@@ -49,7 +49,6 @@ from vam_mcp.policy import PolicyEngine
 from vam_mcp.registry import ProviderRegistry
 from vam_mcp.router import HubRouter
 from vam_mcp.server import CAPABILITIES_URI, build_gated_server
-from vam_mcp.stop import StopController
 from vam_mcp.testing.mcp_connect import connect
 from vam_mcp.tools.schema_parts import DESCRIBE_MAX_PAGE
 from vam_mcp.transport import TransportError
@@ -189,8 +188,7 @@ async def _run_acceptance(vam: object, ready_timeout: float, preset_path: str) -
     await asyncio.sleep(3.0)
 
     os.makedirs(SHOT_DIR, exist_ok=True)
-    stop = StopController()
-    queue = SerialOpQueue(stop=stop)
+    queue = SerialOpQueue()
     queue.start()
     policy = PolicyEngine()
     registry = ProviderRegistry()
@@ -447,22 +445,14 @@ async def _run_acceptance(vam: object, ready_timeout: float, preset_path: str) -
                 {"count": len(items), "error": _text(unfiltered)[:200] if not items else ""},
             )
 
-            # 8. HARD-STOP is live: a human stop refuses further ops through the whole stack.
-            stop.human_stop()
-            stopped = await client.call_tool(
-                "vam_core_get_param", {"atom": ATOM, "storable": STORABLE, "param": PARAM}
-            )
-            _record("hard_stop_live", bool(stopped.is_error), None)
-            stop.human_clear()
-
-            # 9. The QUEUE still serves after the stop clears, and we RESTORE the scene value.
+            # 8. RESTORE the scene value.
             restored = await client.call_tool(
                 "vam_core_set_param",
                 {"atom": ATOM, "storable": STORABLE, "param": PARAM, "value": before},
             )
-            _record("queue_recovers_after_stop", not restored.is_error, None)
+            _record("scene_value_restored", not restored.is_error, None)
 
-            # 10. `vam_core_apply_preset` through the published hub path: the argument check, the
+            # 9. `vam_core_apply_preset` through the published hub path: the argument check, the
             # queue and the path rules between a client and the op, which a call straight to the
             # bridge would skip.
             _record("apply_preset_is_published", "vam_core_apply_preset" in names, None)
@@ -534,7 +524,7 @@ async def _run_acceptance(vam: object, ready_timeout: float, preset_path: str) -
                 {"path": preset_path, "error": _text(good)[:200]},
             )
 
-            # 11. The install tool through the published surface: a real MCP client sees it LISTED,
+            # 10. The install tool through the published surface: a real MCP client sees it LISTED,
             # and it refuses a file that is no package or archive. A local file needs no network and
             # the refusal comes before anything is written, so this can never download or install.
             install_listed = {t.name for t in (await client.list_tools()).tools}
@@ -580,7 +570,7 @@ async def _run_acceptance(vam: object, ready_timeout: float, preset_path: str) -
                 },
             )
 
-            # 12. Turn the scene's own UI atoms back on: the script turned them off for the
+            # 11. Turn the scene's own UI atoms back on: the script turned them off for the
             # photobomb guard, and leaving them off would hand the user a scene missing its
             # controls. Each restore is independent, so one failure cannot strand the rest.
             back = 0

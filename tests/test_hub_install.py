@@ -32,7 +32,7 @@ from vam_mcp.hub_install import (
     query_package,
     verify_var_payload,
 )
-from vam_mcp.install_guard import InstallDenial, InstallLedger
+from vam_mcp.install_guard import InstallDenial
 
 PKG = "Maker.Gadget.latest"
 URL = f"https://{HUB_HOST}/resources/1/version/2/download?file=3"
@@ -165,12 +165,10 @@ def test_a_failing_SCAN_hook_still_writes_nothing(tmp_path: Path) -> None:
 
 
 def test_an_AUTHORIZED_install_lands_the_var_and_leaves_NO_partial(tmp_path: Path) -> None:
-    ledger = InstallLedger()
     out = install_package(
         a_package(),
         addon_dir=tmp_path,
         opener=opener_for(),
-        ledger=ledger,
     )
     assert out.installed
     target = tmp_path / "Maker.Gadget.9.var"
@@ -178,9 +176,6 @@ def test_an_AUTHORIZED_install_lands_the_var_and_leaves_NO_partial(tmp_path: Pat
     # The .part temp must be gone -- VaM scans this directory, and a leftover partial is the
     # hardest failure to diagnose.
     assert [p.name for p in tmp_path.iterdir()] == ["Maker.Gadget.9.var"]
-    # The ledger records the install; its `enabled` flag stays unset (nothing in the hub reads it).
-    assert ledger.is_installed(PKG)
-    assert not ledger.is_enabled(PKG)
 
 
 def test_the_reply_says_a_REFRESH_is_still_needed(tmp_path: Path) -> None:

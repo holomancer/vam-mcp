@@ -39,7 +39,6 @@ from dataclasses import dataclass
 from typing import Any
 
 from vam_mcp.errors import TIMEOUT_TIERS, ErrorCategory, OpClass
-from vam_mcp.stop import StopController, StopState
 
 logger = logging.getLogger(__name__)
 
@@ -83,13 +82,11 @@ class SerialOpQueue:
         per_client_cap: int = DEFAULT_PER_CLIENT_CAP,
         timeouts: dict[OpClass, float] | None = None,
         retry_after: float = DEFAULT_RETRY_AFTER,
-        stop: StopController | None = None,
     ) -> None:
         self._max_depth = max_depth
         self._per_client_cap = per_client_cap
         self._timeouts = timeouts or TIMEOUT_TIERS
         self._retry_after = retry_after
-        self._stop = stop if stop is not None else StopController()
         # class -> ordered {client_id: FIFO of waiters}; front client is least-recently-served (RR).
         self._queues: dict[OpClass, OrderedDict[str, deque[_Waiter]]] = {
             cls: OrderedDict() for cls in _CLASS_ORDER
@@ -98,14 +95,10 @@ class SerialOpQueue:
         self._inflight: dict[str, int] = defaultdict(int)  # queued + running, per client
         self._wake = asyncio.Event()
         self._worker: asyncio.Task[None] | None = None
-        self._current: asyncio.Task[None] | None = None  # the in-flight op, cancellable for preempt
-        # The reason an in-flight cancellation reports (preempt=hard_stop; aclose/crash swap it).
-        self._cancel_category = ErrorCategory.HARD_STOP_ACTIVE
+        self._current: asyncio.Task[None] | None = None  # the in-flight op, cancellable
+        # The reason an in-flight cancellation reports (aclose and a worker crash each set theirs).
+        self._cancel_category = ErrorCategory.INTERNAL
         self._closed = False
-
-    @property
-    def stop_state(self) -> StopState:
-        return self._stop.state
 
     def start(self) -> None:
         if self._worker is None:
@@ -137,8 +130,6 @@ class SerialOpQueue:
         """Admit + enqueue an op; await its result, or raise ``OpQueueError`` on refuse/evict."""
         if self._closed:
             raise OpQueueError(ErrorCategory.VAM_NOT_CONNECTED)
-        if self._stop.stopped:  # human hard-stop or agent pause: refuse new work
-            raise OpQueueError(ErrorCategory.HARD_STOP_ACTIVE)
         if self._depth >= self._max_depth:
             raise OpQueueError(ErrorCategory.QUEUE_FULL, retry_after=self._retry_after)
         if self._inflight[client_id] >= self._per_client_cap:
@@ -155,41 +146,6 @@ class SerialOpQueue:
         self._inflight[client_id] += 1
         self._wake.set()
         return await waiter.future
-
-    # --- stop control -------------------------------------------------------------------
-
-    def hard_stop(self) -> None:
-        """Human hard stop: preempt the lane - cancel the in-flight op + fail all queued, and refuse
-
-        new submits until a human clears it. An agent ``agent_resume`` can NEVER lift this.
-        """
-        self._stop.human_stop()
-        self._preempt(ErrorCategory.HARD_STOP_ACTIVE)
-
-    def clear_hard_stop(self) -> None:
-        """Human clears the hard stop (out-of-band); the lane resumes accepting work."""
-        self._stop.human_clear()
-        self._wake.set()
-
-    def agent_pause(self) -> None:
-        """The agent pauses its own work (preempts like a stop, but the agent may resume it)."""
-        self._stop.agent_pause()
-        self._preempt(ErrorCategory.HARD_STOP_ACTIVE)
-
-    def agent_resume(self) -> bool:
-        """Clear an agent pause. Returns False (and changes nothing) while human-stopped."""
-        resumed = self._stop.agent_resume()
-        if resumed:
-            self._wake.set()
-        return resumed
-
-    def _preempt(self, category: ErrorCategory) -> None:
-        # Release the in-flight caller and fail every queued op with `category`; the worker then
-        # idles (it re-checks stopped before the next pick) until a resume/clear wakes it.
-        self._cancel_category = category
-        if self._current is not None and not self._current.done():
-            self._current.cancel()
-        self._fail_all(OpQueueError(category))
 
     async def aclose(self) -> None:
         self._closed = True
@@ -214,8 +170,8 @@ class SerialOpQueue:
 
     async def _run(self) -> None:
         while not self._closed:
-            waiter = None if self._stop.stopped else self._next()
-            if waiter is None:  # nothing to do, or stopped: idle until woken (submit / resume)
+            waiter = self._next()
+            if waiter is None:  # nothing to do: idle until woken (submit / aclose)
                 await self._wake.wait()
                 self._wake.clear()
                 continue
@@ -229,7 +185,7 @@ class SerialOpQueue:
         try:
             await self._current
         except asyncio.CancelledError:
-            # Distinguish cancelling the OP (preempt/timeout: lane survives) from cancelling the
+            # Distinguish cancelling the OP (the lane survives) from cancelling the
             # WORKER itself (aclose/crash: unwind). Only the latter sets this task's cancelling().
             current = asyncio.current_task()
             if current is not None and current.cancelling() > 0:
@@ -250,7 +206,7 @@ class SerialOpQueue:
         except TimeoutError:
             self._reject(waiter, OpQueueError(ErrorCategory.SERIAL_QUEUE_TIMEOUT))
         except asyncio.CancelledError:
-            # Preempted (hard-stop) or closing: resolve the in-flight future with the set reason.
+            # Cancelled or closing: resolve the in-flight future with the set reason.
             self._reject(waiter, OpQueueError(self._cancel_category))
             raise
         except Exception as exc:  # a handler error rides back to its own caller, lane survives

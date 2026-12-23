@@ -80,13 +80,6 @@
       "within": "_met"
     },
     {
-      "name": "a dependency install is not recorded in the ledger",
-      "file": "src/vam_mcp/hub_dependencies.py",
-      "find": "        outcome = install_package(found, addon_dir=addon_dir, opener=opener, ledger=ledger)\n",
-      "replace": "        outcome = install_package(found, addon_dir=addon_dir, opener=opener, ledger=None)\n",
-      "within": "_install_one"
-    },
-    {
       "name": "an exact version is asked for by its bare name",
       "file": "src/vam_mcp/hub_dependencies.py",
       "find": "    asked = f\"{dep.name}.{dep.version}\" if dep.version.isdigit() else dep.name\n",

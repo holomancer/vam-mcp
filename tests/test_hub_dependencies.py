@@ -20,7 +20,6 @@ import pytest
 from vam_mcp import hub_dependencies, hub_install
 from vam_mcp.hub_dependencies import DependencyResult, install_dependencies, installed_versions
 from vam_mcp.hub_install import HubDependency, parse_dependencies, query_resource
-from vam_mcp.install_guard import InstallLedger
 
 SAMPLE: dict[str, Any] = {
     "Maker.bathroom_pose": [
@@ -244,11 +243,10 @@ def _run(
     tmp_path: Path,
     deps: tuple[HubDependency, ...],
     hub: FakeHub,
-    ledger: InstallLedger | None = None,
 ) -> list[DependencyResult]:
     addon = tmp_path / "AddonPackages"
     addon.mkdir(exist_ok=True)
-    return install_dependencies(deps, addon_dir=addon, opener=hub, ledger=ledger)
+    return install_dependencies(deps, addon_dir=addon, opener=hub)
 
 
 def _status(results: list[DependencyResult]) -> list[tuple[str, str]]:
@@ -274,13 +272,10 @@ class TestInstalledVersions:
 class TestInstallDependencies:
     def test_installs_what_is_missing(self, tmp_path: Path) -> None:
         hub = FakeHub({"A.B": (3, _var("A.B")), "C.D": (1, _var("C.D"))})
-        ledger = InstallLedger()
-        results = _run(tmp_path, _deps("A.B.latest", "C.D.latest"), hub, ledger)
+        results = _run(tmp_path, _deps("A.B.latest", "C.D.latest"), hub)
         assert _status(results) == [("A.B.latest", "installed"), ("C.D.latest", "installed")]
         assert (tmp_path / "AddonPackages" / "A.B.3.var").read_bytes() == _var("A.B")
         assert results[0].path.endswith("A.B.3.var") and results[0].bytes == len(_var("A.B"))
-        # The shared install path recorded them (the ledger is that path's own, not ours).
-        assert ledger.is_installed("A.B") and ledger.is_installed("C.D")
 
     def test_an_installed_one_is_skipped_without_a_request(self, tmp_path: Path) -> None:
         hub = FakeHub({"A.B": (3, _var("A.B"))})

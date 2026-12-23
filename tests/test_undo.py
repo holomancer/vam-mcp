@@ -422,10 +422,10 @@ async def test_nothing_to_undo_is_not_found(rig: Rig) -> None:
 
 async def test_a_refused_revert_keeps_the_entry(rig: Rig) -> None:
     await rig.set("0.5")
-    rig.bridge.next = VamResponse(ok=False, error="human STOP", category="hard_stop_active")
+    rig.bridge.next = VamResponse(ok=False, error="queue full", category="queue_full")
     with pytest.raises(HubToolError) as err:
         await rig.call(UNDO, {})
-    assert err.value.category == "hard_stop_active"
+    assert err.value.category == "queue_full"
     assert "still" in str(err.value)
     assert rig.depth() == 1
 

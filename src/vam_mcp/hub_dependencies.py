@@ -37,7 +37,6 @@ from vam_mcp.hub_install import (
     install_package,
     query_package,
 )
-from vam_mcp.install_guard import InstallLedger
 
 #: The most packages one call installs. Measured on 80 of the most downloaded free
 #: resources: median 3 dependencies, p90 38, max 99, so 150 never cuts a real one short; the rest
@@ -121,7 +120,6 @@ def install_dependencies(
     *,
     addon_dir: Path,
     opener: Opener,
-    ledger: InstallLedger | None = None,
     cancel: threading.Event | None = None,
 ) -> list[DependencyResult]:
     """Install each dependency not already present; one result per distinct dependency, in order.
@@ -168,7 +166,6 @@ def install_dependencies(
             label,
             addon_dir=addon_dir,
             opener=opener,
-            ledger=ledger,
             budget=MAX_DEPENDENCY_BYTES - spent,
         )
         if result.status == "installed":
@@ -189,7 +186,6 @@ def _install_one(
     *,
     addon_dir: Path,
     opener: Opener,
-    ledger: InstallLedger | None,
     budget: int,
 ) -> DependencyResult:
     # `latest` and `min<N>` ask for the package's current file (what the Hub serves for a bare
@@ -201,7 +197,7 @@ def _install_one(
             return DependencyResult(label, "skipped", NOT_SERVED_REASON)
         if found.file_size > budget:
             return DependencyResult(label, "skipped", OVER_BYTES_REASON)
-        outcome = install_package(found, addon_dir=addon_dir, opener=opener, ledger=ledger)
+        outcome = install_package(found, addon_dir=addon_dir, opener=opener)
     except InstallClashError as exc:
         return DependencyResult(
             label, "failed", f"{exc}", category=ErrorCategory.PRECONDITION_FAILED.value

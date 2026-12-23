@@ -1,21 +1,16 @@
-"""Live acceptance harness: golden diffs green, black frame auto-fails, drift fails, 20/20."""
+"""Live acceptance harness: golden diffs green, black frame auto-fails, bad framing fails."""
 
 from __future__ import annotations
 
 import pytest
 
 from vam_mcp.acceptance import (
-    DEFAULT_REQUIRED_STREAK,
     CheckResult,
-    FlakinessTracker,
-    MockDriftGuard,
     black_frame_guard,
-    capture_evidence_guard,
     gate_failed,
     golden_check,
     image_difference,
     luminance_stats,
-    vision_soft_gate,
 )
 
 LIT = [120.0] * 100  # a normally-lit frame
@@ -43,31 +38,6 @@ def test_a_lit_frame_passes() -> None:
 def test_no_pixels_is_never_evidence_of_a_render() -> None:
     r = black_frame_guard([])
     assert not r.passed and "no pixels" in r.reason
-
-
-# --- capture evidence guard: blankFrame must have teeth, not just a doc string --------------------
-
-
-def test_a_blank_frame_capture_refuses_to_be_graded() -> None:
-    # The op returns ok=true (the file WAS written), so nothing upstream fails. This guard is the
-    # thing that stops a flat image being read as a valid observation of the scene.
-    r = capture_evidence_guard({"path": "Saves/x.jpg", "blankFrame": True})
-    assert not r.passed and "NO EVIDENCE" in r.reason
-
-
-def test_blank_frame_is_read_from_vam_string_booleans() -> None:
-    # VaM's SimpleJSON emits quoted booleans, where a naive truth test reads "false" as True.
-    assert not capture_evidence_guard({"blankFrame": "true"}).passed
-    assert capture_evidence_guard({"blankFrame": "false"}).passed
-
-
-def test_a_normal_capture_passes_the_evidence_guard() -> None:
-    assert capture_evidence_guard({"path": "Saves/x.jpg", "blankFrame": False}).passed
-
-
-def test_a_missing_content_block_fails_closed() -> None:
-    # No report is not evidence of a good capture.
-    assert not capture_evidence_guard(None).passed
 
 
 def test_a_frame_with_no_bright_pixels_fails_on_peak() -> None:
@@ -118,111 +88,23 @@ def test_image_difference_is_normalized() -> None:
     assert image_difference([], []) == 0.0
 
 
-# --- vision soft-gate (flag, never block) ---------------------------------------------------------
+# --- the gate ------------------------------------------------------------------------------------
 
 
-def test_the_vision_gate_flags_but_does_not_block() -> None:
-    flagged = vision_soft_gate(True, "looks wrong")
-    assert not flagged.passed and flagged.blocking is False
-    # A flagged advisory alone must NOT fail the gate.
-    assert not gate_failed([flagged])
+def test_an_advisory_failure_does_not_fail_the_gate() -> None:
+    assert not gate_failed([CheckResult(False, "looks wrong", blocking=False)])
 
 
 def test_a_blocking_failure_does_fail_the_gate() -> None:
-    assert gate_failed([black_frame_guard(BLACK), vision_soft_gate(False)])
+    assert gate_failed([black_frame_guard(BLACK)])
 
 
 def test_a_clean_set_passes_the_gate() -> None:
-    assert not gate_failed(
-        [black_frame_guard(LIT), golden_check(LIT, LIT), vision_soft_gate(False)]
-    )
-
-
-# --- mock drift -----------------------------------------------------------------------------------
-
-
-def test_mock_drift_fails_on_a_changed_response() -> None:
-    g = MockDriftGuard({"get_param": "0.5", "ping": "ready"})
-    r = g.check({"get_param": "0.9", "ping": "ready"})
-    assert not r.passed and "changed" in r.reason
-
-
-def test_mock_drift_fails_on_a_missing_or_new_key() -> None:
-    g = MockDriftGuard({"a": 1, "b": 2})
-    assert not g.check({"a": 1}).passed  # missing
-    assert not g.check({"a": 1, "b": 2, "c": 3}).passed  # new op appeared live
-
-
-def test_a_matching_mock_passes() -> None:
-    g = MockDriftGuard({"a": 1, "b": 2})
-    assert g.check({"a": 1, "b": 2}).passed
-
-
-# --- flakiness N/N --------------------------------------------------------------------------------
-
-
-def test_twenty_of_twenty_passes() -> None:
-    t = FlakinessTracker()
-    for _ in range(DEFAULT_REQUIRED_STREAK):
-        t.record(True)
-    r = t.result()
-    assert r.passed and t.streak == DEFAULT_REQUIRED_STREAK
-
-
-def test_a_single_failure_breaks_the_streak_and_fails() -> None:
-    t = FlakinessTracker(required=5)
-    for i in range(5):
-        t.record(i != 2)  # one failure in the middle
-    for _ in range(5):
-        t.record(True)  # even a later clean streak cannot erase it
-    r = t.result()
-    assert not r.passed and t.failures == 1
-
-
-def test_an_incomplete_run_set_fails() -> None:
-    t = FlakinessTracker(required=20)
-    for _ in range(19):
-        t.record(True)
-    r = t.result()
-    assert not r.passed and "only 19/20" in r.reason
+    assert not gate_failed([black_frame_guard(LIT), golden_check(LIT, LIT)])
 
 
 def test_check_result_defaults_to_blocking() -> None:
     assert CheckResult(True).blocking is True
-
-
-# --- settle-then-reverify (read-back is NOT proof) ------------------------------------------------
-
-
-def test_a_write_that_holds_after_settle_is_applied() -> None:
-    from vam_mcp.acceptance import verify_write
-
-    v = verify_write(0.42, 0.42, 0.42)
-    assert v.applied and not v.reverted
-
-
-def test_a_write_that_reads_back_then_reverts_is_reported_as_reverted() -> None:
-    # The immediate read-back matched exactly, then physics (or a paused AnimationPattern still
-    # holding the controller) pulled it back.
-    from vam_mcp.acceptance import verify_write
-
-    v = verify_write(0.42, 0.42, 0.10)
-    assert not v.applied and v.reverted
-    assert "REVERTED" in v.reason
-
-
-def test_a_write_that_never_took_is_neither_applied_nor_reverted() -> None:
-    from vam_mcp.acceptance import verify_write
-
-    v = verify_write(0.42, 0.10, 0.10)
-    assert not v.applied and not v.reverted
-
-
-def test_verify_write_handles_non_numeric_values() -> None:
-    from vam_mcp.acceptance import verify_write
-
-    assert verify_write("on", "on", "on").applied
-    assert verify_write("on", "on", "off").reverted
 
 
 # --- harness realism -------------------------------------------------------------------------
