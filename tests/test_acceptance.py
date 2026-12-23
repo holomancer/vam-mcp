@@ -1,4 +1,4 @@
-"""Live acceptance harness: golden diffs green, black frame auto-fails, bad framing fails."""
+"""Live acceptance harness: a black frame auto-fails, and so does bad framing."""
 
 from __future__ import annotations
 
@@ -7,9 +7,8 @@ import pytest
 from vam_mcp.acceptance import (
     CheckResult,
     black_frame_guard,
+    capture_gate,
     gate_failed,
-    golden_check,
-    image_difference,
     luminance_stats,
 )
 
@@ -52,42 +51,6 @@ def test_luminance_stats_are_reported() -> None:
     assert s.samples == 3 and s.peak == 200.0 and s.mean == pytest.approx(100.0)
 
 
-# --- golden diff ----------------------------------------------------------------------------------
-
-
-def test_identical_frames_match_the_golden() -> None:
-    r = golden_check(LIT, LIT)
-    assert r.passed and r.score == pytest.approx(0.0)
-
-
-def test_a_small_change_stays_within_tolerance() -> None:
-    slightly = [121.0] * 100  # ~0.4% of the 255 range
-    assert golden_check(slightly, LIT).passed
-
-
-def test_a_large_change_fails_the_golden() -> None:
-    r = golden_check([250.0] * 100, LIT)
-    assert not r.passed and "tolerance" in r.reason
-
-
-def test_a_black_frame_cannot_pass_by_matching_a_black_golden() -> None:
-    # Without the black guard running FIRST, black-vs-black would score a perfect match.
-    r = golden_check(BLACK, BLACK)
-    assert not r.passed and "black" in r.reason
-
-
-def test_a_size_mismatch_is_a_harness_error_not_a_score() -> None:
-    with pytest.raises(ValueError):
-        image_difference([1.0, 2.0], [1.0])
-    r = golden_check(LIT, [120.0] * 50)
-    assert not r.passed and "mismatch" in r.reason
-
-
-def test_image_difference_is_normalized() -> None:
-    assert image_difference([0.0], [255.0]) == pytest.approx(1.0)
-    assert image_difference([], []) == 0.0
-
-
 # --- the gate ------------------------------------------------------------------------------------
 
 
@@ -100,7 +63,7 @@ def test_a_blocking_failure_does_fail_the_gate() -> None:
 
 
 def test_a_clean_set_passes_the_gate() -> None:
-    assert not gate_failed([black_frame_guard(LIT), golden_check(LIT, LIT)])
+    assert not gate_failed([black_frame_guard(LIT)])
 
 
 def test_check_result_defaults_to_blocking() -> None:
@@ -111,7 +74,7 @@ def test_check_result_defaults_to_blocking() -> None:
 
 
 class TestSubjectInFrame:
-    """A golden over an unframed shot is a vacuous measurement that can PASS."""
+    """A verdict on an unframed shot is a vacuous measurement."""
 
     def test_a_missing_framing_report_FAILS_CLOSED(self) -> None:
         from vam_mcp.acceptance import subject_in_frame_guard
@@ -140,7 +103,7 @@ class TestSubjectInFrame:
 
 
 class TestPhotobombers:
-    """Furniture that renders in frame turns a golden diff into a false-alarm generator."""
+    """Furniture that renders in frame changes the pixels without the subject changing."""
 
     def test_a_VISIBLE_photobomber_is_named(self) -> None:
         from vam_mcp.acceptance import photobomber_guard
@@ -235,54 +198,30 @@ class TestSlowTierMembership:
         assert "op_class=OpClass.SLOW" in source
 
 
-class TestGoldenCaptureGate:
-    """The composition: framing is settled BEFORE any pixel is compared."""
+class TestCaptureGate:
+    """The composition: a shot is graded only when its framing and its pixels both pass."""
 
     GOOD_FRAMING = {"visibleKeyPoints": "6", "allVisible": "true"}
     CLEAN_ATOMS = [{"id": "Girl", "type": "Person"}]
 
-    def test_an_UNFRAMED_shot_fails_even_when_the_pixels_MATCH_the_golden(self) -> None:
-        # The trap this exists for: two identically mis-framed shots agree perfectly, so a golden
-        # diff alone reports a clean run. Same pixels both sides, and it must still fail.
-        from vam_mcp.acceptance import gate_failed, golden_capture_gate
-
-        pixels = [120.0] * 64
-        results = golden_capture_gate(
-            pixels,
+    def test_an_UNFRAMED_shot_fails_even_when_the_frame_is_lit(self) -> None:
+        results = capture_gate(
+            LIT,
             framing={"visibleKeyPoints": "0", "allVisible": "false"},
             atoms=self.CLEAN_ATOMS,
-            golden=pixels,
         )
         assert gate_failed(results)
 
-    def test_a_PHOTOBOMBED_shot_fails_even_when_the_pixels_match(self) -> None:
-        from vam_mcp.acceptance import gate_failed, golden_capture_gate
-
-        pixels = [120.0] * 64
-        results = golden_capture_gate(
-            pixels,
+    def test_a_PHOTOBOMBED_shot_fails(self) -> None:
+        results = capture_gate(
+            LIT,
             framing=self.GOOD_FRAMING,
             atoms=[*self.CLEAN_ATOMS, {"id": "P1", "type": "AnimationPattern"}],
-            golden=pixels,
         )
         assert gate_failed(results)
 
     def test_a_GOOD_capture_passes_every_guard(self) -> None:
         # The direction that keeps the gate usable: if it could never pass, it would be turned off.
-        from vam_mcp.acceptance import gate_failed, golden_capture_gate
-
-        pixels = [120.0] * 64
-        results = golden_capture_gate(
-            pixels, framing=self.GOOD_FRAMING, atoms=self.CLEAN_ATOMS, golden=pixels
-        )
+        results = capture_gate(LIT, framing=self.GOOD_FRAMING, atoms=self.CLEAN_ATOMS)
         assert not gate_failed(results)
-        assert len(results) == 4  # subject, photobomb, black, golden
-
-    def test_the_golden_comparison_is_OPTIONAL(self) -> None:
-        # A live capture with no stored golden still gets its framing and black-frame guards.
-        from vam_mcp.acceptance import golden_capture_gate
-
-        results = golden_capture_gate(
-            [120.0] * 64, framing=self.GOOD_FRAMING, atoms=self.CLEAN_ATOMS
-        )
-        assert len(results) == 3
+        assert len(results) == 3  # subject, photobomb, black

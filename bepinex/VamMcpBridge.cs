@@ -916,13 +916,6 @@ namespace VamMcp
                 return payload["updateOnly"].Value == "true" ? AckKind.UpdateOnly : AckKind.Invalid;
             }
 
-            /// <summary>True only for an ack that proves token knowledge over OUR nonce, on OUR
-            /// protocol: the attached link.</summary>
-            internal bool AckIsValid(JSONNode payload)
-            {
-                return ReadAck(payload) == AckKind.Linked;
-            }
-
             internal FrameAction Judge(Frame frame)
             {
                 if (frame == null) return FrameAction.DropLink;
@@ -1741,7 +1734,7 @@ namespace VamMcp
         //
         // VERIFIED BY EFFECT: package counts before and after, plus VaM's own
         // `lastPackageRefreshTime`. "Refresh() did not throw" is not evidence a rescan happened.
-        JSONNode RefreshPackagesOp(JSONNode args)
+        JSONNode RefreshPackagesOp()
         {
             var content = new JSONClass();
             int before = 0;
@@ -1813,7 +1806,7 @@ namespace VamMcp
             // than an empty missing list -- the distinction between "nothing wrong" and "could not
             // look" is the whole point.
             ParsedScene parsed = ParseScene(raw);
-            VerifySceneContent(sc, scene, parsed, content);
+            VerifySceneContent(sc, parsed, content);
 
             content["plugins"] = StalledPlugins(sc);
             JSONArray notLoaded;
@@ -2070,7 +2063,7 @@ namespace VamMcp
             catch (Exception) { }
             ParsedScene parsed = ParseScene(raw);   // once, for every check below
 
-            VerifySceneContent(sc, scene, parsed, content);
+            VerifySceneContent(sc, parsed, content);
             if (!content["contentCheck"]["checked"].AsBool)
             {
                 // CANNOT-CHECK IS NOT NOTHING-TO-FIX. Repairing blind would mean re-mounting
@@ -2091,7 +2084,7 @@ namespace VamMcp
             // RE-VERIFY. The recovery reports what it ATTEMPTED; only a fresh check reports what is
             // actually rendering now, which is the difference between a repair and a report.
             var after = new JSONClass();
-            VerifySceneContent(sc, scene, parsed, after);
+            VerifySceneContent(sc, parsed, after);
             content["contentCheckAfter"] = after["contentCheck"];
             int missingAfter = after["contentCheck"]["missing"].Count;
             content["missingAfter"].AsInt = missingAfter;
@@ -2799,7 +2792,7 @@ namespace VamMcp
             JSONNode result;
             try
             {
-                result = SaveSceneHooked(sc, opName, rel, full, existed, beforeErrors);
+                result = SaveSceneHooked(sc, rel, full, existed, beforeErrors);
             }
             finally
             {
@@ -2849,7 +2842,7 @@ namespace VamMcp
         }
 
         /// <summary>The save itself, between the hooks: before-save hooks, serialize, write.</summary>
-        static JSONNode SaveSceneHooked(SuperController sc, string opName, string rel, string full,
+        static JSONNode SaveSceneHooked(SuperController sc, string rel, string full,
                                         bool existed, List<string> beforeErrors)
         {
             beforeErrors.AddRange(InvokeEachSceneHook(sc.onBeforeSceneSaveHandlers));
@@ -3323,7 +3316,7 @@ namespace VamMcp
             // "missing" for content still on its way in, which is the false alarm that trains a
             // caller to ignore the field.
             LoadPhase(rec, "verify");
-            if (ready && !isNew) VerifySceneContent(sc, scene, sceneJson, content);
+            if (ready && !isNew) VerifySceneContent(sc, sceneJson, content);
             // RECOVER ONLY THE GAPS the check found. Re-mounting everything would be slower and
             // would touch content that arrived fine; the whole point of verifying first is to know
             // which items actually need help.
@@ -3395,10 +3388,10 @@ namespace VamMcp
             return p;
         }
 
-        void VerifySceneContent(SuperController sc, string scenePath, string raw,
+        void VerifySceneContent(SuperController sc, string raw,
                                 JSONClass content)
         {
-            VerifySceneContent(sc, scenePath, ParseScene(raw), content);
+            VerifySceneContent(sc, ParseScene(raw), content);
         }
 
         // Did the scene's content actually ARRIVE?
@@ -3414,7 +3407,7 @@ namespace VamMcp
         //
         // READ-ONLY. This reports; it does not recover. Recovery is separate, and
         // conflating them would mean a verification step that mutates the scene it is judging.
-        void VerifySceneContent(SuperController sc, string scenePath, ParsedScene parsed,
+        void VerifySceneContent(SuperController sc, ParsedScene parsed,
                                 JSONClass content)
         {
             var report = new JSONClass();
@@ -3862,7 +3855,7 @@ namespace VamMcp
         // (which IS the JSONStorable carrying the ABI members). That is the authoritative list and
         // is independent of UI state. The id-sweep is kept as a SECOND pass so a non-plugin host
         // can still publish, and so this op never finds LESS than the id-sweep alone.
-        JSONNode Manifests(JSONNode args)
+        JSONNode Manifests()
         {
             var sc = SuperController.singleton;
             if (sc == null) return Err("indeterminate", "SuperController not ready");
@@ -4212,7 +4205,7 @@ namespace VamMcp
         // Clear EVERY quarantine -- what a VaM restart does, minus the restart. Published only
         // through the hub's client-gated vam_trust_plugin, so the client can ask the user first. Says which
         // hosts were cleared and how long each had blocked.
-        JSONNode PluginUnquarantineOp(JSONNode args)
+        JSONNode PluginUnquarantineOp()
         {
             var cleared = new JSONArray();
             lock (_quarantineLock)

@@ -95,7 +95,7 @@ namespace VamMcp
                 if (!a.on)
                     return Err("precondition_failed", "atom '" + a.uid + "' is off -- its "
                         + "landmarks hold stale positions; turn it on to measure");
-            JSONNode nonFinite = NonFiniteArg(args, "engagement", "captureRadius");
+            JSONNode nonFinite = NonFiniteArg(args, "captureRadius");
             if (nonFinite != null) return nonFinite;
 
             // A caller-named landmark (VaM has no native anal trigger, so the caller names a body
@@ -320,7 +320,7 @@ namespace VamMcp
             JSONNode argError = ParseSamplingArgs(args, "engagement window", out seconds, out capped, out hz,
                                                   out simClock);
             if (argError != null) return argError;
-            JSONNode nonFinite = NonFiniteArg(args, "engagement window", "debounceSeconds", "reversalMin");
+            JSONNode nonFinite = NonFiniteArg(args, "debounceSeconds", "reversalMin");
             if (nonFinite != null) return nonFinite;
             float debounce = args["debounceSeconds"] != null && args["debounceSeconds"].Value != ""
                 ? args["debounceSeconds"].AsFloat : DefaultEngagementDebounceSec;

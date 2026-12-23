@@ -4431,7 +4431,7 @@ public class SuperController : UnityEngine.MonoBehaviour
     }
 
     // VaM's own animation freeze -- the lever that makes a capture deterministic enough for a
-    // golden comparison. The setter and the property are SEPARATE members in the real API, and
+    // comparison of two captures. The setter and the property are SEPARATE members in the real API, and
     // the op reads the property back rather than trusting the call, so the stub models both.
     //
     // `freezeAnimation` is NOT a field read -- it is an AGGREGATE, and modelling it as a plain

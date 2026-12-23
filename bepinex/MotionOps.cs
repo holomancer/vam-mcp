@@ -114,7 +114,7 @@ namespace VamMcp
             MotionProfile profile = MotionProfile.Parse(args["profile"], out error);
             if (profile == null) return Err("bad_request", error);
 
-            JSONNode nonFinite = NonFiniteArg(args, "motion", "seconds");
+            JSONNode nonFinite = NonFiniteArg(args, "seconds");
             if (nonFinite != null) return nonFinite;
             float seconds = args["seconds"] != null && args["seconds"].Value != ""
                 ? args["seconds"].AsFloat : profile.NaturalSeconds;

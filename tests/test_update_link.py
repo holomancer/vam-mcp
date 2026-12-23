@@ -222,7 +222,7 @@ async def test_the_frozen_bridge_handshake_gets_the_frozen_update_only_ack() -> 
 
 async def _dial_and_hang_up(port: int, frame: bytes) -> None:
     """What a 1.0-1.1 bridge does with the update-only ack: reads it, finds the protocol wrong,
-    and hangs up without a word (AckIsValid), to redial 30 s later."""
+    and hangs up without a word, to redial 30 s later."""
     reader, writer = await asyncio.open_connection("127.0.0.1", port)
     try:
         writer.write(frame)

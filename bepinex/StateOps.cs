@@ -10,7 +10,7 @@ namespace VamMcp
 {
     public partial class VamMcpBridge
     {
-        JSONNode GetStateOp(JSONNode args)
+        JSONNode GetStateOp()
         {
             var sc = SuperController.singleton;
             if (sc == null) return Err("indeterminate", "SuperController not ready");

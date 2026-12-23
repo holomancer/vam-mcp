@@ -92,7 +92,6 @@ namespace VamMcp
 
         public int Count { get { return _count; } }
         public bool SegmentOpen { get { return _open >= 0 || _openNotKept; } }
-        public int SegmentCount { get { return _segmentCount; } }
         /// <summary>Segments that started when the table was full; their frames are in no segment.</summary>
         public int SegmentsNotKept { get; private set; }
         bool _openNotKept;

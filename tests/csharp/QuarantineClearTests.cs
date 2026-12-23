@@ -43,7 +43,7 @@ namespace VamMcp.Tests
             {
                 w.Bridge.T_Stall(Key, "atom", "Person", "plugin#0_Echo", 15234);
 
-                JSONNode r = w.Bridge.T_PluginUnquarantine(new JSONClass());
+                JSONNode r = w.Bridge.T_PluginUnquarantine();
 
                 Assert.True(r["ok"].AsBool, r.ToString(""));
                 Assert.Equal(1, r["content"]["count"].AsInt);
@@ -65,7 +65,7 @@ namespace VamMcp.Tests
                 w.Bridge.T_WatchdogSeesStall(Key, "atom", "Person", "plugin#0_Echo", 15000);
                 Assert.Contains("QUARANTINED", w.Bridge.T_PluginCall(CallArgs()).ToString(""));
 
-                w.Bridge.T_PluginUnquarantine(new JSONClass());
+                w.Bridge.T_PluginUnquarantine();
                 w.Bridge.T_WatchdogSeesStall(Key, "atom", "Person", "plugin#0_Echo", 15000);
 
                 Assert.Contains("QUARANTINED", w.Bridge.T_PluginCall(CallArgs()).ToString(""));
@@ -77,7 +77,7 @@ namespace VamMcp.Tests
         {
             using (var w = new VamWorld())
             {
-                JSONNode r = w.Bridge.T_PluginUnquarantine(new JSONClass());
+                JSONNode r = w.Bridge.T_PluginUnquarantine();
                 Assert.True(r["ok"].AsBool);
                 Assert.Equal(0, r["content"]["count"].AsInt);
             }

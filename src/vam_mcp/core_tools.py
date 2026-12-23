@@ -14,7 +14,7 @@ through the same ordered gate stack:
    security preferences, a ``bridgeToken`` param, and a plugin's MCP interface names are refused
    whatever the op's class. An op with no target passes ``None`` and is not checked.
 4. **Serial op-queue** -- the authorized work runs through the single VaM lane (fairness, caps,
-   hard-stop, timeout eviction), never a synchronous bypass.
+   timeout eviction), never a synchronous bypass.
 
 The composition is validated against the mock ``VamTransport``. ASCII-only.
 """

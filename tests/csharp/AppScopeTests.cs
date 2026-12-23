@@ -69,7 +69,7 @@ namespace VamMcp.Tests
                 StagePlugin(go, Guid, "App Tools Sample", "1.2.3");
                 StageAbi(go, "vamMcp", "");
 
-                JSONNode r = w.Bridge.T_Manifests(new JSONClass());
+                JSONNode r = w.Bridge.T_Manifests();
 
                 JSONNode rows = r["content"]["providers"];
                 Assert.Equal(1, rows.Count);
@@ -137,7 +137,7 @@ namespace VamMcp.Tests
                 StagePlugin(go, "other.plugin", "Other", "1.0.0");   // same DLL as the first
                 StageAbi(go, "vamMcp", "{\"status\":\"ok\",\"callId\":\"c1\",\"content\":{}}");
 
-                JSONNode r = w.Bridge.T_Manifests(new JSONClass());
+                JSONNode r = w.Bridge.T_Manifests();
 
                 Assert.Equal(0, AppRows(r).Count);
                 Assert.Contains("app: assembly claimed by more than one BepInEx plugin",
@@ -156,7 +156,7 @@ namespace VamMcp.Tests
                 map[StagePlugin(go, Guid, "App Tools Sample", "1.2.3")] = AsmA;
                 StageAbi(go, "vamMcp", "");   // a forgery: its class is not in the plugin's DLL
 
-                JSONNode r = w.Bridge.T_Manifests(new JSONClass());
+                JSONNode r = w.Bridge.T_Manifests();
 
                 Assert.Equal(0, AppRows(r).Count);
             }
@@ -172,7 +172,7 @@ namespace VamMcp.Tests
                 var st = StageAbi(go, "vamMcp", "");
                 st.containingAtom = new Atom { uid = "Person", type = "Person" };
 
-                JSONNode r = w.Bridge.T_Manifests(new JSONClass());
+                JSONNode r = w.Bridge.T_Manifests();
 
                 Assert.Equal(0, AppRows(r).Count);
             }
@@ -188,7 +188,7 @@ namespace VamMcp.Tests
                 var st = StageAbi(go, "vamMcp", "");
                 st.Stub_StringParams.Remove("vamMcpManifest");
 
-                JSONNode r = w.Bridge.T_Manifests(new JSONClass());
+                JSONNode r = w.Bridge.T_Manifests();
 
                 Assert.Equal(0, AppRows(r).Count);
                 Assert.Equal(0, r["content"]["skipped"].Count);
@@ -205,7 +205,7 @@ namespace VamMcp.Tests
                 StageAbi(go, "vamMcp", "{\"status\":\"ok\",\"callId\":\"c1\",\"content\":{}}");
                 StageAbi(go, "vamMcp", "{\"status\":\"ok\",\"callId\":\"c1\",\"content\":{}}");
 
-                JSONNode r = w.Bridge.T_Manifests(new JSONClass());
+                JSONNode r = w.Bridge.T_Manifests();
 
                 Assert.Equal(0, AppRows(r).Count);
                 Assert.Contains("app: duplicate storeId in one plugin", r["content"]["skipped"].ToString(""));
@@ -233,13 +233,13 @@ namespace VamMcp.Tests
                 VamMcpBridge.AssemblyOfDelegate = d => d.Method == cbA.Method ? AsmA
                     : d.Method == cbB.Method ? AsmB : VamMcpBridge.DefaultAssemblyOfDelegate(d);
 
-                JSONNode rows = AppRows(w.Bridge.T_Manifests(new JSONClass()));
+                JSONNode rows = AppRows(w.Bridge.T_Manifests());
                 Assert.Equal(2, rows.Count);
                 Assert.NotEqual(rows[0]["atom"].Value, rows[1]["atom"].Value);
 
                 // A stall quarantines ONE host key; the other plugin's same-named host stays callable.
                 w.Bridge.T_Quarantine("3:app|" + Guid.Length + ":" + Guid + "|vamMcp");
-                JSONNode after = AppRows(w.Bridge.T_Manifests(new JSONClass()));
+                JSONNode after = AppRows(w.Bridge.T_Manifests());
                 Assert.Equal(1, after.Count);
                 Assert.Equal("other.plugin", after[0]["atom"].Value);
                 Assert.True(w.Bridge.T_PluginCall(AppCall("other.plugin", "vamMcp"))["ok"].AsBool);
@@ -265,7 +265,7 @@ namespace VamMcp.Tests
                 map[w.Bridge] = AsmB;
                 map[StageAbi(go, "vamMcp", "")] = AsmB;   // a storable of the bridge's own DLL
 
-                JSONNode rows = AppRows(w.Bridge.T_Manifests(new JSONClass()));
+                JSONNode rows = AppRows(w.Bridge.T_Manifests());
 
                 Assert.Equal(0, rows.Count);
             }
@@ -285,7 +285,7 @@ namespace VamMcp.Tests
                 StagePlugin(go, Guid, "App Tools Sample", "1.2.3");
                 StageAbi(go, "vamMcp", "");
 
-                JSONNode r = w.Bridge.T_Manifests(new JSONClass());
+                JSONNode r = w.Bridge.T_Manifests();
 
                 Assert.True(r["ok"].AsBool, r.ToString(""));
                 Assert.Equal(1, AppRows(r).Count);
@@ -305,7 +305,7 @@ namespace VamMcp.Tests
                 var st = StageAbi(child, "vamMcp", "");
                 plugin.Stub_Children.Add(st);
 
-                JSONNode rows = AppRows(w.Bridge.T_Manifests(new JSONClass()));
+                JSONNode rows = AppRows(w.Bridge.T_Manifests());
 
                 Assert.Equal(1, rows.Count);
             }
@@ -319,7 +319,7 @@ namespace VamMcp.Tests
                 var go = new GameObject();
                 StagePlugin(go, Guid, "App Tools Sample", "1.2.3");
                 StageAbi(go, "vamMcp", "{\"status\":\"ok\",\"callId\":\"c1\",\"content\":{}}");
-                Assert.Equal(1, AppRows(w.Bridge.T_Manifests(new JSONClass())).Count);
+                Assert.Equal(1, AppRows(w.Bridge.T_Manifests()).Count);
 
                 Chainloader.PluginInfos.Remove(Guid);
                 JSONNode r = w.Bridge.T_PluginCall(AppCall(Guid, "vamMcp"));

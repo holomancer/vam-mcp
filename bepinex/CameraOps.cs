@@ -749,7 +749,7 @@ namespace VamMcp
             {
                 float d = found[i].Key;
                 if (d >= nearest) continue;
-                if (d < rise && !SpansAim(aim, top, AtomOf(found[i].Value), aim.y + d, subjects))
+                if (d < rise && !SpansAim(aim, top, AtomOf(found[i].Value), aim.y + d))
                     continue;
                 nearest = d;
                 best = found[i].Value;
@@ -763,7 +763,7 @@ namespace VamMcp
         }
 
         // Does `owner` stand over the aim within CeilingSpanM of height `y`?
-        bool SpansAim(Vector3 aim, float top, Atom owner, float y, List<Atom> subjects)
+        bool SpansAim(Vector3 aim, float top, Atom owner, float y)
         {
             if (owner == null) return false;
             int n;

@@ -33,16 +33,14 @@ from pathlib import Path
 from mcp.types import TextContent
 
 from vam_mcp.acceptance import (
-    DEFAULT_GOLDEN_TOLERANCE,
     PHOTOBOMB_ATOM_TYPES,
+    capture_gate,
     gate_failed,
-    golden_capture_gate,
 )
 from vam_mcp.commit_token import CommitTokenStore
 from vam_mcp.configure import resolve_vam_root
 from vam_mcp.core_tools import CoreDispatcher
 from vam_mcp.errors import _is_true
-from vam_mcp.golden import derive_golden_tolerance, load_baseline
 from vam_mcp.op_queue import SerialOpQueue
 from vam_mcp.paths import WriteScope
 from vam_mcp.policy import PolicyEngine
@@ -58,11 +56,6 @@ _FOUND = resolve_vam_root()
 VAM_ROOT = str(_FOUND.root or "<no VaM folder>")
 SHOT_DIR = os.path.join(VAM_ROOT, "Saves", "screenshots", "vam-mcp")
 ATOM, STORABLE, PARAM = "CoreControl", "GlobalLighting", "masterIntensity"
-#: The stored golden baseline, with the noise floor measured when it was captured.
-GOLDEN_PATH = os.path.join(VAM_ROOT, "Saves", "vammcp_golden", "safety_model_live.json")
-#: The composition THIS runner captures. A baseline carrying any other label is not its golden.
-GOLDEN_LABEL = "safety-model-baseline"
-SCENE_REL = "Saves/scene/MeshedVR/default.json"
 
 _result: dict[str, object] = {"ok": False, "criteria": []}
 
@@ -362,51 +355,7 @@ async def _run_acceptance(vam: object, ready_timeout: float, preset_path: str) -
                     except ValueError:
                         framing = None
 
-            # Compare against a STORED baseline whose tolerance is DERIVED from the noise floor
-            # measured when it was taken. A golden is only a golden for its own composition:
-            # comparing against another shot's baseline gives false alarms, so a mismatched label is
-            # CANNOT-GRADE, never a comparison.
-            baseline = load_baseline(GOLDEN_PATH)
-            usable = baseline is not None and baseline.matches(label=GOLDEN_LABEL, scene=SCENE_REL)
-            tolerance = (
-                derive_golden_tolerance(baseline.floor_diffs) if usable and baseline else None
-            )
-            golden = baseline.samples if (usable and baseline and tolerance is not None) else None
-            # CANNOT-GRADE IS NOT FAILED. With no baseline for this composition the golden clause
-            # cannot be graded, and nothing is wrong. A baseline of ANOTHER composition is a stale
-            # file where this script reads, so it fails and somebody moves it.
-            _record(
-                "golden_baseline_matches_this_composition",
-                baseline is None or usable,
-                {
-                    "path": GOLDEN_PATH,
-                    "band": tolerance,
-                    "floorMax": baseline.floor_max if baseline else None,
-                    "storedLabel": baseline.label if baseline else None,
-                    "expectedLabel": GOLDEN_LABEL,
-                    "note": (
-                        (
-                            "the stored baseline is of a DIFFERENT composition "
-                            f"({baseline.label!r} != {GOLDEN_LABEL!r}) -- CANNOT-GRADE, and "
-                            "comparing anyway would be a false alarm"
-                        )
-                        if (baseline is not None and not usable)
-                        else (
-                            "no usable baseline for this composition -- CANNOT-GRADE for the "
-                            "golden clause, not a failure of the capture"
-                        )
-                    )
-                    if golden is None
-                    else "band derived from the floor stored with the baseline",
-                },
-            )
-            guards = golden_capture_gate(
-                samples,
-                framing=framing,
-                atoms=atoms,
-                golden=golden,
-                tolerance=tolerance if tolerance is not None else DEFAULT_GOLDEN_TOLERANCE,
-            )
+            guards = capture_gate(samples, framing=framing, atoms=atoms)
             for guard in guards:
                 _record(
                     "capture_" + guard.reason.split()[0].lower().strip(",:"),

@@ -1883,7 +1883,7 @@ namespace VamMcp
                             + "Causes, in order of likelihood: the item is for the OTHER GENDER (a "
                             + "Male item never appears on a Female Person and vice versa); the path "
                             + "inside the .var is wrong; the package is not installed.");
-                    FinishWear(content, failures, null, null);
+                    FinishWear(content, failures, null);
                     reply.Send(Ok(content));
                     yield break;
                 }
@@ -2022,7 +2022,7 @@ namespace VamMcp
                 {
                     content["worn"].AsBool = false;
                     content["status"] = "activation_failed";
-                    FinishWear(content, failures, di, null);
+                    FinishWear(content, failures, null);
                     reply.Send(Ok(content));
                     yield break;
                 }
@@ -2094,7 +2094,7 @@ namespace VamMcp
                     "the item is on the body; check 'complete'/'failures' for anything else that "
                     + "went wrong, and note CLOTH MAY STILL BE SETTLING -- use the screenshot "
                     + "'settle' argument before judging a render.";
-                FinishWear(content, failures, di, subs);
+                FinishWear(content, failures, subs);
                 reply.Send(Ok(content));
             }
             finally
@@ -2146,8 +2146,7 @@ namespace VamMcp
         }
 
         // Common tail: the recolour targets and the composite verdict.
-        static void FinishWear(JSONClass content, List<string> failures, DAZDynamicItem di,
-                               List<string> subs)
+        static void FinishWear(JSONClass content, List<string> failures, List<string> subs)
         {
             var arr = new JSONArray();
             var colourable = new JSONArray();

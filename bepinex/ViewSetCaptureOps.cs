@@ -230,7 +230,7 @@ namespace VamMcp
         JSONNode BeginViewSetCapture(JSONNode args, string requestId, ViewSetSpec s)
         {
             CaptureTarget target;
-            JSONNode bad = ParseCaptureTarget(args, "camera view-set", out target);
+            JSONNode bad = ParseCaptureTarget(args, out target);
             if (bad != null) return bad;
             int known = 0;
             for (int i = 0; i < s.Names.Count; i++)
@@ -251,7 +251,7 @@ namespace VamMcp
                                   Func<float, JSONNode> move)
         {
             CaptureTarget target;
-            JSONNode bad = ParseCaptureTarget(args, "camera", out target);
+            JSONNode bad = ParseCaptureTarget(args, out target);
             if (bad != null) return bad;
             // The fov the user had before the lane applies the requested one: a move that cannot
             // place puts it back.
@@ -270,7 +270,7 @@ namespace VamMcp
             public int Quality;
         }
 
-        JSONNode ParseCaptureTarget(JSONNode args, string what, out CaptureTarget t)
+        JSONNode ParseCaptureTarget(JSONNode args, out CaptureTarget t)
         {
             t = new CaptureTarget();
             t.Path = args["path"].Value;

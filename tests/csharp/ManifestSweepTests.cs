@@ -40,7 +40,7 @@ namespace VamMcp.Tests
                 mp.scriptControllers.Add(
                     new MVRScriptController { script = AbiScript(atom, "plugin#0_Echo") });
 
-                JSONNode r = w.Bridge.T_Manifests(new JSONClass());
+                JSONNode r = w.Bridge.T_Manifests();
 
                 Assert.True(r["ok"].AsBool, r.ToString(""));
                 JSONNode row = r["content"]["providers"][0];
@@ -58,7 +58,7 @@ namespace VamMcp.Tests
                 atom.Stub_Storables["plugin#0_Echo"] = AbiScript(atom, "plugin#0_Echo");
                 w.Controller.Stub_Atoms["Person"] = atom;
 
-                JSONNode r = w.Bridge.T_Manifests(new JSONClass());
+                JSONNode r = w.Bridge.T_Manifests();
 
                 Assert.True(r["ok"].AsBool, r.ToString(""));
                 JSONNode row = r["content"]["providers"][0];
@@ -82,7 +82,7 @@ namespace VamMcp.Tests
                 w.Controller.Stub_Atoms["Person"] = atom;
                 w.Controller.isLoading = true;
 
-                JSONNode r = w.Bridge.T_Manifests(new JSONClass());
+                JSONNode r = w.Bridge.T_Manifests();
 
                 Assert.False(r["ok"].AsBool, r.ToString(""));
                 Assert.Contains("load", r["error"].Value);
@@ -115,7 +115,7 @@ namespace VamMcp.Tests
 
                 for (int i = 0; i < 3; i++)
                 {
-                    JSONNode r = w.Bridge.T_Manifests(new JSONClass());
+                    JSONNode r = w.Bridge.T_Manifests();
                     Assert.True(r["ok"].AsBool, r.ToString(""));
                     Assert.Equal(Url, r["content"]["providers"][0]["url"].Value);  // still found, via the atom
                 }
@@ -140,7 +140,7 @@ namespace VamMcp.Tests
 
                 for (int i = 0; i < 3; i++)
                 {
-                    JSONNode r = w.Bridge.T_Manifests(new JSONClass());
+                    JSONNode r = w.Bridge.T_Manifests();
                     Assert.True(r["ok"].AsBool, r.ToString(""));
                     Assert.Equal("session", r["content"]["providers"][0]["scope"].Value);
                     Assert.Equal(Url, r["content"]["providers"][0]["url"].Value);
@@ -156,7 +156,7 @@ namespace VamMcp.Tests
             // InvalidateSessionHostCache), or a late manager is never found.
             using (var w = new VamWorld())
             {
-                JSONNode before = w.Bridge.T_Manifests(new JSONClass());
+                JSONNode before = w.Bridge.T_Manifests();
                 Assert.Equal(0, before["content"]["providers"].Count);
 
                 var host = new Atom { uid = "", type = "SessionPluginManager" };
@@ -167,9 +167,9 @@ namespace VamMcp.Tests
                 mp.pluginURLJSON.val = Url;
                 mp.scriptControllers.Add(new MVRScriptController { script = AbiScript(host, "plugin#0_Echo") });
 
-                Assert.Equal(0, w.Bridge.T_Manifests(new JSONClass())["content"]["providers"].Count);
+                Assert.Equal(0, w.Bridge.T_Manifests()["content"]["providers"].Count);
                 VamMcpBridge.T_InvalidateSessionHostCache();  // what a scene load does
-                JSONNode after = w.Bridge.T_Manifests(new JSONClass());
+                JSONNode after = w.Bridge.T_Manifests();
                 Assert.Equal(Url, after["content"]["providers"][0]["url"].Value);
             }
         }
@@ -181,7 +181,7 @@ namespace VamMcp.Tests
         {
             using (var w = new VamWorld())
             {
-                JSONNode r = w.Bridge.T_Manifests(new JSONClass());
+                JSONNode r = w.Bridge.T_Manifests();
 
                 Assert.True(r["ok"].AsBool, r.ToString(""));
                 JSONNode ms = r["content"]["scanned"]["elapsedMs"];
@@ -204,7 +204,7 @@ namespace VamMcp.Tests
                 w.Controller.Stub_Atoms["Person"] = atom;
                 w.Bridge.T_Quarantine("4:atom|6:Person|plugin#0_Echo");
 
-                JSONNode r = w.Bridge.T_Manifests(new JSONClass());
+                JSONNode r = w.Bridge.T_Manifests();
 
                 Assert.True(r["ok"].AsBool, r.ToString(""));
                 Assert.Equal(0, r["content"]["providers"].Count);

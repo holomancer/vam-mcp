@@ -167,7 +167,7 @@ namespace VamMcp.Tests
         [Fact]
         public void AResetMidCaptureStopsItAndRestoresTheView()
         {
-            // The hub sends a reset when it stops waiting (timeout, hard stop). The capture must
+            // The hub sends a reset when it stops waiting (a timeout, say). The capture must
             // not keep teleporting the user's view through the remaining angles.
             using (var w = new VamWorld())
             {

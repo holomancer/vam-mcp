@@ -45,9 +45,9 @@ namespace VamMcp
             new Op("gpu_info", true, (b, a, id) => b.GpuInfo()),
             new Op("set_atom_state", true, (b, a, id) => b.AtomStateOp(a)),
             new Op("find_morphs", true, (b, a, id) => b.FindMorphsOp(a)),
-            new Op("manifests", true, (b, a, id) => b.Manifests(a)),
+            new Op("manifests", true, (b, a, id) => b.Manifests()),
             // One bounded synchronous pass over VaM state, no coroutine, no frame waits.
-            new Op("get_state", true, (b, a, id) => b.GetStateOp(a)),
+            new Op("get_state", true, (b, a, id) => b.GetStateOp()),
             // The last scene load's record, for a hub that stopped listening.
             new Op("last_load", true, (b, a, id) => b.LastLoadOp()),
             // The reads a live OBSERVER wants in one frame: the next five ops. Each is one bounded
@@ -86,7 +86,7 @@ namespace VamMcp
             new Op("invoke_action", false, (b, a, id) => b.InvokeActionOp(a)),
             new Op("bindings", false, (b, a, id) => b.BindingsOp(a)),
             new Op("remove_all_worn", false, (b, a, id) => b.RemoveAllWornOp(a)),
-            new Op("refresh_packages", false, (b, a, id) => b.RefreshPackagesOp(a)),
+            new Op("refresh_packages", false, (b, a, id) => b.RefreshPackagesOp()),
             new Op("repair_scene", false, (b, a, id) => b.RepairSceneOp(a, id)),
             new Op("add_plugin", false, (b, a, id) => b.AddPluginOp(a, id)),
             new Op("remove_plugin", false, (b, a, id) => b.RemovePluginOp(a)),
@@ -100,7 +100,7 @@ namespace VamMcp
             // Published only through the hub's two-call flow.
             new Op("overwrite_look", false, (b, a, id) => b.SaveLookOp(a, id, true)),
             // Reached only through the hub's client-gated vam_trust_plugin.
-            new Op("plugin_unquarantine", false, (b, a, id) => b.PluginUnquarantineOp(a)),
+            new Op("plugin_unquarantine", false, (b, a, id) => b.PluginUnquarantineOp()),
             // vam_core_security_pref READS VaM's security settings (never sets one).
             new Op("security_pref", false, (b, a, id) => b.SecurityPrefOp(a)),
             // Reached only through the client-gated vam_core_browser.

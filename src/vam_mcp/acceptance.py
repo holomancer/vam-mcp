@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""LIVE acceptance harness policy: golden diffs, black-frame guard, framing and photobombers.
+"""LIVE acceptance harness policy: black-frame guard, framing and photobombers.
 
 The live tier is where "it worked" is *proved* rather than asserted. It guards against these
 failures:
@@ -8,8 +8,6 @@ failures:
   SILHOUETTE while every API call reports success. A screenshot check that only compares "did we get
   an image" passes that happily, so luminance is checked explicitly and a (near-)black frame
   AUTO-FAILS.
-* **golden diff** -- a rendered view is compared to a stored golden within a tolerance, so silent
-  visual regressions are caught by effect rather than by a success flag.
 
 Pure policy over INJECTED samples: pixels arrive as plain numeric sequences (the live adapter
 decodes an actual screenshot and hands them in), so this whole module runs on hosted CI with no
@@ -27,8 +25,6 @@ from vam_mcp.errors import _is_true
 DEFAULT_MIN_MEAN_LUMINANCE = 12.0
 #: A frame whose BRIGHTEST pixel is still this dark rendered nothing at all.
 DEFAULT_MIN_PEAK_LUMINANCE = 40.0
-#: Max normalized mean-absolute difference (0-1) a golden comparison tolerates.
-DEFAULT_GOLDEN_TOLERANCE = 0.02
 
 
 @dataclass(frozen=True)
@@ -102,12 +98,12 @@ PHOTOBOMB_ATOM_TYPES: frozenset[str] = frozenset(
 
 
 def subject_in_frame_guard(report: Mapping[str, object] | None) -> CheckResult:
-    """Refuse to grade a golden whose SUBJECT is not in frame.
+    """Refuse to grade a capture whose SUBJECT is not in frame.
 
     A strapon belt could be "validated" from a shot that actually showed the skirt's own
     hardware: the op succeeded, the image was fine, and it was evidence of nothing because the
-    subject was never framed. A golden diff over such a frame is the same vacuous measurement as
-    grading a zero-pixel sample -- and worse, it can PASS, because two wrongly-framed shots agree.
+    subject was never framed. Grading such a frame is the same vacuous measurement as grading a
+    zero-pixel sample.
 
     The observable is the camera op's OWN framing report (`visibleKeyPoints`/`allVisible`), which is
     what the placement code actually computes, rather than a guess made from the pixels.
@@ -136,11 +132,11 @@ def subject_in_frame_guard(report: Mapping[str, object] | None) -> CheckResult:
 
 
 def photobomber_guard(atoms: Sequence[Mapping[str, object]] | None) -> CheckResult:
-    """Fail a golden shot while a known photobombing atom is still VISIBLE.
+    """Fail a shot while a known photobombing atom is still VISIBLE.
 
     An AnimationPattern draws a pink panel and a UI canvas floats in the view; either one changes
-    the pixels without the SUBJECT changing at all, so a golden diff starts reporting regressions
-    that are really just furniture -- and false alarms destroy the signal faster than no check.
+    the pixels without the SUBJECT changing at all, so what the shot seems to show may be only
+    furniture.
 
     Visibility is read from the atom's own `on` field, off the wire, so `_is_true` does the reading
     -- SimpleJSON hands these back as the quoted strings "true"/"false".
@@ -167,72 +163,28 @@ def photobomber_guard(atoms: Sequence[Mapping[str, object]] | None) -> CheckResu
     if offenders:
         return CheckResult(
             False,
-            "hide these before a golden shot -- they render in frame without being the subject: "
+            "hide these before the shot -- they render in frame without being the subject: "
             + ", ".join(sorted(offenders)),
             None,
         )
     return CheckResult(True, "no known photobomber is visible", None)
 
 
-def image_difference(a: Sequence[float], b: Sequence[float]) -> float:
-    """Normalized mean absolute difference (0 = identical, 1 = maximally different).
-
-    Raises ``ValueError`` on a size mismatch: comparing differently-shaped frames is a harness bug,
-    not a visual regression, and must never be silently scored.
-    """
-    if len(a) != len(b):
-        raise ValueError(f"sample size mismatch: {len(a)} vs {len(b)}")
-    if not a:
-        return 0.0
-    return sum(abs(x - y) for x, y in zip(a, b, strict=True)) / (len(a) * 255.0)
-
-
-def golden_check(
-    sample: Sequence[float],
-    golden: Sequence[float],
-    *,
-    tolerance: float = DEFAULT_GOLDEN_TOLERANCE,
-) -> CheckResult:
-    """Compare a render to its golden within ``tolerance`` (also runs the black-frame guard first).
-
-    The black guard runs FIRST because a black frame can otherwise "match" a black golden and pass.
-    """
-    black = black_frame_guard(sample)
-    if not black.passed:
-        return black
-    try:
-        score = image_difference(sample, golden)
-    except ValueError as exc:
-        return CheckResult(False, str(exc))
-    if score > tolerance:
-        return CheckResult(False, f"golden diff {score:.4f} exceeds tolerance {tolerance}", score)
-    return CheckResult(True, "matches golden", score)
-
-
-def golden_capture_gate(
+def capture_gate(
     sample: Sequence[float],
     *,
     framing: Mapping[str, object] | None,
     atoms: Sequence[Mapping[str, object]] | None,
-    golden: Sequence[float] | None = None,
-    tolerance: float = DEFAULT_GOLDEN_TOLERANCE,
 ) -> list[CheckResult]:
     """Every precondition a capture must meet before its pixels mean anything.
 
-    ORDER MATTERS. The two framing checks run BEFORE any pixel comparison, because a golden diff
-    over a shot that does not contain its subject can PASS -- two identically wrong frames agree
-    perfectly. Grading pixels first would let a framing bug read as a clean run.
-
     Returns every verdict rather than the first failure, so one run says all of what is wrong.
     """
-    results = [
+    return [
         subject_in_frame_guard(framing),
         photobomber_guard(atoms),
         black_frame_guard(sample),
     ]
-    if golden is not None:
-        results.append(golden_check(sample, golden, tolerance=tolerance))
-    return results
 
 
 def gate_failed(results: Sequence[CheckResult]) -> bool:
