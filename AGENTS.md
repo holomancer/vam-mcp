@@ -239,8 +239,7 @@ python scripts/plugin_refs.py record --vam-root <VaM> --sdk <the version in bepi
 ```
 
 `tests/test_plugin_refs.py` makes the same check, but only with the exact .NET SDK
-`bepinex/refs/stand-in.json` names; without it those tests are skipped, and CI does not install it. So
-run them with that SDK before you send a plugin change, or the release job is the first to notice.
+`bepinex/refs/stand-in.json` names. CI installs it; without it those tests are skipped.
 Never edit a stand-in by hand: `stand-in.json` records each file's sha256, and the check fails on any
 difference.
 

@@ -87,5 +87,22 @@ namespace VamMcp.Tests
                 Assert.True(prefs.enablePluginsToggle.isOn);
             }
         }
+
+        [Fact]
+        public void WithoutVaMsPreferencesNoToggleCanBeProvenHarmlessSoItIsRefused()
+        {
+            using (var w = new VamWorld())
+            {
+                UserPreferences.singleton = null;
+                Toggle toggle = StagePlain("Enable Plugins", true);
+
+                JSONNode reply = Ui(w, Args.Of("mode", "set", "ref", w.Bridge.T_RefOf(toggle),
+                                               "label", "Enable Plugins", "value", "false"));
+
+                Assert.Equal("vam_not_ready", reply["category"].Value);
+                Assert.Contains("not loaded", reply["error"].Value);
+                Assert.True(toggle.isOn);
+            }
+        }
     }
 }

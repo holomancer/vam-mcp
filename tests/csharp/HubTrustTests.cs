@@ -792,5 +792,39 @@ namespace VamMcp.Tests
             Assert.False(VamMcpBridge.HubTrust.FixedTimeEquals("abc", null));
             Assert.False(VamMcpBridge.HubTrust.FixedTimeEquals(null, "abc"));
         }
+
+        /// <summary>A hub that sends `first` (or nothing), then dies: the next read throws.</summary>
+        sealed class DyingPeer : MemoryStream
+        {
+            readonly byte[] _first;
+            bool _sent;
+            internal DyingPeer(byte[] first) { _first = first; }
+            public override int Read(byte[] buffer, int offset, int count)
+            {
+                if (_sent || _first == null) throw new ObjectDisposedException("socket");
+                _sent = true;
+                Array.Copy(_first, 0, buffer, offset, _first.Length);
+                return _first.Length;
+            }
+        }
+
+        [Theory]
+        [InlineData(true, 2000)]     // the hub worked, so it is worth trying again soon
+        [InlineData(false, 30000)]   // it never proved itself, so the delay stays
+        public void A_link_that_dies_by_an_exception_resets_the_delay_only_when_it_was_proven(
+            bool proven, int delay)
+        {
+            using (var w = new VamWorld())
+            {
+                var peer = new DyingPeer(proven
+                    ? Encode(FrameType.Handshake, UpdateOnlyAck(GoodProof())) : null);
+                w.Bridge.T_SetStream(peer);
+                w.Bridge.T_SetReconnectDelayMs(30000);
+                w.Bridge.T_SetRunning(true);
+                try { Assert.Throws<ObjectDisposedException>(() => w.Bridge.RunLink(peer, Fresh(), 2000)); }
+                finally { w.Bridge.T_SetRunning(false); }
+                Assert.Equal(delay, w.Bridge.T_ReconnectDelayMs);
+            }
+        }
     }
 }

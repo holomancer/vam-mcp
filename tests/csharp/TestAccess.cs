@@ -34,7 +34,7 @@ namespace VamMcp
         {
             return EulerNear(a, b, tol);
         }
-        internal void T_ClaimMountLane(string pkg) { _mountsInFlight[LaneKey(pkg)] = UnityEngine.Time.frameCount; }
+        internal void T_ClaimMountLane(string pkg) { _mountsInFlight[LaneKey(pkg)] = UnityEngine.Time.realtimeSinceStartup; }
         internal bool T_MountLaneBusy(string pkg) { return MountLaneBusy(pkg); }
         internal const float T_BodySettleTimeoutSec = BodySettleTimeoutSec;
         internal const int T_MaxCheckpointsKept = MaxCheckpointsKept;
@@ -601,6 +601,14 @@ namespace VamMcp
         internal static string T_AtomUidFingerprint(SuperController sc)
         {
             return AtomUidFingerprint(sc);
+        }
+
+        internal void T_NoteMenuClosed() { NoteMenuClosed(); }
+
+        /// <summary>A deferred reply of some other op, still outstanding.</summary>
+        internal void T_AddPendingReply(string requestId)
+        {
+            _pendingReplies.Add(new AsyncReply(this, requestId));
         }
 
         /// <summary>Pretend the capture lane was claimed this long ago (stuck-lane reclaim test).</summary>

@@ -6,7 +6,7 @@
     "System.Core.cs": "44d74d4ad6998d38710e89c3fcffeff91e8d6e5127cf0e2ac9d265454d5a527d",
     "System.cs": "95364de69b7d0d87abf2d121bfb03b153f7016a174b4279178a25ea7de6bcb41",
     "UnityEngine.AudioModule.cs": "cbb68cb8407ba3a2e6d9278c41b75410ff9ae002ee9a1674df750882b1ccd68a",
-    "UnityEngine.CoreModule.cs": "77d836c440f2e351d7c664603cba75c89ce7781439986a5cf01d3170805314f5",
+    "UnityEngine.CoreModule.cs": "e0f91fb8e1ee74e8549d920997ef751e769c5e109cb453eeb37435554813d39d",
     "UnityEngine.IMGUIModule.cs": "2bc7b545675389e92b6b24c7c0f34aee9d8240fc489b23765807fbeca7424dea",
     "UnityEngine.ImageConversionModule.cs": "5503e4fefd4d56dcc490da3da5d42edf9907a15c3e80378532393e4bcfda7aa8",
     "UnityEngine.PhysicsModule.cs": "d07cfc4b770b94d2e507970ba3ae4a2e88278b4a5a203d54ca49989d785df907",
@@ -14,6 +14,6 @@
     "UnityEngine.UI.cs": "08be6ede350e2d3656cb1a00fe654127df2705b0e295e0b4a035ab64ac6e50a4",
     "UnityEngine.UIModule.cs": "b1203f245fc0d5f8997d35c616a1339f581e633a4de9f35e9625b08767bf7243",
     "UnityEngine.VRModule.cs": "60951016b2bfadc3a6b87ff26d1cfc42c6d10d2b7f58e5accb0ee9ee483203d7",
-    "mscorlib.cs": "11349eb40e2bf7275b9f2f3763d90bd8a1175616b4dec39ec2e2184c3eea27ca"
+    "mscorlib.cs": "76a9991f4579d5e76051a69738a649e8e8a7b97ff60f45d67114264149e4077c"
   }
 }

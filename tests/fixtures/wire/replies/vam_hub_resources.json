@@ -8,13 +8,20 @@
           },
           "op": "security_pref",
           "reply": {
-            "category": "indeterminate",
-            "error": "VaM's preferences are not loaded yet",
-            "ok": "false"
+            "content": {
+              "note": "Changing a security setting is the user's own act in VaM's preferences.",
+              "prefs": {
+                "enableHub": "true"
+              }
+            },
+            "ok": "true"
           },
           "shape": [
-            "category=indeterminate",
-            "ok=false"
+            "category=",
+            "content.note",
+            "content.prefs",
+            "content.prefs.enableHub",
+            "ok=true"
           ]
         }
       ],

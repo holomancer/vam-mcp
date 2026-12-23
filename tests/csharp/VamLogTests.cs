@@ -3,6 +3,7 @@
 // up there, so an agent that reloads a plugin needs them. VaM keeps both as private strings on
 // SuperController (Error/Message append to `errorLog` / `msgLog`) and counts them publicly
 // (errorCount / msgCount); `vam_log` reads exactly those.
+using System.Reflection;
 using SimpleJSON;
 using Xunit;
 
@@ -32,7 +33,7 @@ namespace VamMcp.Tests
                 Assert.True(r["ok"].AsBool, r.ToString(""));
                 Assert.Equal(1, r["content"]["errorCount"].AsInt);
                 Assert.Equal(1, r["content"]["messageCount"].AsInt);
-                Assert.Equal("Compile of Sample.cs failed", r["content"]["errors"][0].Value);
+                Assert.Equal("!> Compile of Sample.cs failed", r["content"]["errors"][0].Value);
                 Assert.Equal("Loaded scene Example", r["content"]["messages"][0].Value);
             }
         }
@@ -65,8 +66,8 @@ namespace VamMcp.Tests
                 JSONNode r = Log(w, Args.Of("which", "errors", "limit", "2"));
 
                 Assert.Equal(2, r["content"]["errors"].Count);
-                Assert.Equal("error 4", r["content"]["errors"][0].Value);
-                Assert.Equal("error 5", r["content"]["errors"][1].Value);
+                Assert.Equal("!> error 4", r["content"]["errors"][0].Value);
+                Assert.Equal("!> error 5", r["content"]["errors"][1].Value);
                 Assert.True(r["content"]["truncated"].AsBool);
             }
         }
@@ -86,8 +87,8 @@ namespace VamMcp.Tests
                 JSONNode r = Log(w, Args.Of("which", "errors", "afterErrorCount", before.ToString()));
 
                 Assert.Equal(2, r["content"]["errors"].Count);
-                Assert.Equal("new error A", r["content"]["errors"][0].Value);
-                Assert.Equal("new error B", r["content"]["errors"][1].Value);
+                Assert.Equal("!> new error A", r["content"]["errors"][0].Value);
+                Assert.Equal("!> new error B", r["content"]["errors"][1].Value);
             }
         }
 
@@ -115,6 +116,95 @@ namespace VamMcp.Tests
 
                 Assert.False(r["ok"].AsBool);
                 Assert.Equal("bad_request", r["category"].Value);
+            }
+        }
+
+        [Fact]
+        public void AnErrorWithSeveralLinesIsReturnedWholeAfterACount()
+        {
+            // VaM counts errors, not lines: a compile error with its details is ONE.
+            using (var w = new VamWorld())
+            {
+                var sc = SuperController.singleton;
+                sc.Stub_Error("old error");
+                int before = sc.errorCount;
+                sc.Stub_Error("Compile of Sample.cs failed. Errors:\n[CS1002]: ; expected in line 7");
+
+                JSONNode r = Log(w, Args.Of("which", "errors", "afterErrorCount", before.ToString()));
+
+                Assert.Equal(2, r["content"]["errors"].Count);
+                Assert.Equal("!> Compile of Sample.cs failed. Errors:", r["content"]["errors"][0].Value);
+                Assert.Equal("[CS1002]: ; expected in line 7", r["content"]["errors"][1].Value);
+            }
+        }
+
+        [Fact]
+        public void AMessageWithSeveralLinesIsReturnedWholeAfterACountFromAnEarlierRead()
+        {
+            using (var w = new VamWorld())
+            {
+                var sc = SuperController.singleton;
+                sc.Stub_Message("old");
+                int before = Log(w, Args.Of("which", "messages"))["content"]["messageCount"].AsInt;
+                sc.Stub_Message("Loaded:\n- one\n- two");
+
+                JSONNode r = Log(w, Args.Of("which", "messages", "afterMessageCount", before.ToString()));
+
+                Assert.Equal(3, r["content"]["messages"].Count);
+                Assert.Equal("Loaded:", r["content"]["messages"][0].Value);
+            }
+        }
+
+        [Fact]
+        public void ALogVaMHasTrimmedSinceTheCountIsMarkedAsPossiblyCut()
+        {
+            using (var w = new VamWorld())
+            {
+                var sc = SuperController.singleton;
+                sc.Stub_Message("a");
+                int before = Log(w, Args.Of("which", "messages"))["content"]["messageCount"].AsInt;
+                sc.Stub_Message("b");
+                sc.Stub_Message("c");
+                typeof(SuperController).GetField("msgLog", BindingFlags.NonPublic | BindingFlags.Instance)
+                    .SetValue(sc, "\nc");
+
+                JSONNode r = Log(w, Args.Of("which", "messages", "afterMessageCount", before.ToString()));
+
+                Assert.Equal(1, r["content"]["messages"].Count);
+                Assert.True(r["content"]["truncated"].AsBool, r.ToString(""));
+            }
+        }
+
+        [Fact]
+        public void EveryMessageSinceTheStartIsNotMarkedAsCut()
+        {
+            using (var w = new VamWorld())
+            {
+                SuperController.singleton.Stub_Message("a");
+                SuperController.singleton.Stub_Message("b");
+
+                JSONNode r = Log(w, Args.Of("which", "messages", "afterMessageCount", "0"));
+
+                Assert.Equal(2, r["content"]["messages"].Count);
+                Assert.False(r["content"]["truncated"].AsBool, r.ToString(""));
+            }
+        }
+
+        [Fact]
+        public void MessagesSinceACountThatCannotBePlacedAreMarkedAsPossiblyCut()
+        {
+            // No read reported count 1 (or VaM has trimmed the log since), so where the new messages
+            // start is not known: the first lines of the newest one may be missing.
+            using (var w = new VamWorld())
+            {
+                var sc = SuperController.singleton;
+                sc.Stub_Message("old");
+                sc.Stub_Message("Loaded:\n- one\n- two");
+
+                JSONNode r = Log(w, Args.Of("which", "messages", "afterMessageCount", "1"));
+
+                Assert.Equal(1, r["content"]["messages"].Count);
+                Assert.True(r["content"]["truncated"].AsBool, r.ToString(""));
             }
         }
     }

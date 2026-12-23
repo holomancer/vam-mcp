@@ -2106,7 +2106,9 @@ class HubRouter:
                     if self.lease is not None:
                         self.lease.on_release = self._on_lease_released
                     self._stop_if_released_meanwhile(caller)
-                elif mode == "stop":
+                elif mode == "stop" and not _is_true((response.content or {}).get("restoring")):
+                    # A run still easing back to its start keeps its owner, so a lease release
+                    # meanwhile ends that too.
                     self._motion_owner = None
             if name == "vam_core_frames" and response.ok:
                 if arguments.get("mode") == "start":

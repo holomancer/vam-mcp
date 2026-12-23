@@ -211,8 +211,8 @@
     {
       "name": "a motion run started as its session left is never stopped",
       "file": "src/vam_mcp/router.py",
-      "find": "                    self._stop_if_released_meanwhile(caller)\n                elif mode == \"stop\":\n",
-      "replace": "                    pass\n                elif mode == \"stop\":\n",
+      "find": "                    self._stop_if_released_meanwhile(caller)\n                elif mode == \"stop\" and",
+      "replace": "                    pass\n                elif mode == \"stop\" and",
       "within": "_dispatch"
     },
     {

@@ -1310,5 +1310,109 @@ namespace VamMcp.Tests
                 Assert.Equal(0, r["content"]["gallery"]["refreshedPanels"].AsInt);
             }
         }
+
+        [Fact]
+        public void RenameTag_ThatLandedButWasReportedFailed_KeepsTheCategories()
+        {
+            using (var w = World())
+            {
+                long cat = Store.SeedCategory("Group", "#111111");
+                Store.Seed("Scenes", Pkg, Path1, "pose");
+                Store.TagCategory["pose"] = cat;
+                Store.RenameTagReturnsFalse = true;
+
+                JSONNode r = Call(w, "rename_tag", A("tag", "pose", "newName", "stance"));
+
+                Assert.Equal("provider_error", r["category"].Value);
+                Assert.Equal(cat, Store.TagCategory["stance"]);
+            }
+        }
+
+        [Fact]
+        public void RenameTag_ThatThrowsAfterTheRenameLanded_SaysSoAndKeepsTheCategories()
+        {
+            using (var w = World())
+            {
+                Gallery g = Gallery.Install(1);
+                long cat = Store.SeedCategory("Group", "#111111");
+                Store.Seed("Scenes", Pkg, Path1, "pose");
+                Store.TagCategory["pose"] = cat;
+                Store.ThrowAfterWrite = true;
+
+                JSONNode r = Call(w, "rename_tag", A("tag", "pose", "newName", "stance"));
+
+                Assert.Equal("provider_error", r["category"].Value);
+                Assert.Contains("database is locked", r["error"].Value);
+                Assert.Equal(0, r["content"]["notRenamed"].Count);          // the read-back is there
+                Assert.Equal(cat, Store.TagCategory["stance"]);
+                Assert.Equal(1, g.Panels[0].Refreshes);
+            }
+        }
+
+        [Fact]
+        public void RenameTag_WhoseCategoryCannotBePutBack_SaysTheTagWasRenamed()
+        {
+            using (var w = World())
+            {
+                long cat = Store.SeedCategory("Group", "#111111");
+                Store.Seed("Scenes", Pkg, Path1, "pose");
+                Store.TagCategory["pose"] = cat;
+                Store.AssignThrows = true;
+
+                JSONNode r = Call(w, "rename_tag", A("tag", "pose", "newName", "stance"));
+
+                Assert.True(r["ok"].AsBool, r.ToString(""));
+                Assert.False(r["content"]["complete"].AsBool);
+                Assert.Equal("stance", r["content"]["categoryNotKept"][0].Value);
+                Assert.Contains("database is locked", r["content"]["categoryError"].Value);
+            }
+        }
+
+        [Theory]
+        [InlineData("delete_tag_category")]
+        [InlineData("rename_tag_category")]
+        [InlineData("set_tag_category_color")]
+        [InlineData("set_tag_category")]
+        [InlineData("delete_tag")]
+        [InlineData("merge_tags")]
+        public void AWriteThatThrowsIsReadBackAndTheGalleryRefreshed(string op)
+        {
+            using (var w = World())
+            {
+                Gallery g = Gallery.Install(1);
+                Store.SeedCategory("Group", "#111111");
+                Store.Seed("Scenes", Pkg, Path1, "pose", "stance");
+                Store.ThrowAfterWrite = true;
+                JSONClass a = op == "delete_tag_category" ? Create("Group")
+                    : op == "rename_tag_category" ? A("tagCategory", "Group", "newName", "Poses")
+                    : op == "set_tag_category_color" ? A("tagCategory", "Group", "color", "#333333")
+                    : op == "set_tag_category" ? Assign("Group", "pose")
+                    : op == "delete_tag" ? A("tag", "pose")
+                    : WithTags(A("into", "stance"), "pose");
+
+                JSONNode r = Call(w, op, a);
+
+                Assert.Equal("provider_error", r["category"].Value);
+                Assert.Contains("database is locked", r["error"].Value);
+                Assert.True(r["content"].Count > 0, "no read-back: " + r.ToString(""));
+                Assert.Equal(1, g.Panels[0].Refreshes);
+            }
+        }
+
+        [Fact]
+        public void Create_ThatThrowsAfterItLanded_ReportsTheCategoryItReadsBack()
+        {
+            using (var w = World())
+            {
+                Gallery g = Gallery.Install(1);
+                Store.ThrowAfterWrite = true;
+                JSONNode r = Call(w, "create_tag_category", Create("New", "#222222"));
+                Assert.True(r["ok"].AsBool, r.ToString(""));
+                Assert.True(r["content"]["created"].AsBool);
+                Assert.Equal("New", r["content"]["tagCategory"]["name"].Value);
+                Assert.Contains("database is locked", r["content"]["note"].Value);
+                Assert.Equal(1, g.Panels[0].Refreshes);
+            }
+        }
     }
 }

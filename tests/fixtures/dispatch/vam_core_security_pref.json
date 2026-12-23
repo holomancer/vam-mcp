@@ -491,23 +491,33 @@
     ],
     "setup": ""
    },
-   "errors": [
-    {
-     "category": "indeterminate",
-     "details": null,
-     "message": "vam_core_security_pref: VaM's preferences are not loaded yet",
-     "tool": "vam_core_security_pref",
-     "type": "HubToolError"
-    }
-   ],
+   "errors": [],
    "frames": [
     {
      "arguments": {},
      "op": "security_pref"
     }
    ],
-   "outcome": "HubToolError: vam_core_security_pref: VaM's preferences are not loaded yet",
-   "results": [],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "note": "Changing a security setting is the user's own act in VaM's preferences.",
+      "prefs": {
+       "allowNonWhitelistDomains": "false",
+       "allowPluginsNetworkAccess": "false",
+       "alwaysAllowPluginsDownloadedFromHub": "false",
+       "enableHub": "true",
+       "enableHubDownloader": "true",
+       "enablePlugins": "false",
+       "enableWebBrowser": "false",
+       "enableWebBrowserProfile": "false",
+       "enableWebMisc": "false"
+      }
+     },
+     "tool": "vam_core_security_pref"
+    }
+   ],
    "timeouts": [
     5.0
    ]
@@ -538,23 +548,33 @@
     ],
     "setup": ""
    },
-   "errors": [
-    {
-     "category": "indeterminate",
-     "details": null,
-     "message": "vam_core_security_pref: VaM's preferences are not loaded yet",
-     "tool": "vam_core_security_pref",
-     "type": "HubToolError"
-    }
-   ],
+   "errors": [],
    "frames": [
     {
      "arguments": {},
      "op": "security_pref"
     }
    ],
-   "outcome": "HubToolError: vam_core_security_pref: VaM's preferences are not loaded yet",
-   "results": [],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "note": "Changing a security setting is the user's own act in VaM's preferences.",
+      "prefs": {
+       "allowNonWhitelistDomains": "false",
+       "allowPluginsNetworkAccess": "false",
+       "alwaysAllowPluginsDownloadedFromHub": "false",
+       "enableHub": "true",
+       "enableHubDownloader": "true",
+       "enablePlugins": "false",
+       "enableWebBrowser": "false",
+       "enableWebBrowserProfile": "false",
+       "enableWebMisc": "false"
+      }
+     },
+     "tool": "vam_core_security_pref"
+    }
+   ],
    "timeouts": [
     5.0
    ]

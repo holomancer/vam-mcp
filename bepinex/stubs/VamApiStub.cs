@@ -1509,9 +1509,16 @@ namespace UnityEngine
             if (len > 1e-6f) forward = new Vector3(dx / len, dy / len, dz / len);
         }
 
-        /// <summary>World -> this transform's local frame, with the modelled basis (real Unity also
-        /// divides out scale; body frames here are unit-scale).</summary>
+        /// <summary>World -> this transform's local frame, with the modelled basis. Divides by the
+        /// scale, as Unity does; a localScale nobody set (all zero here) counts as 1.</summary>
         public Vector3 InverseTransformPoint(Vector3 world)
+        {
+            Vector3 p = Stub_Unscaled(world), s = localScale;
+            return new Vector3(p.x / (s.x == 0f ? 1f : s.x), p.y / (s.y == 0f ? 1f : s.y),
+                               p.z / (s.z == 0f ? 1f : s.z));
+        }
+
+        Vector3 Stub_Unscaled(Vector3 world)
         {
             float dx = world.x - _position.x, dy = world.y - _position.y, dz = world.z - _position.z;
             Vector3 r = right, u = up, f = forward;
@@ -4505,8 +4512,10 @@ public class SuperController : UnityEngine.MonoBehaviour
 #pragma warning restore 0414
     public int errorCount { get; private set; }
     public int msgCount { get; private set; }
-    public void Stub_Error(string line) { errorLog += line + "\n"; errorCount++; }
-    public void Stub_Message(string line) { msgLog += line + "\n"; msgCount++; }
+    // VaM's Error puts "\n!> " before each error and Message "\n" before each message (IL); a text with
+    // line breaks is still ONE error or message to the counters.
+    public void Stub_Error(string text) { errorLog += "\n!> " + text; errorCount++; }
+    public void Stub_Message(string text) { msgLog += "\n" + text; msgCount++; }
 
     // Real (SuperController): P GameMode gameMode, P Boolean autoFreezeAnimationOnSwitchToEditMode;
     // nested enum GameMode { Edit, Play } (Edit = 0). The setter is modelled from its IL: a no-op

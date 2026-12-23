@@ -100,7 +100,7 @@ namespace VamMcp.Tests
             // `!autoSimulation` holding `freezeAnimation` true, which is not the ordinary case.
             Controller.autoSimulation = true;
             SuperController.singleton = Controller;
-            UserPreferences.singleton = null;   // no test inherits another's security toggles
+            UserPreferences.singleton = new UserPreferences();   // no test inherits another's toggles
 
             Texture2D.Stub_PixelSource = null;             // varying pixels => not a blank frame
             // Markers created by one test must not be inspected by the next, and a test that hides

@@ -48,8 +48,7 @@ namespace VamMcp
                 // leaves only guesses about why nothing was detected.
                 //
                 // The chain: SuperController -> fileBrowserUI -> its `window` child -> active,
-                // reported link by link. VaM's other browsers are reported as null, closed or
-                // open, but only once fileBrowserUI exists.
+                // reported link by link, and VaM's other browsers as null, closed or open.
                 // Reporting each link turns "it did not work" into "link N is the broken one".
                 return Err("precondition_failed",
                     "no file browser is open -- vam_core_ui_file drives VaM's own file dialog and "
@@ -86,10 +85,20 @@ namespace VamMcp
 
             var fb = sc.fileBrowserUI;
             d["fileBrowserUIPresent"].AsBool = fb != null;
+            // The links below are fileBrowserUI's; the browsers are reported too, as null, closed
+            // or open.
+            var others = new JSONClass();
+            foreach (string field in FileBrowserFields)
+            {
+                var other = FileBrowserNamed(sc, field);
+                others[field] = other == null ? "null"
+                    : (IsBrowserOpen(other) ? "open" : "closed");
+            }
+            d["browsers"] = others;
             if (fb == null)
             {
                 d["means"] = "SuperController.fileBrowserUI is NULL: this VaM has no main file dialog "
-                    + "for vam_core_ui_file to read or drive";
+                    + "for vam_core_ui_file to read or drive; 'browsers' shows VaM's others";
                 return d;
             }
 
@@ -102,16 +111,6 @@ namespace VamMcp
             d["overlayActiveInHierarchy"].AsBool = fb.overlay != null
                 && fb.overlay.activeInHierarchy;
             d["currentPath"] = fb.CurrentPath ?? "";
-            // The chain above is fileBrowserUI's; the browsers are reported too, as null, closed
-            // or open (only reached once fileBrowserUI exists: it returns above when it is null).
-            var others = new JSONClass();
-            foreach (string field in FileBrowserFields)
-            {
-                var other = FileBrowserNamed(sc, field);
-                others[field] = other == null ? "null"
-                    : (IsBrowserOpen(other) ? "open" : "closed");
-            }
-            d["browsers"] = others;
 
             if (fb.window == null)
                 d["means"] = "the browser exists but its `window` child is null -- ShowInternal "

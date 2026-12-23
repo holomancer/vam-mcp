@@ -257,6 +257,9 @@ def test_the_plugin_job_builds_from_the_stand_in_on_a_hosted_runner() -> None:
     proven = json.loads((ROOT / "bepinex" / "refs" / "stand-in.json").read_text("utf-8"))["sdk"]
     assert re.search(rf'dotnet-version: "{re.escape(proven)}"', steps[dotnet]), proven
     assert re.search(r'python-version: "3\.12"', steps[python])
+    # CI too: with another SDK, tests/test_plugin_refs.py skips its two stand-in builds.
+    ci = _code((ROOT / ".github" / "workflows" / "ci.yml").read_text("utf-8"))
+    assert f'dotnet-version: "{proven}"' in ci
     # No step of this job may let a failure through to the attestation.
     assert "continue-on-error" not in plugin
     assert not any(_step_if(s) for s in steps)

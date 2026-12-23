@@ -11,7 +11,7 @@
         }
       ],
       "label": "default",
-      "outcome": "HubToolError: vam_core_security_pref: VaM's preferences are not loaded yet"
+      "outcome": "ok"
     }
   ]
 }

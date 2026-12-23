@@ -44,6 +44,7 @@ namespace VamMcp
             if (limit <= 0) limit = DefaultVamLogLimit;
             if (limit > MaxVamLogLimit) limit = MaxVamLogLimit;
 
+            RememberMsgLog(sc);
             var content = new JSONClass();
             content["errorCount"].AsInt = sc.errorCount;
             content["messageCount"].AsInt = sc.msgCount;
@@ -72,8 +73,63 @@ namespace VamMcp
             return Ok(content);
         }
 
+        /// <summary>What VaM's Error puts before each error (IL). Message puts only a line break before
+        /// a message, so nothing in the text says where one with several lines starts.</summary>
+        const string ErrorMark = "\n!> ";
+
+        const int MsgLogReadsKept = 16;
+
+        //: The message log's text as it was at the counts this op recently reported: what was logged
+        //: since one of them is what follows its text.
+        readonly List<KeyValuePair<int, string>> _msgLogReads = new List<KeyValuePair<int, string>>();
+
+        void RememberMsgLog(SuperController sc)
+        {
+            string text = MsgLogField != null ? MsgLogField.GetValue(sc) as string : null;
+            if (text == null) return;
+            _msgLogReads.RemoveAll(r => r.Key == sc.msgCount);
+            _msgLogReads.Add(new KeyValuePair<int, string>(sc.msgCount, text));
+            if (_msgLogReads.Count > MsgLogReadsKept) _msgLogReads.RemoveAt(0);
+        }
+
+        /// <summary>The text from the start of the `n`th error from the end; all of it when it holds
+        /// fewer.</summary>
+        static string LastErrors(string text, int n)
+        {
+            int at = text.Length;
+            for (int i = 0; i < n && at > 0; i++)
+            {
+                int mark = text.LastIndexOf(ErrorMark, at - 1, StringComparison.Ordinal);
+                if (mark < 0) return text;
+                at = mark;
+            }
+            return text.Substring(at);
+        }
+
+        /// <summary>What was logged since message number `count`, or null when that is not known: no
+        /// read reported that count, or VaM has trimmed the log since.</summary>
+        string MessagesSince(string text, int count)
+        {
+            foreach (var read in _msgLogReads)
+                if (read.Key == count && text.StartsWith(read.Value, StringComparison.Ordinal))
+                    return text.Substring(read.Value.Length);
+            return null;
+        }
+
+        static List<string> LogLines(string text)
+        {
+            var lines = new List<string>();
+            foreach (string raw in text.Split('\n'))
+            {
+                string line = raw.TrimEnd('\r');
+                if (line.Length > 0) lines.Add(line);
+            }
+            return lines;
+        }
+
         /// <summary>One log's lines: the newest `limit`, or -- when `after` is given -- only the lines
-        /// logged since that count (bounded by `limit` and by what VaM still keeps).</summary>
+        /// logged since that count (bounded by `limit` and by what VaM still keeps). The counts are of
+        /// errors and messages, each of which can have several lines.</summary>
         JSONNode LogSection(SuperController sc, FieldInfo field, string fieldName, int count,
                             JSONNode after, int limit, ref bool truncated)
         {
@@ -82,27 +138,31 @@ namespace VamMcp
                     "this VaM build has no '" + fieldName + "' field to read -- the log "
                     + "store changed in this version");
             string text = field.GetValue(sc) as string ?? "";
-            var all = new List<string>();
-            foreach (var raw in text.Split('\n'))
-            {
-                string line = raw.TrimEnd('\r');
-                if (line.Length > 0) all.Add(line);
-            }
-
-            int want = all.Count;
-            if (after != null && after.Value != "")
+            int from = 0;   // the first line to return
+            List<string> all;
+            if (after == null || after.Value == "") all = LogLines(text);
+            else
             {
                 int newSince = count - after.AsInt;
-                want = newSince < 0 ? 0 : Math.Min(newSince, all.Count);
+                if (newSince <= 0) all = new List<string>();
+                else if (field == ErrorLogField) all = LogLines(LastErrors(text, newSince));
+                else
+                {
+                    string since = MessagesSince(text, after.AsInt);
+                    all = LogLines(since ?? text);
+                    if (since == null)
+                    {
+                        // Unknown: the best left is one line per message, which can be too few.
+                        from = Math.Max(0, all.Count - newSince);
+                        // From count 0 it is the whole log, cut only if VaM has trimmed it.
+                        if (after.AsInt > 0 || all.Count < newSince) truncated = true;
+                    }
+                }
             }
-            if (want > limit) { want = limit; truncated = true; }
-            else if (after == null || after.Value == "")
-            {
-                if (all.Count > limit) truncated = true;
-            }
+            if (all.Count - from > limit) { from = all.Count - limit; truncated = true; }
 
             var lines = new JSONArray();
-            for (int i = all.Count - want; i < all.Count; i++) lines.Add(new JSONData(all[i]));
+            for (int i = from; i < all.Count; i++) lines.Add(new JSONData(all[i]));
             var o = new JSONClass();
             o["lines"] = lines;
             return o;

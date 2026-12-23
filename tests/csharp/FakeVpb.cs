@@ -73,6 +73,18 @@ namespace VamMcp.Tests.FakeVpb
         /// <summary>VPB's reported link count is one more than the links it touched.</summary>
         public static bool MiscountLinks;
         public static bool RenameDropsLinks;
+        /// <summary>A tag rename commits, then reports failure.</summary>
+        public static bool RenameTagReturnsFalse;
+        /// <summary>The next tag or category write commits, then throws (a store that fails late).</summary>
+        public static bool ThrowAfterWrite;
+        /// <summary>Putting a category back on tags throws and changes nothing.</summary>
+        public static bool AssignThrows;
+        public static void MaybeThrow()
+        {
+            if (!ThrowAfterWrite) return;
+            ThrowAfterWrite = false;
+            throw new InvalidOperationException("database is locked");
+        }
         public static int TagAdminCalls;
 
         public const char Sep = (char)31;
@@ -87,7 +99,7 @@ namespace VamMcp.Tests.FakeVpb
             CategoryCreateCalls = 0; CategoryAssignCalls = 0; LastAssignedCategoryId = 0;
             CategoryDeleteCalls = 0; DeleteKeepsRow = false; DeleteKeepsTag = null;
             RenameIgnored = false; TagAdminCalls = 0; MergeDropsLinks = false; MiscountLinks = false;
-            RenameDropsLinks = false;
+            RenameTagReturnsFalse = false; RenameDropsLinks = false; ThrowAfterWrite = false; AssignThrows = false;
             Gallery.singleton = null;
         }
 
@@ -258,11 +270,13 @@ namespace VamMcp.Tests.FakeVpb
             if (Store.Categories.Count >= 512) return false;
             categoryId = Store.SeedCategory(n, c);
             if (Store.BreakCategoryReadsAfterWrite) Store.CategoryReadsBroken = true;
+            Store.MaybeThrow();
             return true;
         }
 
         internal static bool TryAssignGalleryUserTagCategoryBatch(IEnumerable<string> tagNames, long categoryId)
         {
+            if (Store.AssignThrows) throw new InvalidOperationException("database is locked");
             Store.CategoryAssignCalls++;
             Store.LastAssignedCategoryId = categoryId;
             if (Store.FailCategoryWrites || tagNames == null) return false;
@@ -276,6 +290,7 @@ namespace VamMcp.Tests.FakeVpb
                 else Store.TagCategory[t] = categoryId;
             }
             if (Store.BreakCategoryReadsAfterWrite) Store.CategoryReadsBroken = true;
+            Store.MaybeThrow();
             return true;
         }
 
@@ -299,6 +314,7 @@ namespace VamMcp.Tests.FakeVpb
             if (!Store.DeleteKeepsRow)
                 Store.Categories.RemoveAll(kv => kv.Key == categoryId);
             if (Store.BreakCategoryReadsAfterWrite) Store.CategoryReadsBroken = true;
+            Store.MaybeThrow();
             return true;
         }
 
@@ -348,6 +364,7 @@ namespace VamMcp.Tests.FakeVpb
             if (n != Store.DeleteKeepsTag) Store.Vocabulary.Remove(n);
             Store.TagCategory.Remove(n);
             if (Store.BreakCategoryReadsAfterWrite) Store.CategoryReadsBroken = true;
+            Store.MaybeThrow();
             return true;
         }
 
@@ -382,6 +399,7 @@ namespace VamMcp.Tests.FakeVpb
                 MoveLinks(s, normalizedTargetOut);
             }
             if (Store.MiscountLinks) itemAssignmentsUpdated++;
+            Store.MaybeThrow();
             return true;
         }
 
@@ -474,7 +492,8 @@ namespace VamMcp.Tests.FakeVpb
             }
             if (Store.MiscountLinks) itemAssignmentsUpdated++;
             if (Store.BreakCategoryReadsAfterWrite) Store.CategoryReadsBroken = true;
-            return true;
+            Store.MaybeThrow();
+            return !Store.RenameTagReturnsFalse;
         }
 
         internal static bool TryRenameGalleryUserTagCategory(long categoryId, string newName)
@@ -489,6 +508,7 @@ namespace VamMcp.Tests.FakeVpb
                 if (!Store.RenameIgnored)
                     Store.Categories[i] = new KeyValuePair<long, string[]>(kv.Key, new[] { n, kv.Value[1] });
             }
+            Store.MaybeThrow();
             return true;   // VPB: UPDATE ... WHERE id=? -- true whether or not a row matched
         }
 
@@ -503,6 +523,7 @@ namespace VamMcp.Tests.FakeVpb
                 if (kv.Key == categoryId && !Store.RenameIgnored)
                     Store.Categories[i] = new KeyValuePair<long, string[]>(kv.Key, new[] { kv.Value[0], c });
             }
+            Store.MaybeThrow();
             return true;
         }
     }

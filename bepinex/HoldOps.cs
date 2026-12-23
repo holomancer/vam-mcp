@@ -62,6 +62,8 @@ namespace VamMcp
             var sc = SuperController.singleton;
             if (sc == null) return Err("indeterminate", "SuperController not ready");
 
+            JSONNode nonFinite = NonFiniteArg(args, "watch", "tolerance");
+            if (nonFinite != null) return nonFinite;
             float tolerance = args["tolerance"] != null && args["tolerance"].Value != ""
                 ? args["tolerance"].AsFloat : 0f;
             if (tolerance <= 0f)
@@ -150,7 +152,7 @@ namespace VamMcp
                     if (drift > worst) worst = drift;
                     if (drift > tolerance)
                     {
-                        if (firstBad < 0) firstBad = observed;
+                        if (firstBad < 0) firstBad = i;   // counting the unreadable ones too
                         bad++;
                     }
                     observed++;
@@ -175,8 +177,8 @@ namespace VamMcp
                 content["held"].AsBool = bad == 0;
                 content["meansWhat"] = bad == 0
                     ? "HELD: within tolerance at the end of all " + observed + " frames."
-                    : "DID NOT HOLD on " + bad + " of " + observed + " frames (first: frame "
-                      + firstBad + ", worst drift " + worst.ToString("F4") + "). Something "
+                    : "DID NOT HOLD on " + bad + " of " + observed + " readable frames (first: frame "
+                      + firstBad + " of the run, from 0; worst drift " + worst.ToString("F4") + "). Something "
                       + "overwrites it after the write -- animation, IK, a physics spring, a "
                       + "plugin, or a controller whose position state ignores writes.";
                 reply.Send(Ok(content));

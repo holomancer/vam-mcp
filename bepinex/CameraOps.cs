@@ -1233,6 +1233,7 @@ namespace VamMcp
             // it is refused; a `reset` -- which the hub sends when it stops waiting (timeout, hard
             // stop) -- STOPS the capture, which restores the rig offset, then the view, then
             // the UI. Reading the pose is harmless and allowed.
+            if (_viewSetCapturing && mode != "get" && CaptureLaneStuck()) ReclaimCaptureLane();
             if (_viewSetCapturing && mode != "get")
             {
                 if (mode != "reset")

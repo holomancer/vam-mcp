@@ -467,11 +467,9 @@ class TestEdgeCases:
         results = _run(tmp_path, _deps("A.B.3"), hub)
         assert [r.status for r in results] == ["installed"]
         installed = sorted(p.name for p in (tmp_path / "AddonPackages").glob("*.var"))
-        assert installed == ["A.B.3.var"] or installed == ["A.B.5.var"]
-        # whichever file the shared path placed, a second run finds the requirement met or
-        # asks again without clobbering: never an overwrite, never a crash
+        assert installed == ["A.B.5.var"]  # the Hub serves only its current version
         again = _run(tmp_path, _deps("A.B.3"), hub)
-        assert again[0].status in ("alreadyInstalled", "failed")
+        assert again[0].status == "alreadyInstalled"
 
     def test_the_byte_budget_is_a_measured_literal(self) -> None:
         assert hub_dependencies.MAX_DEPENDENCY_BYTES == 4 * 1024**3

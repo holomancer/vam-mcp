@@ -404,6 +404,7 @@ namespace System
         protected ParamArrayAttribute(global::System.DBNull stand_in0, global::System.DBNull stand_in1, global::System.DBNull stand_in2) : base(null, null, null) { }
         public ParamArrayAttribute() : base(null, null, null) { throw null; }
     }
+    public delegate global::System.Boolean Predicate<T>(T obj);
     public class Random
     {
         protected Random(global::System.DBNull stand_in0, global::System.DBNull stand_in1, global::System.DBNull stand_in2) : base(null, null, null) { }
@@ -791,6 +792,7 @@ namespace System.Collections.Generic
         public global::System.Collections.Generic.List<T> GetRange(global::System.Int32 index, global::System.Int32 count) { throw null; }
         public void Insert(global::System.Int32 index, T item) { throw null; }
         public global::System.Boolean Remove(T item) { throw null; }
+        public global::System.Int32 RemoveAll(global::System.Predicate<T> match) { throw null; }
         public void RemoveAt(global::System.Int32 index) { throw null; }
         public void RemoveRange(global::System.Int32 index, global::System.Int32 count) { throw null; }
         public void Reverse() { throw null; }

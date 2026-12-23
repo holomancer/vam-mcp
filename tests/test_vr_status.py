@@ -174,6 +174,16 @@ def test_no_serial_survives_in_the_evidence() -> None:
         assert FAKE not in blob and "2FAKELINK0077" not in blob
 
 
+def test_a_driver_name_that_carries_a_serial_or_a_user_folder_is_masked_too() -> None:
+    # The names come from log text like the lines do, and are reported beside them.
+    odd = r"C:\Users\Alice\drv"
+    renamed = [ln.replace("oculus", f"oculus-{FAKE}") for ln in lines("vd_connected.txt")]
+    v = parse_vrserver_log([ln.replace("'VirtualDesktop'", f"'{odd}'") for ln in renamed])
+    names = [v.hmd_driver, v.streamer, *v.other_devices]
+    assert v.hmd_driver == "oculus-<serial>"
+    assert not any(FAKE in str(n) or "Alice" in str(n) for n in names), names
+
+
 def test_a_serial_in_a_line_no_rule_expects_is_still_masked() -> None:
     # A known serial is masked wherever it stands, not only in the lines the parser reads.
     serials = {FAKE}

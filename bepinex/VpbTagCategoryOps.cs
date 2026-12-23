@@ -36,10 +36,9 @@ using SimpleJSON;
 
 namespace VamMcp
 {
-    /// <summary>VPB's tag-category calls, bound once. Every method throws when VPB throws, and the
-    /// reads also when VPB reports failure; the write methods return VPB's bool, and the ops read
-    /// back whether it is true or false. A write that throws is NOT read back: the dispatcher
-    /// answers provider_error.</summary>
+    /// <summary>VPB's tag-category calls, bound once. The reads throw when VPB throws or reports
+    /// failure. A write never throws: it returns VPB's bool, or false with the reason in WriteError
+    /// when VPB threw -- which it can do after its write landed, so the ops read back either way.</summary>
     internal sealed class VpbTagCategoryBinding
     {
         public bool Available { get { return Missing.Count == 0; } }
@@ -75,6 +74,20 @@ namespace VamMcp
 
         static bool IsTrue(object o) { return o is bool && (bool)o; }
 
+        /// <summary>Why the last write threw; null when it returned.</summary>
+        public string WriteError { get; private set; }
+
+        bool Write(MethodInfo m, object[] args)
+        {
+            WriteError = null;
+            try { return IsTrue(Call(m, args)); }
+            catch (InvalidOperationException e)
+            {
+                WriteError = e.Message;
+                return false;
+            }
+        }
+
         /// <summary>Every category, in VPB's own order (name, case-insensitive).</summary>
         public List<Row> List()
         {
@@ -98,27 +111,27 @@ namespace VamMcp
         public bool Create(string name, string color, out long id)
         {
             var args = new object[] { name, color, -1L };
-            bool ok = IsTrue(Call(Create_, args));
+            bool ok = Write(Create_, args);
             id = args[2] is long ? (long)args[2] : -1;
             return ok;
         }
 
         public bool AssignBatch(List<string> tags, long categoryId)
         {
-            return IsTrue(Call(AssignBatch_, new object[] { tags, categoryId }));
+            return Write(AssignBatch_, new object[] { tags, categoryId });
         }
 
         /// <summary>VPB clears the category from every tag that has it, then deletes the row.</summary>
         public bool Delete(long categoryId)
         {
-            return IsTrue(Call(Delete_, new object[] { categoryId }));
+            return Write(Delete_, new object[] { categoryId });
         }
 
         /// <summary>VPB deletes every item link of the tag and its row.</summary>
         public bool PurgeTag(string tag, out int linksRemoved)
         {
             var args = new object[] { tag, 0 };
-            bool ok = IsTrue(Call(Purge_, args));
+            bool ok = Write(Purge_, args);
             linksRemoved = args[1] is int ? (int)args[1] : 0;
             return ok;
         }
@@ -128,7 +141,7 @@ namespace VamMcp
         public bool MergeTags(List<string> sources, string into, out int linksMoved)
         {
             var args = new object[] { sources, into, "", 0 };
-            bool ok = IsTrue(Call(Merge_, args));
+            bool ok = Write(Merge_, args);
             linksMoved = args[3] is int ? (int)args[3] : 0;
             return ok;
         }
@@ -147,7 +160,7 @@ namespace VamMcp
         public bool RenameTag(string tag, string newName, out int linksMoved)
         {
             var args = new object[] { tag, newName, "", 0 };
-            bool ok = IsTrue(Call(RenameTag_, args));
+            bool ok = Write(RenameTag_, args);
             linksMoved = args[3] is int ? (int)args[3] : 0;
             return ok;
         }
@@ -175,12 +188,12 @@ namespace VamMcp
 
         public bool RenameCategory(long categoryId, string newName)
         {
-            return IsTrue(Call(RenameCategory_, new object[] { categoryId, newName }));
+            return Write(RenameCategory_, new object[] { categoryId, newName });
         }
 
         public bool SetCategoryColor(long categoryId, string color)
         {
-            return IsTrue(Call(SetColor_, new object[] { categoryId, color }));
+            return Write(SetColor_, new object[] { categoryId, color });
         }
 
         /// <summary>Normalised tag name -> category id, for every tag that has one.</summary>
@@ -420,6 +433,7 @@ namespace VamMcp
                 + "then set_tag_category with tagsCleared";
 
             bool ok = cb.Delete(target.Id);
+            string failure = cb.WriteError;
             List<VpbTagCategoryBinding.Row> after;
             Dictionary<string, long> assigned;
             try
@@ -430,7 +444,7 @@ namespace VamMcp
             catch (InvalidOperationException e)
             {
                 c["gallery"] = VpbRefreshGallery();
-                return Err("provider_error", (ok ? "VPB reported the category deleted" : "VPB reported failure")
+                return Err("provider_error", (ok ? "VPB reported the category deleted" : VpbFailure(failure))
                     + ", but reading it back failed (" + e.Message + "). " + VpbMayHaveLanded, c);
             }
             VpbTagCategoryBinding.Row still;
@@ -440,8 +454,7 @@ namespace VamMcp
             c["stillListed"].AsBool = stillListed;
             c["notCleared"] = VpbStrings(VpbSorted(notCleared));
             if (!ok)
-                return Err("provider_error", "VPB reported failure (its SQLite store may be unavailable). "
-                    + "'stillListed' and 'notCleared' show what it holds now.", c);
+                return VpbWriteFailed(failure, "'stillListed' and 'notCleared' show what it holds now.", null, c);
             c["gallery"] = VpbRefreshGallery();
             if (stillListed)
                 return Err("provider_error", "VPB reported the category deleted, but it is still listed "
@@ -645,24 +658,32 @@ namespace VamMcp
 
             long id;
             bool ok = cb.Create(name, color, out id);
+            string failure = cb.WriteError;
             var c = new JSONClass();
             c["categoriesBefore"].AsInt = before.Count;
             List<VpbTagCategoryBinding.Row> after;
             try { after = cb.List(); }
             catch (InvalidOperationException e)
             {
-                if (!ok) return Err("provider_error", VpbCreateRefused, c);
-                // VPB said it committed: the write may well be there. Refresh as VPB's own editor
-                // would, and say where to look.
+                if (!ok && failure == null) return Err("provider_error", VpbCreateRefused, c);
+                // VPB said it committed, or threw: the write may well be there. Refresh as VPB's own
+                // editor would, and say where to look.
                 c["gallery"] = VpbRefreshGallery();
-                return Err("provider_error", "VPB reported the category created, but reading it back "
-                    + "failed (" + e.Message + "). " + VpbMayHaveLanded, c);
+                return Err("provider_error", (ok ? "VPB reported the category created" : VpbFailure(failure))
+                    + ", but reading it back failed (" + e.Message + "). " + VpbMayHaveLanded, c);
             }
             c["categoriesAfter"].AsInt = after.Count;
             VpbTagCategoryBinding.Row made;
+            // A write that threw returned no id: look for the name, which no category had before.
+            if (failure != null)
+            {
+                if (!VpbFindCategoryByName(after, name, out made))
+                    return VpbWriteFailed(failure, "No category of that name is listed now.", null, c);
+                id = made.Id;
+            }
             if (id < 0 || !VpbFindCategory(after, id, out made))
             {
-                if (!ok) return Err("provider_error", VpbCreateRefused, c);
+                if (!ok && failure == null) return Err("provider_error", VpbCreateRefused, c);
                 c["gallery"] = VpbRefreshGallery();
                 return Err("provider_error", (id < 0
                         ? "VPB reported the category created but returned no id"
@@ -677,8 +698,25 @@ namespace VamMcp
             if (!string.Equals(made.Name, name, StringComparison.Ordinal))
                 return Err("provider_error", "VPB answered with category id " + made.Id + ", which reads "
                     + "back as '" + made.Name + "', not '" + name + "'. " + VpbMayHaveLanded, c);
-            if (!ok) c["note"] = "VPB reported failure, but the category reads back as created";
+            if (!ok) c["note"] = VpbFailure(failure) + ", but the category reads back as created";
             return Ok(c);
+        }
+
+        static string VpbFailure(string failure)
+        {
+            return failure == null ? "VPB reported failure" : "the write failed (" + failure + ")";
+        }
+
+        /// <summary>The answer to a write VPB said failed (`failure` null) or that threw. `c` holds the
+        /// read-back, and `shows` says which of its fields tell what VPB has now. A write that threw may
+        /// have landed, so VPB's gallery is refreshed for it as after one that worked.</summary>
+        static JSONNode VpbWriteFailed(string failure, string shows, ICollection<string> gone, JSONClass c)
+        {
+            if (failure != null) c["gallery"] = VpbRefreshGallery(gone);
+            return Err("provider_error", (failure == null
+                    ? "VPB reported failure (its SQLite store may be unavailable)."
+                    : VpbFailure(failure) + "; it may still have landed.")
+                + (shows.Length > 0 ? " " + shows : ""), c);
         }
 
         const string VpbCreateRefused = "VPB did not create the category: its store may be unavailable, "
@@ -728,6 +766,7 @@ namespace VamMcp
 
             Dictionary<string, long> before = cb.Assignments();
             bool ok = cb.AssignBatch(tags, set ? target.Id : -1);
+            string failure = cb.WriteError;
             Dictionary<string, long> after;
             List<VpbTagCategoryBinding.Row> catsAfter;
             try
@@ -743,7 +782,7 @@ namespace VamMcp
                 if (set) lost["tagCategory"] = VpbCategoryJson(target);
                 lost["requested"] = VpbStrings(VpbSorted(tags));
                 lost["gallery"] = VpbRefreshGallery();
-                return Err("provider_error", (ok ? "VPB reported the write committed" : "VPB reported failure")
+                return Err("provider_error", (ok ? "VPB reported the write committed" : VpbFailure(failure))
                     + ", but reading the tags' categories back failed (" + e.Message + "). "
                     + VpbMayHaveLanded, lost);
             }
@@ -780,8 +819,7 @@ namespace VamMcp
             c["complete"].AsBool = notApplied.Count == 0;
             c["means"] = "before/after: each tag's category as read from VPB before and after the write; '' = none";
             if (!ok)
-                return Err("provider_error", "VPB reported failure (its SQLite store may be unavailable). "
-                    + "'tags' shows what it holds now.", c);
+                return VpbWriteFailed(failure, "'tags' shows what it holds now.", null, c);
             c["gallery"] = VpbRefreshGallery();
             return Ok(c);
         }
@@ -957,20 +995,35 @@ namespace VamMcp
 
             int moved;
             bool ok = cb.RenameTag(tag, newName, out moved);
+            string failure = cb.WriteError;
             bool keptAll = true;
-            if (ok)
+            string categoryError = null;
+            // VPB's rename makes new rows without a category; put each back. After a rename that failed,
+            // only on the new names that exist: VPB's assign would CREATE a missing one.
+            HashSet<string> landed = null;
+            if (!ok)
+            {
+                try { landed = VpbVocabulary(ts); }
+                catch (InvalidOperationException) { }   // the read-back below reports it
+            }
+            if (ok || landed != null)
             {
                 var byCategory = new Dictionary<long, List<string>>();
                 foreach (string[] p in pairs)
                 {
                     long id;
                     if (!catBefore.TryGetValue(p[0], out id)) continue;
+                    if (landed != null && !landed.Contains(p[1])) continue;
                     List<string> list;
                     if (!byCategory.TryGetValue(id, out list)) byCategory[id] = list = new List<string>();
                     list.Add(p[1]);
                 }
                 foreach (var kv in byCategory)
-                    if (!cb.AssignBatch(kv.Value, kv.Key)) keptAll = false;
+                    if (!cb.AssignBatch(kv.Value, kv.Key))
+                    {
+                        keptAll = false;
+                        categoryError = cb.WriteError ?? categoryError;
+                    }
             }
 
             var c = new JSONClass();
@@ -988,7 +1041,7 @@ namespace VamMcp
             catch (InvalidOperationException e)
             {
                 c["gallery"] = VpbRefreshGallery(froms);
-                return Err("provider_error", (ok ? "VPB reported the rename" : "VPB reported failure")
+                return Err("provider_error", (ok ? "VPB reported the rename" : VpbFailure(failure))
                     + ", but reading it back failed (" + e.Message + "). " + VpbMayHaveLanded, c);
             }
             var rows = new JSONArray();
@@ -1016,13 +1069,13 @@ namespace VamMcp
             c["vpbCountAgrees"].AsBool = moved == linksBefore;
             c["notRenamed"] = VpbStrings(notRenamed);
             c["categoryNotKept"] = VpbStrings(categoryNotKept);
+            if (categoryError != null) c["categoryError"] = categoryError;
             c["undo"] = "rename_tag with tag '" + newName + "' and newName '" + tag + "'";
             c["means"] = "renamed: each tag VPB renamed (the tag and its '<tag> ...' children), its item count "
                 + "before and after, and the category it was put back in; vpbCountAgrees: VPB's own count of "
                 + "moved links equals the links read before";
             if (!ok)
-                return Err("provider_error", "VPB reported failure (its SQLite store may be unavailable). "
-                    + "'notRenamed' shows what it holds now.", c);
+                return VpbWriteFailed(failure, "'notRenamed' shows what it holds now.", froms, c);
             c["gallery"] = VpbRefreshGallery(froms);
             if (!keptAll && categoryNotKept.Count == 0) categoryNotKept.Add("(VPB reported a failed re-assign)");
             c["complete"].AsBool = notRenamed.Count == 0 && categoryNotKept.Count == 0;
@@ -1052,6 +1105,7 @@ namespace VamMcp
 
             int removed;
             bool ok = cb.PurgeTag(tag, out removed);
+            string failure = cb.WriteError;
             bool stillListed;
             int linksLeft;
             try
@@ -1062,7 +1116,7 @@ namespace VamMcp
             catch (InvalidOperationException e)
             {
                 c["gallery"] = VpbRefreshGallery(new[] { tag });
-                return Err("provider_error", (ok ? "VPB reported the tag deleted" : "VPB reported failure")
+                return Err("provider_error", (ok ? "VPB reported the tag deleted" : VpbFailure(failure))
                     + ", but reading it back failed (" + e.Message + "). " + VpbMayHaveLanded, c);
             }
             c["itemLinksRemoved"].AsInt = removed;
@@ -1070,8 +1124,7 @@ namespace VamMcp
             c["stillListed"].AsBool = stillListed;
             c["linksLeft"].AsInt = linksLeft;
             if (!ok)
-                return Err("provider_error", "VPB reported failure (its SQLite store may be unavailable). "
-                    + "'stillListed' and 'linksLeft' show what it holds now.", c);
+                return VpbWriteFailed(failure, "'stillListed' and 'linksLeft' show what it holds now.", new[] { tag }, c);
             c["gallery"] = VpbRefreshGallery(new[] { tag });
             if (stillListed)
                 return Err("provider_error", "VPB reported the tag deleted, but it is still listed on read-back.", c);
@@ -1145,6 +1198,7 @@ namespace VamMcp
 
             int moved;
             bool ok = cb.MergeTags(sources, into, out moved);
+            string failure = cb.WriteError;
             HashSet<string> vocabAfter;
             List<string[]> intoAfter;
             try
@@ -1155,7 +1209,7 @@ namespace VamMcp
             catch (InvalidOperationException e)
             {
                 c["gallery"] = VpbRefreshGallery(real);
-                return Err("provider_error", (ok ? "VPB reported the merge" : "VPB reported failure")
+                return Err("provider_error", (ok ? "VPB reported the merge" : VpbFailure(failure))
                     + ", but reading it back failed (" + e.Message + "). " + VpbMayHaveLanded, c);
             }
             var notRemoved = new List<string>();
@@ -1171,8 +1225,7 @@ namespace VamMcp
             c["intoItemsAfter"].AsInt = intoAfter.Count;
             c["itemsNotMoved"].AsInt = notMoved;
             if (!ok)
-                return Err("provider_error", "VPB reported failure (its SQLite store may be unavailable). "
-                    + "'notRemoved' shows what it holds now.", c);
+                return VpbWriteFailed(failure, "'notRemoved' shows what it holds now.", real, c);
             c["gallery"] = VpbRefreshGallery(real);
             c["complete"].AsBool = notRemoved.Count == 0 && notMoved == 0 && vocabAfter.Contains(into);
             return Ok(c);
@@ -1203,6 +1256,7 @@ namespace VamMcp
                 return Err("provider_error", "VPB lists the category '" + target.Name + "' with id " + target.Id
                     + "; VPB's rename ignores a negative id, so nothing was renamed.");
             bool ok = cb.RenameCategory(target.Id, newName);
+            string failure = cb.WriteError;
             var c = new JSONClass();
             c["before"] = target.Name;
             List<VpbTagCategoryBinding.Row> after;
@@ -1210,7 +1264,7 @@ namespace VamMcp
             catch (InvalidOperationException e)
             {
                 c["gallery"] = VpbRefreshGallery();
-                return Err("provider_error", (ok ? "VPB reported the rename" : "VPB reported failure")
+                return Err("provider_error", (ok ? "VPB reported the rename" : VpbFailure(failure))
                     + ", but reading it back failed (" + e.Message + "). " + VpbMayHaveLanded, c);
             }
             VpbTagCategoryBinding.Row now;
@@ -1218,7 +1272,7 @@ namespace VamMcp
             c["after"] = found ? now.Name : "";
             if (found) c["tagCategory"] = VpbCategoryJson(now);
             if (!ok)
-                return Err("provider_error", "VPB reported failure (its SQLite store may be unavailable).", c);
+                return VpbWriteFailed(failure, "", null, c);
             c["gallery"] = VpbRefreshGallery();
             if (!found || !string.Equals(now.Name, newName, StringComparison.Ordinal))
                 return Err("provider_error", "VPB reported the rename, but the category reads back as '"
@@ -1243,6 +1297,7 @@ namespace VamMcp
                 return Err("provider_error", "VPB lists the category '" + target.Name + "' with id " + target.Id
                     + "; VPB's recolour ignores a negative id, so nothing changed.");
             bool ok = cb.SetCategoryColor(target.Id, color);
+            string failure = cb.WriteError;
             var c = new JSONClass();
             c["tagCategory"] = target.Name;
             c["before"] = target.Color;
@@ -1251,14 +1306,14 @@ namespace VamMcp
             catch (InvalidOperationException e)
             {
                 c["gallery"] = VpbRefreshGallery();
-                return Err("provider_error", (ok ? "VPB reported the colour set" : "VPB reported failure")
+                return Err("provider_error", (ok ? "VPB reported the colour set" : VpbFailure(failure))
                     + ", but reading it back failed (" + e.Message + "). " + VpbMayHaveLanded, c);
             }
             VpbTagCategoryBinding.Row now;
             bool found = VpbFindCategory(after, target.Id, out now);
             c["after"] = found ? now.Color : "";
             if (!ok)
-                return Err("provider_error", "VPB reported failure (its SQLite store may be unavailable).", c);
+                return VpbWriteFailed(failure, "", null, c);
             c["gallery"] = VpbRefreshGallery();
             if (!found || !string.Equals(now.Color, color, StringComparison.OrdinalIgnoreCase))
                 return Err("provider_error", "VPB reported the colour set, but the category reads back as '"

@@ -191,6 +191,22 @@ async def test_after_the_driver_is_stopped_explicitly_a_release_sends_nothing_mo
     assert rig.stops() == [{"mode": "stop"}]
 
 
+async def test_a_release_while_the_stopped_run_is_still_EASING_BACK_ends_that_too(
+    rig: Rig,
+) -> None:
+    # A stop answers while the bridge is still moving the target back to its start.
+    async def motion(args: dict[str, Any]) -> VamResponse:
+        rig.motion.append(dict(args))
+        return VamResponse(ok=True, content={"running": "false", "restoring": "true"})
+
+    rig.transport.on_call("motion", motion)
+    await rig.call("pA", "vam_core_motion", START)
+    await rig.call("pA", "vam_core_motion", {"mode": "stop"})
+    await rig.call("pA", "vam_lease", {"mode": "release"})
+    await _settle()
+    assert rig.stops()[1:] == [{"mode": "stop", "reason": "lease-released"}]
+
+
 # --- another session must be able to SEE and STOP a run ------------------------------------------
 
 

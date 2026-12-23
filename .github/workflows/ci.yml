@@ -40,12 +40,11 @@ jobs:
           cache: pip
 
       # The C# test projects target net10.0, so the SDK is named here and does not depend on what the
-      # runner image ships. `10.0.x` takes patch updates and refuses another major version.
-      # tests/test_plugin_refs.py needs the exact SDK in bepinex/refs/stand-in.json and is skipped
-      # with any other; the release workflow installs that one and makes the same check.
+      # runner image ships. It is the exact one in bepinex/refs/stand-in.json, as in the release
+      # workflow: tests/test_plugin_refs.py builds with that one and is skipped without it.
       - uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: "10.0.x"
+          dotnet-version: "10.0.302"
 
       - name: Install (editable + dev extras)
         run: |

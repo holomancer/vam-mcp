@@ -46,17 +46,31 @@ namespace VamMcp
         readonly List<AsyncReply> _pendingReplies = new List<AsyncReply>();
 
         // Try to answer what is still in flight, then clear the list and the busy flag. Called from
-        // OnDestroy and from the lane reclaim, so it covers every deferred op, not only captures.
-        // Best-effort, because the socket may already be gone. Each Send removes its own entry from
-        // the list this loop is walking, so not every pending reply is guaranteed an answer here.
+        // OnDestroy, so it covers every deferred op, not only captures.
+        // Best-effort, because the socket may already be gone. Walks a copy: each Send removes its
+        // own entry from the list.
         void DrainPendingCaptures(string why)
         {
-            for (int i = 0; i < _pendingReplies.Count; i++)
-            {
-                try { _pendingReplies[i].Send(Err("internal", "the operation was abandoned: " + why)); }
-                catch (Exception) { }
-            }
+            foreach (AsyncReply reply in _pendingReplies.ToArray()) Abandon(reply, why);
             _pendingReplies.Clear();
+            _captureReply = null;
+            _captureBusy = false;
+        }
+
+        static void Abandon(AsyncReply reply, string why)
+        {
+            try { reply.Send(Err("internal", "the operation was abandoned: " + why)); }
+            catch (Exception) { }
+        }
+
+        // The reply of the capture that holds the lane, so a reclaim answers that one only, and a
+        // capture that was given up cannot free the lane from the one that took it over.
+        AsyncReply _captureReply;
+
+        void ReleaseCaptureLane(AsyncReply reply)
+        {
+            if (!ReferenceEquals(_captureReply, reply)) return;
+            _captureReply = null;
             _captureBusy = false;
         }
 
@@ -218,6 +232,7 @@ namespace VamMcp
 
             var reply = new AsyncReply(this, requestId);
             _pendingReplies.Add(reply);
+            _captureReply = reply;
             Coroutine started = null;
             try
             {
@@ -232,7 +247,7 @@ namespace VamMcp
             if (started == null && !reply.Sent)
             {
                 _pendingReplies.Remove(reply);
-                _captureBusy = false;
+                ReleaseCaptureLane(reply);
                 return Err("internal", "could not be started (plugin host inactive)");
             }
             return AsyncPending;
@@ -399,7 +414,7 @@ namespace VamMcp
                         Logger.LogError("[vam-mcp] monitor UI is STILL hidden after ShowMonitorUI; "
                                         + "the user must re-enable it manually.");
                 }
-                _captureBusy = false;
+                ReleaseCaptureLane(reply);
                 reply.Send(Err("internal", "ended without producing a result"));
             }
         }
@@ -427,6 +442,9 @@ namespace VamMcp
                     int side = Mathf.Min(sw, sh);
                     int outSz = size > 0 ? size : 512;
                     ow = outSz; oh = outSz;
+                    // The size comes from `size` here; report the scale that amounts to, not the
+                    // `scale` argument, which a square shot does not use.
+                    scale = (float)outSz / side;
                     var rt = RenderTexture.GetTemporary(outSz, outSz, 0);
                     var prevActive = RenderTexture.active;
                     try
@@ -504,8 +522,7 @@ namespace VamMcp
                 if (!wantPng) content["quality"].AsInt = quality;
                 content["bytes"].AsInt = bytes.Length;
                 // Tell the caller the shot is lossy, so "I could not read the detail" is distinguishable
-                // from "the detail is not there". A PNG is only ever lossy via downscaling. (In square
-                // mode the size comes from `size`, which this flag does not consider.)
+                // from "the detail is not there". A PNG is only ever lossy via downscaling.
                 content["preview"].AsBool = scale < 0.999f || (!wantPng && quality < 80);
                 content["blankFrame"].AsBool = blank;
                 // Report what actually happened, not what was asked for: HideMonitorUI can fail, and a

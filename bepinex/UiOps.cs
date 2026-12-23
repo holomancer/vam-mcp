@@ -311,10 +311,18 @@ namespace VamMcp
             return Ok(content);
         }
 
-        //: The UI that was up at the last `ui activate` that opened the menu (or an atom panel).
-        //: It is not updated when a person opens the menu, so `close` restores what was up at that
-        //: call.
+        //: The UI that was up when `ui activate` opened the main menu, for as long as that menu stays
+        //: up; null otherwise. A menu a person opened has none, and closing it leaves no panel up.
         string _menuOpenedFrom;
+
+        /// <summary>Once a frame: forget what `ui activate` opened the menu from when that menu is gone,
+        /// or closing one the user opens later would bring back a panel from long ago.</summary>
+        void NoteMenuClosed()
+        {
+            if (_menuOpenedFrom == null) return;
+            var sc = SuperController.singleton;
+            if (sc == null || sc.activeUI.ToString() != "MainMenu") _menuOpenedFrom = null;
+        }
 
         /// <summary>Close VaM's main menu, putting back the UI that was up when the last
         /// `ui activate` opened it (VaM exposes no "close menu" method, so this restores, then
@@ -579,7 +587,6 @@ namespace VamMcp
                     "atom '" + atom.uid + "' has no built-in panel (no UITransforms)");
 
             string previous = sc.activeUI.ToString();
-            if (previous != "MainMenu") _menuOpenedFrom = previous;
             bool monitorUiShown, hudShown;
             EnsureHudVisible(sc, out monitorUiShown, out hudShown);
             sc.SelectController(fc, false, false, false, false);
@@ -1795,24 +1802,31 @@ namespace VamMcp
         /// which stays the user's)? Public fields of UserPreferences are compared BY REFERENCE, so
         /// a label, a translation or a rebuilt panel cannot dodge that. Toggles are also recognised
         /// by place (under the Security tab) and by name ("network"), because the network-access
-        /// toggles are private fields with no public handle. Plain Toggles go through here too.</summary>
-        static bool IsVamSecurityControl(Component widget)
+        /// toggles are private fields with no public handle. Plain Toggles go through here too.
+        /// False with `unknown` set when it cannot be told: VaM's preferences, which hold the
+        /// controls to compare with, are not loaded yet.</summary>
+        static bool IsVamSecurityControl(Component widget, out bool unknown)
         {
+            unknown = false;
             if (widget == null) return false;
             // A UIDynamicToggle's control, or a plain Toggle itself.
             var dyn = widget as UIDynamicToggle;
             UnityEngine.UI.Toggle t = dyn != null ? dyn.toggle : widget as UnityEngine.UI.Toggle;
             // By place and by name, through public Unity API, BEFORE anything needs the
-            // preferences singleton, so these two tests still work when it is missing (the
-            // by-reference ones below cannot).
+            // preferences singleton.
             if (t != null && (IsInSecurityTab(t) || IsNetworkAccessToggleByName(widget, t)))
                 return true;
-            UserPreferences p = UserPreferences.singleton;
-            if (p == null) return false;
-            // The terms-and-settings "accepted" button: accepting VaM's terms stays the user's.
             var btn = widget as UnityEngine.UI.Button;
             var dynBtn = widget as UIDynamicButton;
             if (dynBtn != null) btn = dynBtn.button;
+            // VaM creates the preferences as it starts.
+            UserPreferences p = UserPreferences.singleton;
+            if (p == null)
+            {
+                unknown = t != null || btn != null;
+                return false;
+            }
+            // The terms-and-settings "accepted" button: accepting VaM's terms stays the user's.
             if (btn != null && p.termsAndSettingsAcceptedButton != null
                 && ReferenceEquals(btn, p.termsAndSettingsAcceptedButton))
                 return true;
@@ -2096,12 +2110,18 @@ namespace VamMcp
                     + "rebuilt; re-read the tree and " + verb + " the fresh ref");
 
             // VaM's own SECURITY switches are human-only, whatever the label.
-            if (IsVamSecurityControl(resolved))
+            bool unknown;
+            if (IsVamSecurityControl(resolved, out unknown))
                 return Err("permission_denied",
                     "'" + UiLabelOf(resolved) + "' is one of VaM's security "
                     + "settings (plugins, Hub, web access), which the UI tools never change; it "
                     + "was NOT changed. Changing one is the user's own act in VaM's preferences; "
                     + "vam_core_security_pref reads them.");
+            if (unknown)
+                return Err("vam_not_ready",
+                    "VaM's preferences are not loaded yet, so it can't be told whether '"
+                    + UiLabelOf(resolved) + "' is one of VaM's security settings; nothing was "
+                    + "pressed. Retry once VaM has finished starting");
 
             // Guard 2: THE SAFETY CORE. VaM pools and recycles UI objects -- a virtualised list
             // reuses one GameObject to display a different row as it scrolls -- so the instance id

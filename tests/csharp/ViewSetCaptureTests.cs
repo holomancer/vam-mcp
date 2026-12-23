@@ -342,5 +342,84 @@ namespace VamMcp.Tests
                 Assert.True(c["angles"][0]["allVisible"].AsBool, c.ToString(""));
             }
         }
+
+        [Fact]
+        public void AStoppedCapturePutsTheViewBackOnlyOnceTheUiItHidIsShownAgain()
+        {
+            // Showing the UI moves VaM's desktop view sideways, and the view it goes back to was
+            // recorded with the UI open.
+            using (var w = new VamWorld())
+            {
+                w.StageCameraRig();
+                JSONClass args = ViewSet(w.SavesPath("u.jpg"), "front", "back");
+                args["includeUi"] = "false";
+                w.Bridge.T_CameraOp(args);
+                Coro.Step(w.Bridge.Stub_StartedCoroutines[0], 1);
+                Assert.False(w.MonitorUiVisible);
+                var reset = new JSONClass();
+                reset["mode"] = "reset";
+                w.Bridge.T_CameraOp(reset);
+                bool? shown = null;
+                w.Controller.navigationRig.Stub_OnPositionSet = v => { shown = w.MonitorUiVisible; return v; };
+
+                Coro.RunToCompletion(w.Bridge.Stub_StartedCoroutines[0]);
+
+                Assert.True(shown, "the view was put back while the UI was still hidden");
+            }
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]   // no other capture asks for the lane: the camera takes it back itself
+        public void AStuckCaptureDoesNotBlockTheCameraForever(bool anotherCaptureFirst)
+        {
+            using (var w = new VamWorld())
+            {
+                w.StageCameraRig();
+                w.Bridge.T_CameraOp(ViewSet(w.SavesPath("s.jpg"), "front", "back"));   // never resumes
+                w.Bridge.T_BackdateCaptureBusy(120000);
+                if (anotherCaptureFirst)
+                    w.Bridge.T_ScreenshotAsync(Args.Of("path", w.SavesPath("b.jpg")), "next");
+
+                var reset = new JSONClass();
+                reset["mode"] = "reset";
+                JSONNode r = w.Bridge.T_CameraOp(reset);
+
+                Assert.True(r["ok"].AsBool, r.ToString(""));
+                Assert.DoesNotContain("deferred", r.ToString(""));
+                Assert.Equal(anotherCaptureFirst, w.Bridge.T_CaptureBusy);
+            }
+        }
+
+        [Fact]
+        public void AStoppedCaptureThatCannotPutTheViewBackSaysSo()
+        {
+            using (var w = new VamWorld())
+            {
+                Camera cam = w.StageCameraRig();
+                Transform rig = w.Controller.navigationRig;
+                bool follows = true;
+                rig.Stub_OnPositionSet = v =>
+                {
+                    if (follows) cam.transform.position = cam.transform.position + (v - rig.position);
+                    return v;
+                };
+                cam.transform.position = new Vector3 { x = 0.4f, y = 1.5f, z = -2f };
+                w.Bridge.T_CameraOp(ViewSet(w.SavesPath("z.jpg"), "front", "back"));
+                var routine = w.Bridge.Stub_StartedCoroutines[0];
+                Coro.Step(routine, 1);     // angle 0 placed: the view moved
+                follows = false;           // ... and now it no longer follows the rig
+
+                var reset = new JSONClass();
+                reset["mode"] = "reset";
+                w.Bridge.T_CameraOp(reset);
+                Coro.RunToCompletion(routine);
+
+                JSONNode sent = w.Bridge.LastReply;
+                Assert.Equal("indeterminate", sent["category"].Value);
+                Assert.False(sent["content"]["viewRestored"].AsBool, sent.ToString(""));
+                Assert.Contains("did not come back", sent["error"].Value);
+            }
+        }
     }
 }

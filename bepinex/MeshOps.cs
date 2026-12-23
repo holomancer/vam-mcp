@@ -160,7 +160,8 @@ namespace VamMcp
 
                 var local = new Vector3[snap.Length];
                 Transform ft = frame.transform;
-                for (int i = 0; i < snap.Length; i++) local[i] = ft.InverseTransformPoint(snap[i]);
+                var axes = new BodyFrame(ft);
+                for (int i = 0; i < snap.Length; i++) local[i] = axes.Local(snap[i]);
 
                 if (phase == "before")
                 {
@@ -180,7 +181,7 @@ namespace VamMcp
                     if (bodies != null)
                         foreach (Rigidbody b in bodies)
                             if (b != null && !string.IsNullOrEmpty(b.name))
-                                parts[b.name] = ft.InverseTransformPoint(b.position);
+                                parts[b.name] = axes.Local(b.position);
                     _meshSnapshots[atom.uid] = new MeshSnapshot
                     {
                         FrameBody = frame.name, Local = local, PartsLocal = parts, Owner = atom
@@ -264,6 +265,27 @@ namespace VamMcp
             }
         }
 
+        /// <summary>A body's position and axes, to express points relative to it in WORLD metres.
+        /// Transform.InverseTransformPoint would also divide by the scale, and then every movement
+        /// and radius on a scaled Person would be off by that factor.</summary>
+        struct BodyFrame
+        {
+            readonly Vector3 _origin, _right, _up, _forward;
+
+            public BodyFrame(Transform t)
+            {
+                _origin = t.position; _right = t.right; _up = t.up; _forward = t.forward;
+            }
+
+            public Vector3 Local(Vector3 world)
+            {
+                float x = world.x - _origin.x, y = world.y - _origin.y, z = world.z - _origin.z;
+                return new Vector3(x * _right.x + y * _right.y + z * _right.z,
+                                   x * _up.x + y * _up.y + z * _up.z,
+                                   x * _forward.x + y * _forward.y + z * _forward.z);
+            }
+        }
+
         /// <summary>Is v within sqrt(r2) of c?</summary>
         static bool Near(Vector3 v, Vector3 c, float r2)
         {
@@ -297,7 +319,7 @@ namespace VamMcp
                 if (part == null) return null;
                 float radius = args["radius"] != null && args["radius"].Value != ""
                     ? args["radius"].AsFloat : 0.05f;
-                Vector3 partAfter = frame.InverseTransformPoint(part.position);
+                Vector3 partAfter = new BodyFrame(frame).Local(part.position);
                 Vector3 partBefore;
                 if (before.PartsLocal == null || !before.PartsLocal.TryGetValue(part.name, out partBefore))
                     partBefore = partAfter;   // not recorded at `before`: the part as it is now

@@ -65,7 +65,9 @@ namespace VamMcp
             {
                 if (cat == null) continue;
                 FieldInfo nameField = cat.GetType().GetField("name");
-                string name = nameField != null ? nameField.GetValue(cat) as string : null;
+                if (nameField == null)
+                    throw new InvalidOperationException("this VPB's gallery categories have no 'name' field");
+                string name = nameField.GetValue(cat) as string;
                 if (string.IsNullOrEmpty(name) || !seen.Add(name)) continue;
                 if (IsTrue(Call(IsPseudo, new object[] { name }))) continue;
                 outList.Add(name);
