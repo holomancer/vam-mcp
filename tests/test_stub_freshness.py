@@ -396,6 +396,25 @@ def test_the_member_check_is_skipped_without_vam(
     assert "SKIPPED" in capsys.readouterr().out
 
 
+def test_a_stand_in_tool_that_cannot_run_is_never_a_pass(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # VaM and the SDK are there, so a tool that fails is a broken check, not a skipped one.
+    def broken(vam_root: Path) -> list[str]:
+        raise RuntimeError("the tool did not build")
+
+    from scripts import build_plugin as bp
+
+    (tmp_path / "VaM_Data" / "Managed").mkdir(parents=True)
+    monkeypatch.setattr(sf, "VAM_ROOT", tmp_path)
+    monkeypatch.setattr(bp, "roslyn_csc", lambda sdk=None, **k: ["csc"])
+    monkeypatch.setattr(sf, "stand_in_fresh", broken)
+    monkeypatch.setattr(sf, "_member_main", lambda: 0)
+    assert sf.main() == 2
+    out = capsys.readouterr().out
+    assert "CANNOT GRADE" in out and "the tool did not build" in out and "OK" not in out
+
+
 def test_a_stand_in_edited_since_its_record_is_named(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:

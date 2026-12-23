@@ -268,6 +268,12 @@ def test_the_allow_table_gives_a_reason_for_every_entry() -> None:
     assert ALLOW and all(reason.strip() for reason in ALLOW.values())
 
 
+@pytest.mark.parametrize("entry", sorted(ALLOW))
+def test_every_allow_entry_still_suppresses_a_hit(entry: tuple[str, str]) -> None:
+    path, rule = entry
+    assert rule in {hit.rule for hit in scan([path], allow={})}, f"nothing in {path} needs it"
+
+
 @pytest.mark.parametrize(
     "line",
     [

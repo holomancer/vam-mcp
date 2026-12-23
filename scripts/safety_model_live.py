@@ -60,7 +60,7 @@ ATOM, STORABLE, PARAM = "CoreControl", "GlobalLighting", "masterIntensity"
 #: The stored golden baseline, with the noise floor measured when it was captured.
 GOLDEN_PATH = os.path.join(VAM_ROOT, "Saves", "vammcp_golden", "safety_model_live.json")
 #: The composition THIS runner captures. A baseline carrying any other label is not its golden.
-GOLDEN_LABEL = "phase1-exit"
+GOLDEN_LABEL = "safety-model-baseline"
 SCENE_REL = "Saves/scene/MeshedVR/default.json"
 
 _result: dict[str, object] = {"ok": False, "criteria": []}

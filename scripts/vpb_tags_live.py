@@ -84,6 +84,9 @@ def categories(path: str) -> dict[str, object]:
 
 
 def main(argv: list[str]) -> int:
+    if any(arg in ("-h", "--help") for arg in argv[1:]):
+        print(__doc__)
+        return 0
     if len(argv) == 3 and argv[2] == "--categories":
         print(json.dumps(categories(argv[1])))
         return 0
