@@ -962,6 +962,7 @@ memberref method instance [mscorlib]System.Void [mscorlib]System.Comparison`1<va
 memberref method instance [mscorlib]System.Void [mscorlib]System.Comparison`1<valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<valuetype [mscorlib]System.Single,valuetype [mscorlib]System.Int32>>::.ctor([mscorlib]System.Object,valuetype [mscorlib]System.IntPtr)
 memberref method instance [mscorlib]System.Void [mscorlib]System.Comparison`1<valuetype [mscorlib]System.Int32>::.ctor([mscorlib]System.Object,valuetype [mscorlib]System.IntPtr)
 memberref method instance [mscorlib]System.Void [mscorlib]System.Diagnostics.DebuggableAttribute::.ctor(valuetype [mscorlib]System.Diagnostics.DebuggableAttribute/DebuggingModes)
+memberref method instance [mscorlib]System.Void [mscorlib]System.Diagnostics.DebuggerBrowsableAttribute::.ctor(valuetype [mscorlib]System.Diagnostics.DebuggerBrowsableState)
 memberref method instance [mscorlib]System.Void [mscorlib]System.Diagnostics.DebuggerHiddenAttribute::.ctor()
 memberref method instance [mscorlib]System.Void [mscorlib]System.Exception::.ctor([mscorlib]System.String)
 memberref method instance [mscorlib]System.Void [mscorlib]System.IDisposable::Dispose()
@@ -1718,6 +1719,8 @@ typeref [mscorlib]System.DateTimeKind
 typeref [mscorlib]System.Delegate
 typeref [mscorlib]System.Diagnostics.DebuggableAttribute
 typeref [mscorlib]System.Diagnostics.DebuggableAttribute/DebuggingModes
+typeref [mscorlib]System.Diagnostics.DebuggerBrowsableAttribute
+typeref [mscorlib]System.Diagnostics.DebuggerBrowsableState
 typeref [mscorlib]System.Diagnostics.DebuggerHiddenAttribute
 typeref [mscorlib]System.Double
 typeref [mscorlib]System.Enum
