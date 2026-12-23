@@ -20,6 +20,8 @@ release.
 
 ### Fixed
 
+- `vam_process` hides a serial number or a Windows user name inside a VR driver's name, as it already
+  did in the log lines it quotes.
 - `vam_core_set_param`, and `vam_core_ui_set` on a dropdown, no longer report success for a value that
   isn't one of the choices. VaM stores any text there, so a typo read back as if it had worked. The
   value is now refused before anything is written, with the list of choices. A list that is only filled

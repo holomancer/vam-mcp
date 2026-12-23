@@ -90,6 +90,12 @@ def test_the_docs_say_how_to_let_read_only_tools_through_in_claude_desktop() -> 
     assert tip in _flat("docs/DEVELOPMENT.md")
 
 
+def test_it_is_declared_stable() -> None:
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text("utf-8"))["project"]
+    status = [c for c in project["classifiers"] if c.startswith("Development Status")]
+    assert status == ["Development Status :: 5 - Production/Stable"]
+
+
 def test_a_contributors_local_notes_are_ignored() -> None:
     lines = (ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()
     assert "AGENTS.local.md" in [line.strip() for line in lines]

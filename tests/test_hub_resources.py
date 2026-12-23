@@ -377,6 +377,7 @@ def test_the_reply_budget_is_48000_characters() -> None:
     )
     assert len(json.dumps(out)) <= 48_000 + 2_000
     out = _search(Replay(CONTROL), **_control(limit=100))
+    assert out["items"]
     assert len(json.dumps(out)) <= 48_000
 
 

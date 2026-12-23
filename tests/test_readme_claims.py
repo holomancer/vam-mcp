@@ -154,11 +154,8 @@ class TestItDoesNotUNDERSTATEWhatExists:
         assert "No functional code yet" not in readme
         assert "Not yet available" not in readme
 
-    def test_the_MISSING_license_is_disclosed_rather_than_implied(self, readme: str) -> None:
-        # A licence the repository does not ship would be worse than an admitted gap.
-        has_license_file = (README.parent.parent / "LICENSE").exists()
-        if not has_license_file:
-            assert "LICENSE` file is still missing" in readme
+    def test_the_license_the_docs_point_at_is_shipped(self) -> None:
+        assert (README.parent.parent / "LICENSE").is_file()
 
 
 def test_the_plugin_setup_takes_at_most_THREE_STEPS() -> None:

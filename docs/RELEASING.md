@@ -93,9 +93,9 @@ every assembly, type and member reference the build against VaM makes, and check
 against its recorded sha256 (an edited constant changes no reference). Only then does it attest
 anything.
 
-`tests/test_plugin_refs.py` makes the same check, but it is skipped where that exact SDK is not
-installed, and `ci.yml` installs whichever `10.0.x` is current. So run it locally with that SDK after a
-plugin change. Otherwise the release job is the first to find a changed reference.
+`tests/test_plugin_refs.py` makes the same check on every pull request (`ci.yml` installs the same SDK).
+Locally it is skipped where that exact SDK is not installed. When the recorded SDK changes, change it
+in both workflows.
 
 **When the check fails** (a plugin change starts or stops using a VaM, Unity, BepInEx or BCL type or
 member), record again on a machine with a stock VaM, then commit `bepinex/refs/`:

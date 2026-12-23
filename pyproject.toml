@@ -15,7 +15,7 @@ license = "LicenseRef-vam-mcp-1.0"
 license-files = ["LICENSE"]
 keywords = ["mcp", "model-context-protocol", "virt-a-mate", "vam", "ai-agents", "bepinex"]
 classifiers = [
-    "Development Status :: 3 - Alpha",
+    "Development Status :: 5 - Production/Stable",
     "Environment :: Console",
     "Intended Audience :: End Users/Desktop",
     "Operating System :: Microsoft :: Windows",

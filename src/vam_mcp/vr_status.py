@@ -8,9 +8,7 @@ headset is usable now, which streamer fed it, and the log lines each verdict cam
 Everything is read, nothing is started or changed. The sources are SteamVR's own log
 (``vrserver.txt``), its settings, Virtual Desktop's settings and the process table. A verdict the
 log cannot support is ``unknown`` with the reason. Serials and the Windows user name never leave:
-log lines, setting values, binding names, the log folder and error texts are masked. Driver
-names from the log (``hmdDriver``, the keys of ``otherDevices``, ``other:<driver>``) are reported
-as they are.
+log lines, driver names, setting values, binding names, the log folder and error texts are masked.
 
 Ground truth from real SteamVR logs (fixtures in tests/fixtures/vr):
 
@@ -227,6 +225,14 @@ def parse_vrserver_log(lines: Iterable[str]) -> LogVerdict:
     for driver, serial in added:
         if serial != hmd_serial:
             others[driver] = others.get(driver, 0) + 1
+    # Driver names are log text too. Masked only here, once nothing compares them any more.
+    if hmd_driver is not None:
+        streamer = mask(streamer, serials)
+        hmd_driver = mask(hmd_driver, serials)
+    masked: dict[str, int] = {}
+    for driver, count in others.items():
+        name = mask(driver, serials)
+        masked[name] = masked.get(name, 0) + count
     evidence = [
         {"at": at, "line": neutralize(mask(text, serials), MAX_EVIDENCE_CHARS)[0]}
         for at, text in chosen[:MAX_EVIDENCE]
@@ -235,7 +241,7 @@ def parse_vrserver_log(lines: Iterable[str]) -> LogVerdict:
         hmd=hmd,
         hmd_driver=hmd_driver,
         streamer=streamer,
-        other_devices=others,
+        other_devices=masked,
         hand_shims=shims,
         evidence=evidence,
         startup_pid=start_pid,
