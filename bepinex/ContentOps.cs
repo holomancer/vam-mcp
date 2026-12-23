@@ -72,7 +72,7 @@ namespace VamMcp
         // found" for a package that would have arrived a moment later.
         const float MountTimeoutSec = 8f;
 
-        // In-flight package groups (see LaneKey) -> the frame the claim was taken. See the
+        // In-flight package groups (see LaneKey) -> when the claim was taken (real seconds). See the
         // single-flight comment in MountPackageOp.
         //
         // SELF-HEALING, and the reason is not hypothetical. CaptureOps does the same for its
@@ -81,23 +81,22 @@ namespace VamMcp
         // finally. A bare set would let such a claim survive forever and lock a
         // package out of wear_item AND mount_package for the rest of the session, with retrying
         // useless because nothing would ever clear it.
-        readonly Dictionary<string, int> _mountsInFlight = new Dictionary<string, int>();
+        readonly Dictionary<string, float> _mountsInFlight = new Dictionary<string, float>();
 
-        // A claim older than this many FRAMES is presumed abandoned, so the time it allows depends
-        // on the frame rate: about 3 minutes at 60 fps, longer when frames are slower to come. A
-        // mount that is still running past the limit has its claim reclaimed, so a very slow load
-        // can lose the lane.
-        const int MountClaimMaxFrames = 60 * 180;
+        // A claim older than this is presumed abandoned. In real seconds, like the timeouts of the ops
+        // that hold it, and well above the longest: a wear may use its 120 s twice, plus the mount.
+        const float MountClaimMaxSec = 600f;
 
         // True if the package is genuinely busy. A stale claim is reclaimed loudly rather than
         // silently, so a wedge shows up in the log instead of looking like ordinary contention.
         bool MountLaneBusy(string pkg)
         {
-            int since;
+            float since;
             if (!_mountsInFlight.TryGetValue(LaneKey(pkg), out since)) return false;
-            if (Time.frameCount - since <= MountClaimMaxFrames) return true;
+            float held = Time.realtimeSinceStartup - since;
+            if (held <= MountClaimMaxSec) return true;
             Logger.LogWarning("[vam-mcp] reclaiming a stale mount claim for '" + pkg
-                + "' (held " + (Time.frameCount - since) + " frames; the owning coroutine was "
+                + "' (held " + held.ToString("F0") + " s; the owning coroutine was "
                 + "probably abandoned)");
             _mountsInFlight.Remove(LaneKey(pkg));
             return false;
@@ -1132,7 +1131,7 @@ namespace VamMcp
 
             var reply = new AsyncReply(this, requestId);
             _pendingReplies.Add(reply);
-            _mountsInFlight[LaneKey(pkg)] = Time.frameCount;
+            _mountsInFlight[LaneKey(pkg)] = Time.realtimeSinceStartup;
             Coroutine started = null;
             // Claim and start are paired: StartCoroutine runs the body synchronously up to its first
             // yield, so the coroutine may already have released the claim by the time this returns.
@@ -1445,10 +1444,11 @@ namespace VamMcp
                     && Time.realtimeSinceStartup - t0 >= timeout;
                 content["rounds"].AsInt = rounds;
                 content["recoveryAttempted"].AsBool = recoveryTried;
-                // Judged at the END, because a rebuild's entries can arrive frames later. This says
-                // the package has entries now, not that the rebuild produced them: recovery also
-                // runs when entries were already there.
-                if (recoveryTried) content["recovered"].AsBool = entries > 0;
+                // Judged at the END, because a rebuild's entries can arrive frames later. Entries alone
+                // do not show a rebuild: recovery also runs when some were already there, and those
+                // are still there after one that failed.
+                if (recoveryTried)
+                    content["recovered"].AsBool = entries > 0 && !content.HasKey("recoveryError");
                 content["entryCount"].AsInt = entries;
 
                 outcome.Resolved = resolved;
@@ -2023,7 +2023,7 @@ namespace VamMcp
 
             var reply = new AsyncReply(this, requestId);
             _pendingReplies.Add(reply);
-            if (!string.IsNullOrEmpty(pkg)) _mountsInFlight[LaneKey(pkg)] = Time.frameCount;
+            if (!string.IsNullOrEmpty(pkg)) _mountsInFlight[LaneKey(pkg)] = Time.realtimeSinceStartup;
             Coroutine started = null;
             try
             {
@@ -2301,11 +2301,11 @@ namespace VamMcp
                     ? (worn ? (failures.Count > 0 ? "partial" : "worn") : "removed")
                     : (vanished ? "dropped_after_load" : "load_timeout");
                 content["retryable"].AsBool = !settled;   // a timeout IS worth retrying; a miss is not
-                if (!settled && worn)
+                if (!settled && worn && !vanished)
                 {
                     // So a retry does not have to re-derive the number by string-parsing our own
-                    // failure text. Suggested for any wear that did not settle; a load_timeout
-                    // waited the whole budget.
+                    // failure text. Only for a load_timeout, which waited the whole budget: an item
+                    // that loaded and then vanished did not run out of time.
                     content["suggestedTimeout"].AsFloat = Mathf.Min(120f, timeout * 2f);
                 }
                 // `worn` answers "is it ON THE BODY", and NOTHING else -- deliberately. Folding the

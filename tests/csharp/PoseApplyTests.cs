@@ -63,6 +63,25 @@ namespace VamMcp.Tests
         }
 
         [Fact]
+        public void AnApplyThatFailsBeforeItStartsIsAnsweredAndDoesNotBlockTheNextOne()
+        {
+            using (var w = new VamWorld())
+            {
+                var atom = w.AddPerson("Person", "control");
+                var flag = atom.freezePhysicsJSON;
+                atom.freezePhysicsJSON = null;
+                w.Bridge.T_PoseApplyOp(Pose("Person", Target("control", Vec(1, 0, 0))), "first");
+                Assert.ThrowsAny<System.Exception>(
+                    () => Coro.RunToCompletion(w.Bridge.Stub_StartedCoroutines[0]));
+                Assert.Equal(1, w.Bridge.ReplyCountFor("first"));
+
+                atom.freezePhysicsJSON = flag;
+                JSONNode r = w.Bridge.T_PoseApplyOp(Pose("Person", Target("control", Vec(1, 0, 0))), "second");
+                Assert.True(VamMcpBridge.T_IsAsyncPending(r), r.ToString(""));
+            }
+        }
+
+        [Fact]
         public void STATES_ARE_APPLIED_THROUGH_VAMS_OWN_SETTERS()
         {
             using (var w = new VamWorld())

@@ -173,6 +173,7 @@ namespace VamMcp.Tests
 
                 Assert.False(c["worn"].AsBool, "reported worn for an item that vanished: " + c);
                 Assert.Equal("dropped_after_load", c["status"].Value);
+                Assert.False(((JSONClass)c).HasKey("suggestedTimeout"));   // time was not the problem
                 Assert.False(c["reverified"].AsBool);
                 Assert.Contains("DISAPPEARED", c["failures"][0].Value);
                 // It says the cause is UNKNOWN rather than naming one, and does not blame a package

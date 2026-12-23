@@ -48,6 +48,10 @@ namespace VamMcp.Tests
 
         public static void Populate(VamWorld w)
         {
+            // The Hub on, as someone who installs packages has it: with it off the hub stops there.
+            UserPreferences.singleton.enableHub = true;
+            UserPreferences.singleton.enableHubDownloader = true;
+
             // UI FIRST: `ui tree` refs are "ui_" + GetInstanceID(), and the stub's ids count up from
             // the world's reset. Staging the widgets before anything else keeps their refs (which
             // the probes name) independent of how the rest of this world is built.

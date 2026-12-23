@@ -352,6 +352,8 @@ namespace VamMcp
             bool capped, simClock;
             JSONNode argError = ParseSamplingArgs(args, "sample", out seconds, out capped, out hz, out simClock);
             if (argError != null) return argError;
+            argError = NonFiniteArg(args, "sample", "tolerance", "settleWindow", "noiseFloor", "value");
+            if (argError != null) return argError;
 
             float tolerance = args["tolerance"] != null && args["tolerance"].Value != ""
                 ? args["tolerance"].AsFloat : 0f;

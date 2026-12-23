@@ -23,7 +23,7 @@ namespace VamMcp
     {
         // The states no link, physics or follow target drives. "On" can be placed. "Off" counts here
         // as not driven, but a write to an Off controller (a knee or elbow by default) is ignored:
-        // TransformCo says so in its note, and `freeToMove` does not. Everything else is driven by
+        // TransformCo says so in its note, and `freeToMove` is false. Everything else is driven by
         // something (a link, physics, a follow target) and will fight a direct write.
         static bool IsFreeState(string s) { return s == "On" || s == "Off"; }
 
@@ -189,9 +189,9 @@ namespace VamMcp
                 content["positionState"] = fc.currentPositionState.ToString();
                 content["rotationState"] = fc.currentRotationState.ToString();
                 // Surfaced on the READ so an agent can find out a move will not hold BEFORE attempting
-                // it, rather than by attempting it and reading the drift. Off reads true here
-                // although a write to it is ignored: read positionState with it.
-                content["freeToMove"].AsBool = IsFreeState(fc.currentPositionState.ToString());
+                // it, rather than by attempting it and reading the drift. Only On: VaM ignores a
+                // write to an Off controller.
+                content["freeToMove"].AsBool = fc.currentPositionState.ToString() == "On";
                 // Whether VaM has this controller POSSESSED, and what it is LINKED to -- the
                 // two that tell "a pose load ended the possession" from "it only cut the link".
                 // `linkTo` is the same "atom:rigidbody" form link_controller reads back; "" = none.

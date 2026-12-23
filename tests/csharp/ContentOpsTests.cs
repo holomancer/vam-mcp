@@ -224,6 +224,39 @@ namespace VamMcp.Tests
         // --- item-level verification ------------------------------------------------------------
 
         [Fact]
+        public void ARebuildThatFailedIsNotReportedAsRecoveredBecauseEntriesWereThereBefore()
+        {
+            using (var w = new VamWorld())
+            {
+                FileManager.Stub_Install(Pkg, OnDemandPath, true, 9);
+                FileManager.Stub_Files.Remove(OnDemandPath);   // the .var is not readable
+                w.AddPersonWithGeometry("Person");
+                var args = VerifyArgs(Pkg, ItemPath);
+                args["timeout"] = "1.0";
+
+                JSONNode c = Run(w, args)["content"];
+
+                Assert.Contains("not rebuilding", c["recoveryError"].Value);
+                Assert.Equal(9, c["entryCount"].AsInt);
+                Assert.False(c["recovered"].AsBool, c.ToString(""));
+            }
+        }
+
+        [Fact]
+        public void AMountClaimIsKeptForSecondsNotForANumberOfFrames()
+        {
+            // At a high frame rate thousands of frames pass inside one legal wear.
+            using (var w = new VamWorld())
+            {
+                w.Bridge.T_ClaimMountLane(Pkg);
+                Time.frameCount += 60 * 300;   // five minutes on the test clock
+                Assert.True(w.Bridge.T_MountLaneBusy(Pkg));
+                Time.frameCount += 60 * 360;   // eleven: abandoned
+                Assert.False(w.Bridge.T_MountLaneBusy(Pkg));
+            }
+        }
+
+        [Fact]
         public void TheFilenameFallbackWILLNOTMatchAcrossPackages()
         {
             // Matched on filename alone, an unrelated item could make a package with no entries at
@@ -1130,7 +1163,7 @@ namespace VamMcp.Tests
                     w.Bridge.T_MountPackageOp(Args_(Pkg), "m2")["category"].Value);
 
                 // Now pretend a very long time passed without the coroutine ever finishing.
-                Time.frameCount += 60 * 200;
+                Time.frameCount += 60 * 660;
 
                 JSONNode third = w.Bridge.T_MountPackageOp(Args_(Pkg), "m3");
 

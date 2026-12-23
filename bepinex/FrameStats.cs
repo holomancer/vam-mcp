@@ -93,6 +93,8 @@ namespace VamMcp
         public int Count { get { return _count; } }
         public bool SegmentOpen { get { return _open >= 0; } }
         public int SegmentCount { get { return _segmentCount; } }
+        /// <summary>Segments that started when the table was full; their frames are in no segment.</summary>
+        public int SegmentsNotKept { get; private set; }
         public int AbortedSegments
         {
             get
@@ -119,8 +121,10 @@ namespace VamMcp
                 s.Last = _count;
                 s.Acc.Add(ms, gc, perf, _hitchMs);
             }
-            int second = (int)Math.Floor(atSeconds);
-            if (second >= 0 && second < _seriesFrames.Length)
+            // The run ends on the first frame past its length, however long that frame was: a hitch
+            // of seconds there belongs to the last bucket.
+            int second = Math.Min((int)Math.Floor(atSeconds), _seriesFrames.Length - 1);
+            if (second >= 0)
             {
                 _seriesFrames[second]++;
                 _seriesMs[second] += ms;
@@ -133,13 +137,16 @@ namespace VamMcp
         }
 
         /// <summary>A segment starts; when one is open it stops being the open one, as MacGruber's
-        /// StartScene does. False when the segment table is full: nothing starts and the previous
-        /// segment stays open.</summary>
+        /// StartScene does. False when the segment table is full: no segment is open then, so the
+        /// new one's frames are not credited to the one before.</summary>
         public bool StartSegment(string name)
         {
-            // A full table starts nothing, so the open segment (if any) stays open. Otherwise it
-            // simply stops being the open one: its frames end here.
-            if (_segmentCount >= MaxSegments) return false;
+            if (_segmentCount >= MaxSegments)
+            {
+                _open = -1;
+                SegmentsNotKept++;
+                return false;
+            }
             _segments[_segmentCount] = new Segment { Name = name ?? "" };
             _open = _segmentCount++;
             return true;

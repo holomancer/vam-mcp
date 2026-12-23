@@ -46,7 +46,7 @@
     {
       "name": "the lane is never released",
       "file": "bepinex/ViewSetCaptureOps.cs",
-      "find": "                _captureBusy = false;\n                reply.Send(Err(\"internal\", \"view-set capture ended",
+      "find": "                ReleaseCaptureLane(reply);\n                reply.Send(Err(\"internal\", \"view-set capture ended",
       "replace": "                reply.Send(Err(\"internal\", \"view-set capture ended",
       "within": "ViewSetCaptureCo"
     },
@@ -74,8 +74,8 @@
     {
       "name": "an aborted capture does not restore the view",
       "file": "bepinex/ViewSetCaptureOps.cs",
-      "find": "                    _viewSetAbort = false;\n                    ResetView();\n",
-      "replace": "                    _viewSetAbort = false;\n",
+      "find": "                    JSONNode back = ResetView();\n",
+      "replace": "                    JSONNode back = Ok(new JSONClass());\n",
       "within": "ViewSetCaptureCo"
     },
     {

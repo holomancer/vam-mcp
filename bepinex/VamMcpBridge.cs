@@ -273,6 +273,7 @@ namespace VamMcp
             ObserveUpdateNotice();
             TickRuntimeClock();
             TickFrames();    // one sample per rendered frame
+            NoteMenuClosed();
             Pump();
         }
 
@@ -431,16 +432,14 @@ namespace VamMcp
                     // would make a working setup feel broken -- but a peer that refused our handshake,
                     // or never proved itself, will refuse the next attempt for the same reason, and
                     // treating that as a success would restart the 2s hammering the backoff exists
-                    // to stop. (A link that dies by an exception, below, keeps its delay.)
+                    // to stop. (RunLink does the same for a proven link that dies by an exception.)
                     NoteConnectionEnded(RunConnection());
                 }
                 catch (Exception e)
                 {
                     // The connect failed, or a write failed on a hub that died mid-link. Either way
-                    // it is reported as a connection failure (AfterConnectFailure) and the retry delay
-                    // is NOT reset: only a link that returns from RunConnection with a proven hub
-                    // resets it, so a proven link that dies by an exception retries after the delay it
-                    // already had.
+                    // it is reported as a connection failure (AfterConnectFailure). The retry delay is
+                    // not touched here; RunLink has already reset it if the hub had proven itself.
                     AfterConnectFailure(e.Message);
                 }
                 if (!_running) break;
@@ -597,8 +596,7 @@ namespace VamMcp
                 Log("connected");
                 _linkRefusal = null;
 
-                bool untrusted = ReadLink(stream, trust, cHeartbeatMs.Value);
-                return AfterLink(trust, untrusted);
+                return RunLink(stream, trust, cHeartbeatMs.Value);
             }
             finally
             {
@@ -609,6 +607,19 @@ namespace VamMcp
                 // the in-game indicator would silently stop appearing for the rest of the session
                 // after the first mid-link failure.
                 EndLink();
+            }
+        }
+
+        /// <summary>One link from its first read to its end, whether that is a close or an exception
+        /// (a hub killed mid-link). A hub that had proven itself earns a prompt retry either way, so
+        /// the delay is reset here too, before the exception goes on to be reported.</summary>
+        internal bool RunLink(Stream stream, HubTrust trust, int heartbeatMs)
+        {
+            try { return AfterLink(trust, ReadLink(stream, trust, heartbeatMs)); }
+            catch (Exception)
+            {
+                NoteConnectionEnded(trust.Proven);
+                throw;
             }
         }
 

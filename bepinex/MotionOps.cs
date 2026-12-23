@@ -84,6 +84,13 @@ namespace VamMcp
                     // lease goes -- another session may own the body now, so that stop never restores.
                     if (_motion != null && _motion.Running)
                         StopMotion(args["reason"].Value == "lease-released" ? "lease-released" : "stopped");
+                    else if (_motion != null && _motion.Restoring
+                             && args["reason"].Value == "lease-released")
+                    {
+                        // ... nor may a restore already under way go on writing.
+                        _motion.Restoring = false;
+                        _motion.StopReason = "lease-released";
+                    }
                     return Ok(MotionReport());
                 default:
                     return Err("bad_request", "'mode' must be start, status or stop");
@@ -95,6 +102,11 @@ namespace VamMcp
             if (_motion != null && _motion.Running)
                 return Err("precondition_failed", "a driver is already running (" + _motion.Describe
                     + "); stop it first");
+            // The start position is read below; mid-restore it would be a point on the way back.
+            if (_motion != null && _motion.Restoring)
+                return Err("queue_full", "the last run (" + _motion.Describe + ") is still easing its "
+                    + "target back to where it started, which takes " + MotionRestoreSeconds
+                    + " s while physics runs; retry when that is done");
             var sc = SuperController.singleton;
             if (sc == null) return Err("indeterminate", "SuperController not ready");
 

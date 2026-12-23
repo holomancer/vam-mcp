@@ -67,8 +67,8 @@
     {
       "name": "firstBadFrame is the LAST bad frame",
       "file": "bepinex/HoldOps.cs",
-      "find": "                        if (firstBad < 0) firstBad = observed;",
-      "replace": "                        firstBad = observed;",
+      "find": "                        if (firstBad < 0) firstBad = i;",
+      "replace": "                        firstBad = i;",
       "within": "HoldCo"
     },
     {
@@ -165,7 +165,7 @@
     {
       "name": "mesh_delta compares in WORLD space (whole-body motion counts)",
       "file": "bepinex/MeshOps.cs",
-      "find": "                for (int i = 0; i < snap.Length; i++) local[i] = ft.InverseTransformPoint(snap[i]);",
+      "find": "                for (int i = 0; i < snap.Length; i++) local[i] = axes.Local(snap[i]);",
       "replace": "                for (int i = 0; i < snap.Length; i++) local[i] = snap[i];",
       "within": "MeshSnapCo"
     },

@@ -463,5 +463,19 @@ namespace VamMcp.Tests
                 Assert.True(VamMcpBridge.T_IsAsyncPending(w.Bridge.T_Dispatch(payload, "r1")));
             }
         }
+
+        [Fact]
+        public void AScaledBodyIsMeasuredInWorldMetres()
+        {
+            using (var w = new VamWorld())
+            {
+                Staged s = Stage(w, V(0f, 1f, 0f), V(0f, 1.2f, 0.1f));
+                s.Hip.transform.localScale = V(2f, 2f, 2f);
+                Assert.True(Phase(w, "before")["ok"].AsBool);
+                s.Run.snappedSkinnedVertices = new[] { V(0f, 1f, 0f), V(0f, 1.2f, 0.12f) };
+                JSONNode c = Phase(w, "after")["content"];
+                Assert.Equal(0.02f, c["maxMovement"].AsFloat, 4);
+            }
+        }
     }
 }

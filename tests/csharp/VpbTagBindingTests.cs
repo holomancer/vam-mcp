@@ -4,6 +4,7 @@
 // in FakeVpb.cs copy the member shapes of VPB 0.32.688, so what runs here is the REAL reflection
 // the plugin ships -- the binding is the risk, so the binding is what is tested.
 using System;
+using System.Collections.Generic;
 using SimpleJSON;
 using VamMcp.Tests.FakeVpb;
 using Xunit;
@@ -65,6 +66,29 @@ namespace VamMcp.Tests
                 VamHookPlugin.Install("Scenes", "Clothing", "Clothing", "Clothing", "ALL VAR");
                 VpbTagBinding b = VamMcpBridge.T_BindVpbTags();
                 Assert.Equal(new[] { "Scenes", "Clothing" }, b.Categories().ToArray());
+            }
+        }
+
+        sealed class RenamedCategory { public string title = "Scenes"; }
+
+        sealed class RenamedHook
+        {
+            public static RenamedHook singleton = new RenamedHook();
+#pragma warning disable 0414
+            List<RenamedCategory> m_GalleryCategories = new List<RenamedCategory> { new RenamedCategory() };
+#pragma warning restore 0414
+        }
+
+        [Fact]
+        public void Categories_WhoseNameFieldIsGone_IsAnErrorNotAnEmptyList()
+        {
+            using (new VamWorld())
+            {
+                VamMcpBridge.T_SetVpbTagTypes(typeof(VpbLocalDatabase), typeof(RenamedHook));
+                VpbTagBinding b = VamMcpBridge.T_BindVpbTags();
+                Assert.True(b.Available, string.Join(", ", b.Missing.ToArray()));
+                var e = Assert.Throws<InvalidOperationException>(() => b.Categories());
+                Assert.Contains("'name'", e.Message);
             }
         }
 

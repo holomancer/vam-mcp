@@ -102,8 +102,8 @@
     {
       "name": "the security tab check waits for the preferences singleton",
       "file": "bepinex/UiOps.cs",
-      "find": "            if (t != null && (IsInSecurityTab(t) || IsNetworkAccessToggleByName(widget, t)))\n                return true;\n            UserPreferences p = UserPreferences.singleton;\n            if (p == null) return false;",
-      "replace": "            UserPreferences p = UserPreferences.singleton;\n            if (p == null) return false;",
+      "find": "            if (t != null && (IsInSecurityTab(t) || IsNetworkAccessToggleByName(widget, t)))\n                return true;\n",
+      "replace": "            if (UserPreferences.singleton == null) return false;\n            if (t != null && (IsInSecurityTab(t) || IsNetworkAccessToggleByName(widget, t)))\n                return true;\n",
       "within": "IsVamSecurityControl"
     },
     {

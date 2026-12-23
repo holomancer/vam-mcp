@@ -104,7 +104,7 @@ namespace VamMcp
 
             var reply = new AsyncReply(this, requestId);
             _pendingReplies.Add(reply);
-            for (int i = 0; i < pkgs.Count; i++) _mountsInFlight[LaneKey(pkgs[i])] = Time.frameCount;
+            for (int i = 0; i < pkgs.Count; i++) _mountsInFlight[LaneKey(pkgs[i])] = Time.realtimeSinceStartup;
             Coroutine started = null;
             try
             {

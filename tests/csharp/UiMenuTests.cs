@@ -83,5 +83,23 @@ namespace VamMcp.Tests
                 Assert.Equal("SelectedOptions", w.Controller.activeUI);
             }
         }
+
+        [Fact]
+        public void AMenuTheUserOpenedLaterDoesNotBringBackAnOldPanel()
+        {
+            using (var w = new VamWorld())
+            {
+                WithTabs(w);
+                Ui(w, Args.Of("mode", "activate", "scope", "menu", "tab", "TabUserPrefs"));
+                w.Controller.SetActiveUI("None");      // the user closes it
+                w.Bridge.T_NoteMenuClosed();           // (what every rendered frame checks)
+                w.Controller.SetActiveUI("MainMenu");  // ... and opens it again from nowhere
+
+                JSONNode r = Ui(w, Args.Of("mode", "close", "scope", "menu"));
+
+                Assert.True(r["content"]["closedMenu"].AsBool, r.ToString(""));
+                Assert.Equal("None", w.Controller.activeUI);
+            }
+        }
     }
 }

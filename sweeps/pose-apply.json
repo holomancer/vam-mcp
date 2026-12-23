@@ -116,8 +116,8 @@
     {
       "name": "a temp/grab freeze is written into the atom's own flag",
       "file": "bepinex/PoseOps.cs",
-      "find": "bool ownFreezeBefore = atom.freezePhysicsJSON.val;",
-      "replace": "bool ownFreezeBefore = atom.isPhysicsFrozen;",
+      "find": " ownFreezeBefore = atom.freezePhysicsJSON.val;",
+      "replace": " ownFreezeBefore = atom.isPhysicsFrozen;",
       "within": "PoseApplyCo"
     },
     {

@@ -650,9 +650,8 @@ namespace VamMcp
         //: Counts resets, so the doubling can tell one happened during its wait.
         int _delayResets;
 
-        /// <summary>Back to the shortest delay ("Check again", or a proven link that ended without
-        /// an exception). A proven link that dies by an exception keeps its delay, so the next try
-        /// can wait up to the 30 s cap.</summary>
+        /// <summary>Back to the shortest delay ("Check again", or a proven link that ended, by an
+        /// exception or not).</summary>
         void ResetReconnectDelay()
         {
             lock (_delayLock)

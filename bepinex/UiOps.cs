@@ -311,10 +311,18 @@ namespace VamMcp
             return Ok(content);
         }
 
-        //: The UI that was up at the last `ui activate` that opened the menu (or an atom panel).
-        //: It is not updated when a person opens the menu, so `close` restores what was up at that
-        //: call.
+        //: The UI that was up when `ui activate` opened the main menu, for as long as that menu stays
+        //: up; null otherwise. A menu a person opened has none, and closing it leaves no panel up.
         string _menuOpenedFrom;
+
+        /// <summary>Once a frame: forget what `ui activate` opened the menu from when that menu is gone,
+        /// or closing one the user opens later would bring back a panel from long ago.</summary>
+        void NoteMenuClosed()
+        {
+            if (_menuOpenedFrom == null) return;
+            var sc = SuperController.singleton;
+            if (sc == null || sc.activeUI.ToString() != "MainMenu") _menuOpenedFrom = null;
+        }
 
         /// <summary>Close VaM's main menu, putting back the UI that was up when the last
         /// `ui activate` opened it (VaM exposes no "close menu" method, so this restores, then
@@ -579,7 +587,6 @@ namespace VamMcp
                     "atom '" + atom.uid + "' has no built-in panel (no UITransforms)");
 
             string previous = sc.activeUI.ToString();
-            if (previous != "MainMenu") _menuOpenedFrom = previous;
             bool monitorUiShown, hudShown;
             EnsureHudVisible(sc, out monitorUiShown, out hudShown);
             sc.SelectController(fc, false, false, false, false);
@@ -1803,16 +1810,17 @@ namespace VamMcp
             var dyn = widget as UIDynamicToggle;
             UnityEngine.UI.Toggle t = dyn != null ? dyn.toggle : widget as UnityEngine.UI.Toggle;
             // By place and by name, through public Unity API, BEFORE anything needs the
-            // preferences singleton, so these two tests still work when it is missing (the
-            // by-reference ones below cannot).
+            // preferences singleton.
             if (t != null && (IsInSecurityTab(t) || IsNetworkAccessToggleByName(widget, t)))
                 return true;
-            UserPreferences p = UserPreferences.singleton;
-            if (p == null) return false;
-            // The terms-and-settings "accepted" button: accepting VaM's terms stays the user's.
             var btn = widget as UnityEngine.UI.Button;
             var dynBtn = widget as UIDynamicButton;
             if (dynBtn != null) btn = dynBtn.button;
+            // Without the preferences there is nothing to compare with, so no button or toggle can be
+            // shown to be harmless: refuse them. VaM creates the preferences as it starts.
+            UserPreferences p = UserPreferences.singleton;
+            if (p == null) return t != null || btn != null;
+            // The terms-and-settings "accepted" button: accepting VaM's terms stays the user's.
             if (btn != null && p.termsAndSettingsAcceptedButton != null
                 && ReferenceEquals(btn, p.termsAndSettingsAcceptedButton))
                 return true;

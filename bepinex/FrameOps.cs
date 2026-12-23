@@ -338,6 +338,7 @@ namespace VamMcp
             c["rewraps"].AsInt = _fsRewraps;
             int aborted = _frames.AbortedSegments;
             c["abortedSegments"].AsInt = aborted;
+            if (_frames.SegmentsNotKept > 0) c["segmentsNotKept"].AsInt = _frames.SegmentsNotKept;
             c["aborted"].AsBool = aborted > 0;
             c["callbacksCleared"].AsInt = _fsCleared;
             JSONClass trace = TraceReport();

@@ -146,7 +146,6 @@ namespace VamMcp.Tests
             s.Add(10f, false, P, 0.5f);
             s.Add(60f, false, P, 0.9f);
             s.Add(20f, false, P, 1.2f);
-            s.Add(10f, false, P, 9.0f);            // past the series' 5 points: not added
             JSONArray series = s.Series();
             Assert.Equal(2, series.Count);
             Assert.Equal(0, series[0]["second"].AsInt);
@@ -188,5 +187,33 @@ namespace VamMcp.Tests
             Assert.Equal(0, AllocProbe.Measure(adds));
         }
 
+        [Fact]
+        public void ASegmentPastTheLimitTakesNoFramesFromOrIntoTheOneBefore()
+        {
+            var s = new FrameStats(100, 50f, 60);
+            for (int i = 0; i < FrameStats.MaxSegments; i++) Assert.True(s.StartSegment("s" + i));
+            s.Add(10f, false, P, 0.01f);
+            Assert.False(s.StartSegment("one too many"));
+            s.Add(20f, false, P, 0.03f);
+            s.EndSegment(false);
+
+            JSONNode last = s.Segments(true)[FrameStats.MaxSegments - 1];
+            Assert.Equal(1, last["frames"].AsInt);
+            Assert.False(((JSONClass)last).HasKey("aborted"));
+            Assert.Equal(1, s.SegmentsNotKept);
+        }
+
+        [Fact]
+        public void ALastFrameLongerThanASecondStillCountsInTheSeries()
+        {
+            // The window ends inside a long hitch, so its last frame lands seconds past the end.
+            var s = new FrameStats(100, 50f, 2);
+            s.Add(10f, false, P, 1.5f);
+            s.Add(4000f, false, P, 5.5f);
+            JSONArray series = s.Series();
+            JSONNode last = series[series.Count - 1];
+            Assert.Equal(4000f, last["maxMs"].AsFloat);
+            Assert.Equal(1, last["hitches"].AsInt);
+        }
     }
 }

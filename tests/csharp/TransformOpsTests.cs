@@ -86,6 +86,9 @@ namespace VamMcp.Tests
 
                 fc.currentPositionState = "ParentLink";
                 Assert.False(Read(w, "Person", "hipControl")["content"]["freeToMove"].AsBool);
+
+                fc.currentPositionState = "Off";   // VaM ignores a write to it
+                Assert.False(Read(w, "Person", "hipControl")["content"]["freeToMove"].AsBool);
             }
         }
     }

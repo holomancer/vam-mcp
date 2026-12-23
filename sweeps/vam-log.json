@@ -14,15 +14,15 @@
     {
       "name": "limit keeps the OLDEST lines",
       "file": "bepinex/LogOps.cs",
-      "find": "            for (int i = all.Count - want; i < all.Count; i++) lines.Add(new JSONData(all[i]));",
-      "replace": "            for (int i = 0; i < want; i++) lines.Add(new JSONData(all[i]));",
+      "find": "            for (int i = from; i < all.Count; i++) lines.Add(new JSONData(all[i]));",
+      "replace": "            for (int i = 0; i < all.Count - from; i++) lines.Add(new JSONData(all[i]));",
       "within": "LogSection"
     },
     {
       "name": "afterCount is ignored",
       "file": "bepinex/LogOps.cs",
-      "find": "                want = newSince < 0 ? 0 : Math.Min(newSince, all.Count);",
-      "replace": "                want = all.Count;",
+      "find": "LogLines(LastErrors(text, newSince));",
+      "replace": "LogLines(text);",
       "within": "LogSection"
     },
     {
@@ -49,8 +49,8 @@
     {
       "name": "truncation is never reported",
       "file": "bepinex/LogOps.cs",
-      "find": "            if (want > limit) { want = limit; truncated = true; }",
-      "replace": "            if (want > limit) { want = limit; }",
+      "find": "{ from = all.Count - limit; truncated = true; }",
+      "replace": "{ from = all.Count - limit; }",
       "within": "LogSection"
     }
   ]

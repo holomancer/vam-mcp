@@ -505,5 +505,22 @@ namespace VamMcp.Tests
             }
         }
 
+        [Fact]
+        public void WithoutTheMainBrowserTheOthersAreStillReported()
+        {
+            using (var w = new VamWorld())
+            {
+                w.Controller.fileBrowserUI = null;
+                w.Controller.mediaFileBrowserUI = new uFileBrowser.FileBrowser();
+                w.Controller.mediaFileBrowserUI.window.SetActive(false);
+
+                JSONNode c = Act(w, Args.Of("mode", "state"))["content"];
+
+                Assert.False(c["fileBrowserUIPresent"].AsBool);
+                Assert.Equal("null", c["browsers"]["fileBrowserUI"].Value);
+                Assert.Equal("closed", c["browsers"]["mediaFileBrowserUI"].Value);
+                Assert.Contains("fileBrowserUI is NULL", c["means"].Value);
+            }
+        }
     }
 }

@@ -46,8 +46,8 @@
     {
       "name": "VPB false treated as success",
       "file": "bepinex/VpbTagCategoryOps.cs",
-      "find": "            if (!ok)\n                return Err(\"provider_error\", \"VPB reported failure (its SQLite store may be unavailable). \"\n                    + \"'tags' shows",
-      "replace": "            if (false)\n                return Err(\"provider_error\", \"VPB reported failure (its SQLite store may be unavailable). \"\n                    + \"'tags' shows",
+      "find": "            if (!ok)\n                return VpbWriteFailed(failure, \"'tags' shows",
+      "replace": "            if (false)\n                return VpbWriteFailed(failure, \"'tags' shows",
       "within": "VpbSetTagCategory"
     },
     {
@@ -130,8 +130,8 @@
     {
       "name": "VPB false on delete treated as success",
       "file": "bepinex/VpbTagCategoryOps.cs",
-      "find": "            if (!ok)\n                return Err(\"provider_error\", \"VPB reported failure (its SQLite store may be unavailable). \"\n                    + \"'stillListed' and 'notCleared'",
-      "replace": "            if (false)\n                return Err(\"provider_error\", \"VPB reported failure (its SQLite store may be unavailable). \"\n                    + \"'stillListed' and 'notCleared'",
+      "find": "            if (!ok)\n                return VpbWriteFailed(failure, \"'stillListed' and 'notCleared'",
+      "replace": "            if (false)\n                return VpbWriteFailed(failure, \"'stillListed' and 'notCleared'",
       "within": "VpbDeleteTagCategory"
     },
     {
@@ -158,8 +158,8 @@
     {
       "name": "renamed tags lose their category (VPB's own behaviour, not undone)",
       "file": "bepinex/VpbTagCategoryOps.cs",
-      "find": "                foreach (var kv in byCategory)\n                    if (!cb.AssignBatch(kv.Value, kv.Key)) keptAll = false;\n",
-      "replace": "",
+      "find": "                foreach (var kv in byCategory)\n",
+      "replace": "                foreach (var kv in new Dictionary<long, List<string>>())\n",
       "within": "VpbRenameTag"
     },
     {

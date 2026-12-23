@@ -42,9 +42,8 @@ namespace VamMcp
         /// (screenshot, save_look, zoom_shot, the view-set captures): two captures interleaving
         /// RenderTexture.active, or two UI hides, corrupt each other -- and a lane check with two
         /// copies is one that drifts. A lane held for CaptureBusyMaxMs is taken as stuck and
-        /// reclaimed: DrainPendingCaptures then gives up on the outstanding deferred replies,
-        /// whatever op they belong to, and the coroutines themselves are not stopped. A reclaim does
-        /// not guarantee every outstanding reply an answer.
+        /// reclaimed: that capture's request is answered as abandoned (its coroutine is not stopped), and
+        /// other deferred ops are left alone.
         /// </summary>
         JSONNode TryClaimCaptureLane()
         {
@@ -55,7 +54,9 @@ namespace VamMcp
                     return Err("queue_full", "a capture is already in flight; retry when it completes");
                 Logger.LogError("[vam-mcp] capture lane stuck for " + heldMs
                                 + "ms; reclaiming it. The previous capture coroutine never completed.");
-                DrainPendingCaptures("capture lane reclaimed after " + heldMs + "ms");
+                if (_captureReply != null)
+                    Abandon(_captureReply, "capture lane reclaimed after " + heldMs + "ms");
+                _captureReply = null;
             }
             _captureBusy = true;
             _captureBusyStartMs = Environment.TickCount;
@@ -124,6 +125,7 @@ namespace VamMcp
 
             var reply = new AsyncReply(this, requestId);
             _pendingReplies.Add(reply);
+            _captureReply = reply;
             Coroutine started = null;
             try
             {
@@ -137,7 +139,7 @@ namespace VamMcp
             if (started == null && !reply.Sent)
             {
                 _pendingReplies.Remove(reply);
-                _captureBusy = false;
+                ReleaseCaptureLane(reply);
                 return Err("internal", "could not be started (plugin host inactive)");
             }
             return AsyncPending;
@@ -250,7 +252,7 @@ namespace VamMcp
                 cam.targetTexture = wasTarget;
                 if (rt != null) { rt.Release(); UnityEngine.Object.Destroy(rt); }
                 if (tex != null) UnityEngine.Object.Destroy(tex);
-                _captureBusy = false;
+                ReleaseCaptureLane(reply);
                 reply.Send(Err("internal", "ended without producing a result"));
             }
         }

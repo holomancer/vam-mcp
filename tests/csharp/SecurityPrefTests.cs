@@ -133,6 +133,7 @@ namespace VamMcp.Tests
         {
             using (var w = new VamWorld())
             {
+                UserPreferences.singleton = null;
                 JSONNode r = w.Bridge.T_SecurityPrefOp(Args(null, null));
                 Assert.False(r["ok"].AsBool);
                 Assert.Equal("indeterminate", r["category"].Value);

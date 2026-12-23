@@ -178,6 +178,7 @@ namespace VamMcp.Tests
             {
                 using (var w = new VamWorld())
                 {
+                    UserPreferences.singleton = null;   // recorded as VaM is before it has loaded them
                     got[op] = Fingerprint(w, op);
                 }
             }

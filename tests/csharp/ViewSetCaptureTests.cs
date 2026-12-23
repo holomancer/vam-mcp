@@ -342,5 +342,36 @@ namespace VamMcp.Tests
                 Assert.True(c["angles"][0]["allVisible"].AsBool, c.ToString(""));
             }
         }
+
+        [Fact]
+        public void AStoppedCaptureThatCannotPutTheViewBackSaysSo()
+        {
+            using (var w = new VamWorld())
+            {
+                Camera cam = w.StageCameraRig();
+                Transform rig = w.Controller.navigationRig;
+                bool follows = true;
+                rig.Stub_OnPositionSet = v =>
+                {
+                    if (follows) cam.transform.position = cam.transform.position + (v - rig.position);
+                    return v;
+                };
+                cam.transform.position = new Vector3 { x = 0.4f, y = 1.5f, z = -2f };
+                w.Bridge.T_CameraOp(ViewSet(w.SavesPath("z.jpg"), "front", "back"));
+                var routine = w.Bridge.Stub_StartedCoroutines[0];
+                Coro.Step(routine, 1);     // angle 0 placed: the view moved
+                follows = false;           // ... and now it no longer follows the rig
+
+                var reset = new JSONClass();
+                reset["mode"] = "reset";
+                w.Bridge.T_CameraOp(reset);
+                Coro.RunToCompletion(routine);
+
+                JSONNode sent = w.Bridge.LastReply;
+                Assert.Equal("indeterminate", sent["category"].Value);
+                Assert.False(sent["content"]["viewRestored"].AsBool, sent.ToString(""));
+                Assert.Contains("did not come back", sent["error"].Value);
+            }
+        }
     }
 }

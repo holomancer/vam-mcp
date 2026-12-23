@@ -62,6 +62,8 @@ namespace VamMcp
             var sc = SuperController.singleton;
             if (sc == null) return Err("indeterminate", "SuperController not ready");
 
+            JSONNode nonFinite = NonFiniteArg(args, "watch", "tolerance");
+            if (nonFinite != null) return nonFinite;
             float tolerance = args["tolerance"] != null && args["tolerance"].Value != ""
                 ? args["tolerance"].AsFloat : 0f;
             if (tolerance <= 0f)
@@ -150,7 +152,7 @@ namespace VamMcp
                     if (drift > worst) worst = drift;
                     if (drift > tolerance)
                     {
-                        if (firstBad < 0) firstBad = observed;
+                        if (firstBad < 0) firstBad = i;   // counting the unreadable ones too
                         bad++;
                     }
                     observed++;

@@ -174,5 +174,44 @@ namespace VamMcp.Tests
                 Assert.Equal("not_found", badCtl["category"].Value);
             }
         }
+
+        [Fact]
+        public void TheFirstBadFrameCountsTheUnreadableFramesBeforeIt()
+        {
+            // Frames 0 and 1 cannot be read and frame 3 is bad: it is frame 3 of the watch.
+            using (var w = new VamWorld())
+            {
+                var hand = StageController(w, new Vector3(0f, 1f, 0f));
+                int frame = -1;
+                JSONNode c = Run(w,
+                    WithExpected(HoldArgs("controller", "lHandControl", "tolerance", 0.001f,
+                                          "frames", 6), 0f, 1f, 0f),
+                    () => { },
+                    () =>
+                    {
+                        frame++;
+                        hand.transform.position = frame < 2 ? new Vector3(float.NaN, 1f, 0f)
+                            : new Vector3(0f, frame == 3 ? 1.05f : 1f, 0f);
+                    })["content"];
+
+                Assert.Equal(2, c["unreadableReads"].AsInt);
+                Assert.Equal(3, c["firstBadFrame"].AsInt);
+            }
+        }
+
+        [Theory]
+        [InlineData("NaN")]
+        [InlineData("Infinity")]
+        public void AToleranceThatIsNoNumberIsRefused(string tolerance)
+        {
+            using (var w = new VamWorld())
+            {
+                StageController(w, new Vector3(0f, 1f, 0f));
+                JSONNode r = w.Bridge.T_SampleOp(
+                    WithExpected(HoldArgs("controller", "lHandControl", "tolerance", tolerance), 0f, 1f, 0f),
+                    false);
+                Assert.Equal("bad_request", r["category"].Value);
+            }
+        }
     }
 }

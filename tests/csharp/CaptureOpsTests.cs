@@ -191,6 +191,43 @@ namespace VamMcp.Tests
         }
 
         [Fact]
+        public void ATeardownAnswersEveryOutstandingReply()
+        {
+            using (var w = new VamWorld())
+            {
+                for (int i = 0; i < 4; i++) w.Bridge.T_AddPendingReply("other-" + i);
+
+                w.Bridge.T_DrainPendingCaptures("test teardown");
+
+                for (int i = 0; i < 4; i++) Assert.Equal(1, w.Bridge.ReplyCountFor("other-" + i));
+                Assert.Equal(0, w.Bridge.T_PendingReplyCount);
+            }
+        }
+
+        [Fact]
+        public void ReclaimingAStuckCaptureEndsThatCaptureOnly()
+        {
+            // Another deferred op may be healthy: only the capture that held the lane is given up.
+            using (var w = new VamWorld())
+            {
+                w.Bridge.T_AddPendingReply("other");
+                w.Bridge.T_ScreenshotAsync(Args.Of("path", w.SavesPath("a.jpg")), "stuck");
+                Coro.Step(StartedRoutine(w), 1);
+                w.Bridge.T_BackdateCaptureBusy(100000);
+
+                w.Bridge.T_ScreenshotAsync(Args.Of("path", w.SavesPath("b.jpg")), "next");
+
+                Assert.Equal(1, w.Bridge.ReplyCountFor("stuck"));
+                Assert.Equal(0, w.Bridge.ReplyCountFor("other"));
+                Assert.True(w.Bridge.T_CaptureBusy);
+
+                // The stuck one finishing after all must not free the lane the next one holds.
+                Coro.RunToCompletion(w.Bridge.Stub_StartedCoroutines[0]);
+                Assert.True(w.Bridge.T_CaptureBusy);
+            }
+        }
+
+        [Fact]
         public void ASecondConcurrentCaptureIsRefusedAsRetriableBackpressure()
         {
             using (var w = new VamWorld())
@@ -612,6 +649,24 @@ namespace VamMcp.Tests
                 JSONNode c = Capture(w, "path", w.SavesPath("a.jpg"), "square", true, "size", 256);
                 Assert.Equal(256, c["w"].AsInt);
                 Assert.Equal(256, c["h"].AsInt);
+            }
+        }
+
+        [Fact]
+        public void ASquareShotReportsTheScaleItWasTakenAt()
+        {
+            int side;
+            using (var w = new VamWorld())
+            {
+                JSONNode full = Capture(w, "path", w.SavesPath("a.png"), "scale", 1);
+                side = System.Math.Min(full["w"].AsInt, full["h"].AsInt);
+            }
+            using (var w = new VamWorld())
+            {
+                JSONNode c = Capture(w, "path", w.SavesPath("b.png"), "square", true, "size", 64, "scale", 1);
+
+                Assert.Equal(64f / side, c["scale"].AsFloat, 4);
+                Assert.True(c["preview"].AsBool, "a shot shrunk to 64 px was not called a preview");
             }
         }
 

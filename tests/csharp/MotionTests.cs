@@ -571,5 +571,44 @@ namespace VamMcp.Tests
             c.transform.position = pos;
             atom.Stub_Children.Add(c);
         }
+
+        [Fact]
+        public void AStartDuringTheEasedRestoreIsRefusedSoItCannotTakeAHalfRestoredStart()
+        {
+            using (var w = new VamWorld())
+            {
+                FreeControllerV3 hip = StageHip(w);
+                float home = hip.transform.position.z;
+                Call(w, Start(Sine, 5f));
+                Tick(w, 15);
+                Call(w, Args.Of("mode", "stop"));
+                Tick(w, 5);
+                JSONNode r = Call(w, Start(Sine, 5f));
+                Assert.Equal("queue_full", r["category"].Value);   // retriable
+                Tick(w, 30);
+                Assert.Equal(home, hip.transform.position.z, 6);
+                Assert.True(Call(w, Start(Sine, 5f))["ok"].AsBool);
+            }
+        }
+
+        [Fact]
+        public void ALeaseReleaseDuringTheEasedRestoreEndsTheRestore()
+        {
+            // Another session may own the body now, so not even the restore may write.
+            using (var w = new VamWorld())
+            {
+                FreeControllerV3 hip = StageHip(w);
+                Call(w, Start(Sine, 5f));
+                Tick(w, 15);
+                Call(w, Args.Of("mode", "stop"));
+                Tick(w, 5);
+                float at = hip.transform.position.z;
+                JSONNode r = Call(w, Args.Of("mode", "stop", "reason", "lease-released"))["content"];
+                Assert.Equal("lease-released", r["stopReason"].Value);
+                Tick(w, 30);
+                Assert.Equal(at, hip.transform.position.z, 6);
+                Assert.False(Status(w)["restored"].AsBool);
+            }
+        }
     }
 }

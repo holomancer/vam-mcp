@@ -504,17 +504,21 @@ namespace VamMcp
             // freezeAnimation is an AGGREGATE (flag || loading || resetSimulation || !autoSimulation,
             // IL), so its prior VALUE cannot be written back. Already frozen => leave it entirely
             // alone.
-            bool animWasFrozen = sc.freezeAnimation;
-            bool collisionBefore = atom.collisionEnabled;
+            bool animWasFrozen = false, collisionBefore = false;
             // isPhysicsFrozen is ALSO an aggregate (temp || own || grab, IL): it answers "can the body
             // move", while only the atom's OWN flag may be written back.
-            bool frozenBefore = atom.isPhysicsFrozen;
-            bool ownFreezeBefore = atom.freezePhysicsJSON.val;
+            bool frozenBefore = false, ownFreezeBefore = false;
             bool touchedAnim = false, touchedCollision = false, touchedFreeze = false;
             var applied = new List<string>();
             var restoreErrors = new JSONArray();
             try
             {
+                // Read inside the try: if one of these throws, the finally still answers the request
+                // and lets the next pose_apply run.
+                animWasFrozen = sc.freezeAnimation;
+                collisionBefore = atom.collisionEnabled;
+                frozenBefore = atom.isPhysicsFrozen;
+                ownFreezeBefore = atom.freezePhysicsJSON.val;
                 if (!animWasFrozen) { touchedAnim = true; sc.SetFreezeAnimation(true); }
                 if (req.CollisionOff) { touchedCollision = true; atom.SetCollisionEnabled(false); }
                 if (req.Freeze) { touchedFreeze = true; atom.SetFreezePhysics(true); }
