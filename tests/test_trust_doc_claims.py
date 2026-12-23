@@ -80,7 +80,8 @@ def test_the_doc_says_output_schemas_come_only_after_approval(doc: str) -> None:
 def test_the_code_matches_the_claim() -> None:
     # A waiting tool's row carries its title, description and flag, and a flagged INPUT schema's
     # text. An OUTPUT schema's text never comes before approval, only that it was flagged.
-    from vam_mcp.plugin_trust import _tool_row, escaped
+    from vam_mcp.plugin_trust import _tool_row
+    from vam_mcp.untrusted_text import escaped
 
     entry = {
         "texts": {"t": ("Title", "Desc", ["schema\u202etext"], True)},
