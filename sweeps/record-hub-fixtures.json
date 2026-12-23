@@ -1,0 +1,204 @@
+{
+  "why": "A recording of the Hub is stored without anybody's name, words or resource ids: page text, classes, smileys and versions stay only when they have a listed shape, no other attribute stays, a link leads to an invented id or nowhere, a post's time is moved, API titles, tag lines, tags and packages are replaced, one name or id is the same everywhere, and nothing is written while a name the Hub sent is still there.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_record_hub_fixtures.py"
+  ],
+  "mutations": [
+    {
+      "name": "a name that is still there is stored",
+      "file": "scripts/record_hub_fixtures.py",
+      "find": "        refuse_real_names(text, names)\n",
+      "replace": "",
+      "within": "record"
+    },
+    {
+      "name": "an answer is written before the next one is checked",
+      "file": "scripts/record_hub_fixtures.py",
+      "find": "        bodies[name] = text.encode(\"utf-8\")\n",
+      "replace": "        bodies[name] = text.encode(\"utf-8\")\n        OUT.mkdir(parents=True, exist_ok=True)\n        (OUT / name).write_bytes(bodies[name])\n",
+      "within": "record"
+    },
+    {
+      "name": "page text stays",
+      "file": "scripts/record_hub_fixtures.py",
+      "find": "            parts[::2] = [inv.words(p) for p in parts[::2]]\n",
+      "replace": "",
+      "within": "invent_page"
+    },
+    {
+      "name": "a user's name in a page is filler, not a name",
+      "file": "scripts/record_hub_fixtures.py",
+      "find": "                user = 'class=\"username' in token\n",
+      "replace": "                user = False\n",
+      "within": "invent_page"
+    },
+    {
+      "name": "a smiley loses its text",
+      "file": "scripts/record_hub_fixtures.py",
+      "find": "    if classes.startswith(\"smilie\"):\n",
+      "replace": "    if False:\n",
+      "within": "_invent_tag"
+    },
+    {
+      "name": "a link keeps its address",
+      "file": "scripts/record_hub_fixtures.py",
+      "find": "        kept[\"href\"] = inv.link(attrs[\"href\"])\n",
+      "replace": "        kept[\"href\"] = attrs[\"href\"]\n",
+      "within": "_invent_tag"
+    },
+    {
+      "name": "an image keeps its address",
+      "file": "scripts/record_hub_fixtures.py",
+      "find": "        kept[\"src\"] = NOWHERE\n",
+      "replace": "        kept[\"src\"] = attrs[\"src\"]\n",
+      "within": "_invent_tag"
+    },
+    {
+      "name": "a review keeps its id",
+      "file": "scripts/record_hub_fixtures.py",
+      "find": "            return m[1] + m[2] + self._posts.setdefault(m[3], str(90001 + len(self._posts)))\n",
+      "replace": "            return m[0]\n",
+      "within": "new"
+    },
+    {
+      "name": "a tag line stays",
+      "file": "scripts/record_hub_fixtures.py",
+      "find": "        out[\"tag_line\"] = inv.words(str(out[\"tag_line\"]))\n",
+      "replace": "        pass\n",
+      "within": "invent_api"
+    },
+    {
+      "name": "tags stay",
+      "file": "scripts/record_hub_fixtures.py",
+      "find": "        out[\"tags\"] = \",\".join(inv.words(t).lower() for t in str(out[\"tags\"]).split(\",\"))\n",
+      "replace": "        pass\n",
+      "within": "invent_api"
+    },
+    {
+      "name": "a file name stays",
+      "file": "scripts/record_hub_fixtures.py",
+      "find": "            out[key] = inv.package(str(out[key]))\n",
+      "replace": "            pass\n",
+      "within": "invent_api"
+    },
+    {
+      "name": "Timeline's title is invented",
+      "file": "scripts/record_hub_fixtures.py",
+      "find": "if out.get(\"resource_id\") != TIMELINE and \"title\" in out:",
+      "replace": "if \"title\" in out:",
+      "within": "invent_api"
+    },
+    {
+      "name": "one person gets several names",
+      "file": "scripts/record_hub_fixtures.py",
+      "find": "return self._names.setdefault(key, f\"Maker{len(self._names) + 1:03d}\")",
+      "replace": "self._names[key] = f\"Maker{len(self._names) + 1:03d}{next(self._filler)}\"\n        return self._names[key]",
+      "within": "name"
+    },
+    {
+      "name": "an invented id is somebody's real one",
+      "file": "scripts/record_hub_fixtures.py",
+      "find": "            while str(new) in taken:\n                new += 1\n",
+      "replace": "",
+      "within": "invent_ids"
+    },
+    {
+      "name": "the page's own address stays",
+      "file": "scripts/record_hub_fixtures.py",
+      "find": "            entry[\"finalUrl\"] = f\"https://{HUB_HOST}{inv.link(final)}\"\n",
+      "replace": "            pass\n",
+      "within": "record"
+    },
+    {
+      "name": "the invented id is what is fetched",
+      "file": "scripts/record_hub_fixtures.py",
+      "find": "got = read(re.sub(r\"\\d+\", lambda m: real.get(m[0], m[0]), url))",
+      "replace": "got = read(url)",
+      "within": "record"
+    },
+    {
+      "name": "a missing real id is accepted",
+      "file": "scripts/record_hub_fixtures.py",
+      "find": "required=True, metavar",
+      "replace": "required=False, metavar",
+      "within": "main"
+    },
+    {
+      "name": "a resource called like the Hub's markup stops the recording",
+      "file": "scripts/record_hub_fixtures.py",
+      "find": "for t in _TOKEN.split(text)[::2])",
+      "replace": "for t in _TOKEN.split(text))",
+      "within": "refuse_real_names"
+    },
+    {
+      "name": "a resource called like one of the Hub's labels stops the recording",
+      "file": "scripts/record_hub_fixtures.py",
+      "find": "KEPT_TEXT.sub(\" \", html.unescape(t))",
+      "replace": "html.unescape(t)",
+      "within": "refuse_real_names"
+    },
+    {
+      "name": "any smiley code stays",
+      "file": "scripts/record_hub_fixtures.py",
+      "find": "if not SMILEY.fullmatch(html.unescape(kept[\"alt\"])):",
+      "replace": "if False:",
+      "within": "_invent_tag"
+    },
+    {
+      "name": "a name after Version stays",
+      "file": "scripts/record_hub_fixtures.py",
+      "find": "{VERSION}(?![\\w.-])",
+      "replace": "\\S+",
+      "within": "KEPT_TEXT"
+    },
+    {
+      "name": "a version with words stays",
+      "file": "scripts/record_hub_fixtures.py",
+      "find": "if not re.fullmatch(VERSION, str(out.get(\"version_string\", \"1\"))):",
+      "replace": "if False:",
+      "within": "invent_api"
+    },
+    {
+      "name": "a package's version with words stays",
+      "file": "scripts/record_hub_fixtures.py",
+      "find": "if not re.fullmatch(r\"(?:(?:\\d+|latest)(?:\\.var)?)?\", version):",
+      "replace": "if False:",
+      "within": "package"
+    },
+    {
+      "name": "a time keeps its day",
+      "file": "scripts/record_hub_fixtures.py",
+      "find": "// DAY_S - MOVED_DAYS",
+      "replace": "// DAY_S",
+      "within": "_invent_tag"
+    },
+    {
+      "name": "a time keeps its hour",
+      "file": "scripts/record_hub_fixtures.py",
+      "find": "str(day * DAY_S + DAY_S // 2)",
+      "replace": "str(day * DAY_S + int(attrs[\"data-time\"]) % DAY_S)",
+      "within": "_invent_tag"
+    },
+    {
+      "name": "any class stays",
+      "file": "scripts/record_hub_fixtures.py",
+      "find": "if c in KEPT_CLASSES",
+      "replace": "if c",
+      "within": "_invent_tag"
+    },
+    {
+      "name": "a name in the version of Timeline's package stays",
+      "file": "scripts/record_hub_fixtures.py",
+      "find": "return f\"{creator}.{name}{dot}{version}\"",
+      "replace": "return real",
+      "within": "package"
+    }
+  ]
+}

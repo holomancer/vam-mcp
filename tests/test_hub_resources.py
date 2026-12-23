@@ -12,7 +12,7 @@ How the Hub's pages and API behave, and what the reader does about it:
 * the Hub matches the whole search text, so one word works best;
 * a paid resource often lists no Hub file: its package name is the `dependencies` key.
 
-Answers are recordings of the live Hub with made-up names in them (tests/hub_recordings.py); error
+Answers are recordings of the live Hub with invented words in them (tests/hub_recordings.py); error
 and hostile cases are hand-made or an altered recording.
 """
 
@@ -188,7 +188,7 @@ def test_overview_is_the_creators_description() -> None:
     out = read({"mode": "overview", "resource": "94"}, Replay(["overview_94"]))
     assert out["title"] == "Timeline"
     assert out["url"] == "https://hub.virtamate.com/resources/94/"
-    assert "Support me on Patreon and get early access to new features" in out["text"]
+    assert "Bring the lamp keeper a cup of tea" in out["text"]
     # The quote block's expand link is page chrome, not the creator's words.
     assert "Click to expand" not in out["text"]
     assert "truncated" not in out
@@ -196,7 +196,7 @@ def test_overview_is_the_creators_description() -> None:
 
 def test_overview_includes_spoiler_bodies() -> None:
     out = read(
-        {"mode": "overview", "resource": "62156", "maxChars": 48000},
+        {"mode": "overview", "resource": "58195", "maxChars": 48000},
         Replay(["overview_spoilers"]),
     )
     assert "[Spoiler: What is DMX?]" in out["text"]
@@ -205,7 +205,7 @@ def test_overview_includes_spoiler_bodies() -> None:
 
 def test_overview_is_cut_to_max_chars_and_says_so() -> None:
     # maxChars counts the text AS SENT: this page has non-ASCII quotes and dashes.
-    out = read({"mode": "overview", "resource": "62156"}, Replay(["overview_spoilers"]))
+    out = read({"mode": "overview", "resource": "58195"}, Replay(["overview_spoilers"]))
     assert 11_990 < serialised_chars(out["text"]) - 2 <= 12_000
     assert out["truncated"]["at"] == len(out["text"])
     assert out["truncated"]["length"] > len(out["text"])
@@ -244,7 +244,7 @@ def test_reviews_are_each_reviewers_rating_version_date_and_words() -> None:
         "rating": "Positive",
         "author": "UmberWriter",
         "version": "v6.5.1",
-        "date": "2026-05-12",
+        "date": "2026-04-05",
         "text": "Thank you !",
     }
 
@@ -257,7 +257,7 @@ def test_a_page_past_the_last_is_refused_not_substituted() -> None:
 
 
 def test_no_reviews_is_said_not_left_empty() -> None:
-    out = read({"mode": "reviews", "resource": "66520"}, Replay(["reviews_none"]))
+    out = read({"mode": "reviews", "resource": "76301"}, Replay(["reviews_none"]))
     assert (out["items"], out["pages"]) == ([], 0)
     assert "no reviews" in out["note"]
 
@@ -267,10 +267,10 @@ def test_updates_are_the_changelog() -> None:
     assert (out["page"], out["pages"], len(out["items"])) == (1, 7, 10)
     first = out["items"][0]
     assert (first["title"], first["date"]) == (
-        "Timeline v6.5.0 - Queuing and self-blend repeat",
-        "2025-08-17",
+        "Timeline v6.5.0 - Lanterns and spare kettles",
+        "2025-07-11",
     )
-    assert "Queuing system" in first["text"]
+    assert "Lantern drawer" in first["text"]
 
 
 def test_updates_page_two_is_asked_for_by_the_hubs_page() -> None:
@@ -282,7 +282,7 @@ def test_updates_page_two_is_asked_for_by_the_hubs_page() -> None:
 
 
 def test_no_updates_is_said_not_left_empty() -> None:
-    out = read({"mode": "updates", "resource": "66520"}, Replay(["updates_none"]))
+    out = read({"mode": "updates", "resource": "76301"}, Replay(["updates_none"]))
     assert out["items"] == []
     assert "no updates" in out["note"]
 
@@ -308,8 +308,8 @@ def test_detail_of_a_free_resource() -> None:
 
 
 def test_a_paid_resource_names_its_package_through_its_dependencies() -> None:
-    out = read({"mode": "detail", "resource": "67757"}, Replay(["detail_paid"]))
-    assert out["packages"] == ["EmberMaker20.WalkDemo"]
+    out = read({"mode": "detail", "resource": "82692"}, Replay(["detail_paid"]))
+    assert out["packages"] == ["EmberMaker20.PaidDemo"]
     assert (out["files"], out["hubFile"], out["category"]) == ([], False, "paid")
     assert out["dependencyCount"] == 10
     deps = {d["package"]: d for d in out["dependencies"]}
@@ -319,12 +319,12 @@ def test_a_paid_resource_names_its_package_through_its_dependencies() -> None:
         "license": "CC BY-SA",
     }
     # A dependency the Hub does not know has no resource to install it from.
-    assert deps["NoMaker3.Hair_Long_High_Top_Bun.latest"]["resource"] is None
+    assert deps["NoMaker3.Pack006.latest"]["resource"] is None
 
 
 def test_a_long_dependency_list_is_cut_and_counted(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(hub_resources, "MAX_DEPENDENCIES", 3)
-    out = read({"mode": "detail", "resource": "67757"}, Replay(["detail_paid"]))
+    out = read({"mode": "detail", "resource": "82692"}, Replay(["detail_paid"]))
     assert (len(out["dependencies"]), out["dependenciesOmitted"]) == (3, 7)
 
 
@@ -372,7 +372,7 @@ def test_a_search_asks_the_hub_exactly_what_was_recorded() -> None:
 def test_the_reply_budget_is_48000_characters() -> None:
     assert hub_resources.OUTPUT_BUDGET_CHARS == 48_000
     out = read(
-        {"mode": "overview", "resource": "62156", "maxChars": 48000},
+        {"mode": "overview", "resource": "58195", "maxChars": 48000},
         Replay(["overview_spoilers"]),
     )
     assert len(json.dumps(out)) <= 48_000 + 2_000
@@ -419,14 +419,14 @@ def test_every_search_row_links_its_own_page(names: list[str], args: dict[str, A
     ("args", "names", "tab", "page"),
     [
         ({"mode": "overview", "resource": "94"}, ["overview_94"], "", 1),
-        ({"mode": "overview", "resource": "62156"}, ["overview_spoilers"], "", 1),
+        ({"mode": "overview", "resource": "58195"}, ["overview_spoilers"], "", 1),
         ({"mode": "detail", "resource": "94"}, ["detail_94"], "", 1),
-        ({"mode": "detail", "resource": "67757"}, ["detail_paid"], "", 1),
+        ({"mode": "detail", "resource": "82692"}, ["detail_paid"], "", 1),
         ({"mode": "reviews", "resource": "94"}, ["reviews_94"], "reviews", 1),
-        ({"mode": "reviews", "resource": "66520"}, ["reviews_none"], "reviews", 1),
+        ({"mode": "reviews", "resource": "76301"}, ["reviews_none"], "reviews", 1),
         ({"mode": "updates", "resource": "94"}, ["updates_94"], "updates", 1),
         ({"mode": "updates", "resource": "94", "page": 2}, ["updates_94_p2"], "updates", 2),
-        ({"mode": "updates", "resource": "66520"}, ["updates_none"], "updates", 1),
+        ({"mode": "updates", "resource": "76301"}, ["updates_none"], "updates", 1),
     ],
 )
 def test_every_mode_links_the_page_it_read(
@@ -486,7 +486,7 @@ def _with(name: str, page: str) -> Replay:
 
 @pytest.mark.parametrize("max_chars", [None, 1000, 48_000])
 def test_a_cjk_overview_fits_as_sent(max_chars: int | None) -> None:
-    page = rec.text("overview_94").replace("Support me on Patreon", _wide(30_000))
+    page = rec.text("overview_94").replace("Bring the lamp keeper", _wide(30_000))
     page = page.replace("Timeline</h1>", _wide(500) + "</h1>")
     args: dict[str, Any] = {"mode": "overview", "resource": "94"}
     if max_chars:
@@ -538,7 +538,7 @@ def test_a_cjk_detail_with_huge_lists_fits_as_sent() -> None:
         own: [{"filename": _wide(100), "resource_id": "1", "licenseType": _wide(50)}] * 300
     }
     data = json.dumps(doc).encode("utf-8")
-    out = read({"mode": "detail", "resource": "67757"}, Fixed(data=data))
+    out = read({"mode": "detail", "resource": "82692"}, Fixed(data=data))
     assert _sent(out) <= hub_resources.OUTPUT_BUDGET_CHARS
     assert len(out["tags"]) <= hub_resources.MAX_TAGS
     assert len(out["files"]) <= hub_resources.MAX_FILES
@@ -608,7 +608,7 @@ def test_a_trimmed_search_with_its_keys_fits(pad: int) -> None:
 
 @pytest.mark.parametrize("pad", range(0, 400, 23))
 def test_a_trimmed_overview_with_its_keys_fits(pad: int) -> None:
-    page = rec.text("overview_94").replace("Support me on Patreon", "z" * (60_000 + pad))
+    page = rec.text("overview_94").replace("Bring the lamp keeper", "z" * (60_000 + pad))
     out = read(
         {"mode": "overview", "resource": "94", "maxChars": 48_000}, _with("overview_94", page)
     )
@@ -635,7 +635,7 @@ def test_a_trimmed_detail_with_its_keys_fits(pad: int) -> None:
             for i in range(400)
         ]
     }
-    out = read({"mode": "detail", "resource": "67757"}, Fixed(data=json.dumps(doc).encode("utf-8")))
+    out = read({"mode": "detail", "resource": "82692"}, Fixed(data=json.dumps(doc).encode("utf-8")))
     assert "dependenciesOmitted" in out
     assert _as_sent(out) <= hub_resources.OUTPUT_BUDGET_CHARS
 
@@ -655,7 +655,7 @@ THUMBS_UP = chr(0x1F44D)
 
 def test_an_overview_keeps_its_emoji() -> None:
     out = read(
-        {"mode": "overview", "resource": "62156", "maxChars": 48_000},
+        {"mode": "overview", "resource": "58195", "maxChars": 48_000},
         Replay(["overview_spoilers"]),
     )
     for emoji in (HEADPHONES, SPARKLES, KNOBS):

@@ -1,0 +1,190 @@
+{
+  "why": "The tool-choice eval: nothing an agent calls through the stand-in runs, the answer is the first real choice (discovery, looking around and preparing skipped, unless expected or counted) with its mode, a failed run is an error and not a choice, and the agent carries no user settings and no other tools.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_tool_choice.py"
+  ],
+  "mutations": [
+    {
+      "name": "the stand-in runs a refused call for real",
+      "file": "scripts/tool_choice_server.py",
+      "find": "        raise HubToolError(f\"{STAND_IN_REFUSAL}. {CARRY_ON}\", \"stand_in\")\n",
+      "replace": "        return await super()._route_raw(principal, client_id, name, arguments)\n",
+      "within": "_route_raw"
+    },
+    {
+      "name": "the refusal does not say to carry on",
+      "file": "scripts/tool_choice_server.py",
+      "find": "f\"{STAND_IN_REFUSAL}. {CARRY_ON}\"",
+      "replace": "STAND_IN_REFUSAL",
+      "within": "_route_raw"
+    },
+    {
+      "name": "vam_invoke is not answered like the direct call",
+      "file": "scripts/tool_choice_server.py",
+      "find": "if isinstance(target, str) and target != \"vam_invoke\":",
+      "replace": "if False:",
+      "within": "_route_raw"
+    },
+    {
+      "name": "the prep steps are refused",
+      "file": "scripts/tool_choice_server.py",
+      "find": "fake = FAKE_SCENE.get(name) or FAKE_PREP.get(name)",
+      "replace": "fake = FAKE_SCENE.get(name)",
+      "within": "_route_raw"
+    },
+    {
+      "name": "the stand-in uses the detected install",
+      "file": "scripts/tool_choice_server.py",
+      "find": "start_queue=False, write_scope=scope)",
+      "replace": "start_queue=False)",
+      "within": "build_stand_in"
+    },
+    {
+      "name": "the phrasing's state is not used",
+      "file": "scripts/tool_choice_server.py",
+      "find": "out = {**out, **self.state_override}",
+      "replace": "out = {**out}",
+      "within": "_route_raw"
+    },
+    {
+      "name": "get_transform ignores the controller asked",
+      "file": "scripts/tool_choice_server.py",
+      "find": "controller = str(args.get(\"controller\") or \"control\")",
+      "replace": "controller = \"hipControl\"",
+      "within": "_get_transform"
+    },
+    {
+      "name": "a discovery call is an answer",
+      "file": "scripts/tool_choice.py",
+      "find": "if call is not None and call.tool not in DISCOVERY:",
+      "replace": "if call is not None:",
+      "within": "vam_calls"
+    },
+    {
+      "name": "vam_invoke is not resolved to its target",
+      "file": "scripts/tool_choice.py",
+      "find": "if name == \"vam_invoke\" and args.get(\"name\"):",
+      "replace": "if False:",
+      "within": "vam_call"
+    },
+    {
+      "name": "a look-around read is an answer",
+      "file": "scripts/tool_choice.py",
+      "find": "call.tool not in LOOK_AROUND | PREP",
+      "replace": "call.tool not in PREP",
+      "within": "answer"
+    },
+    {
+      "name": "a prep step is an answer",
+      "file": "scripts/tool_choice.py",
+      "find": "call.tool not in LOOK_AROUND | PREP",
+      "replace": "call.tool not in LOOK_AROUND",
+      "within": "answer"
+    },
+    {
+      "name": "a phrasing's counted reads are ignored",
+      "file": "scripts/tool_choice.py",
+      "find": "counted = {*counts, expected.tool}",
+      "replace": "counted = {expected.tool}",
+      "within": "answer"
+    },
+    {
+      "name": "an expected look-around read is skipped",
+      "file": "scripts/tool_choice.py",
+      "find": "counted = {*counts, expected.tool}",
+      "replace": "counted = {*counts}",
+      "within": "answer"
+    },
+    {
+      "name": "the mode is not scored",
+      "file": "scripts/tool_choice.py",
+      "find": "return str(call if expected.mode is not None else Call(call.tool))",
+      "replace": "return str(Call(call.tool, expected.mode))",
+      "within": "answer"
+    },
+    {
+      "name": "a tie is a majority",
+      "file": "scripts/tool_choice.py",
+      "find": "return top if count * 2 > len(answers) else None",
+      "replace": "return top if count * 2 >= len(answers) else None",
+      "within": "majority"
+    },
+    {
+      "name": "the pass mark is off by one",
+      "file": "scripts/tool_choice.py",
+      "find": "result[\"correct\"] * of >= need * result[\"total\"]",
+      "replace": "result[\"correct\"] * of > need * result[\"total\"]",
+      "within": "passed"
+    },
+    {
+      "name": "user settings are loaded",
+      "file": "scripts/tool_choice.py",
+      "find": "        \"--setting-sources\", \"project\",\n",
+      "replace": "",
+      "within": "command"
+    },
+    {
+      "name": "the git-bash path is dropped",
+      "file": "scripts/tool_choice.py",
+      "find": "if k in KEEP_ENV or not k.startswith((\"CLAUDE\", \"VAM_MCP_\"))",
+      "replace": "if not k.startswith((\"CLAUDE\", \"VAM_MCP_\"))",
+      "within": "child_env"
+    },
+    {
+      "name": "the agent gets Claude Code's own tools",
+      "file": "scripts/tool_choice.py",
+      "find": "        \"--tools\", \"ToolSearch\",\n",
+      "replace": "",
+      "within": "command"
+    },
+    {
+      "name": "a failed eval exits with 0",
+      "file": "scripts/tool_choice.py",
+      "find": "return 1 if errors or not report[\"passed\"] else 0",
+      "replace": "return 1 if errors else 0",
+      "within": "main"
+    },
+    {
+      "name": "a timeout is not said",
+      "file": "scripts/tool_choice.py",
+      "find": "return kill_tree(process), False, f\"timed out after {timeout:g}s\"",
+      "replace": "return kill_tree(process), False, None",
+      "within": "run_claude"
+    },
+    {
+      "name": "a timeout leaves what the agent started running",
+      "file": "scripts/tool_choice.py",
+      "find": "return kill_tree(process), False,",
+      "replace": "process.kill()\n            return \"\", False,",
+      "within": "run_claude"
+    },
+    {
+      "name": "a run that cannot start raises",
+      "file": "scripts/tool_choice.py",
+      "find": "    except OSError as exc:\n        return \"\", False, f\"could not start claude: {exc}\"\n",
+      "replace": "    except ZeroDivisionError:\n        raise\n",
+      "within": "run_claude"
+    },
+    {
+      "name": "a failed run reads as no choice",
+      "file": "scripts/tool_choice.py",
+      "find": "            result.error = error\n",
+      "replace": "            pass\n",
+      "within": "run_once"
+    },
+    {
+      "name": "Ctrl+C leaves what the agent started running",
+      "file": "scripts/tool_choice.py",
+      "find": "            kill_tree(process)\n            raise\n",
+      "replace": "            raise\n",
+      "within": "run_claude"
+    }
+  ]
+}

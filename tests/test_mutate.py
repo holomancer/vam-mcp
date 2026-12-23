@@ -656,7 +656,7 @@ def test_a_child_whose_output_cannot_be_collected_after_the_kill_is_SAID(
 ) -> None:
     import subprocess
 
-    from scripts.mutate import _kill_tree
+    from scripts.mutate import kill_tree
 
     class Stuck(subprocess.Popen):  # type: ignore[type-arg]
         def communicate(self, *args: object, **kwargs: object) -> tuple[str, str]:
@@ -664,7 +664,7 @@ def test_a_child_whose_output_cannot_be_collected_after_the_kill_is_SAID(
 
     process = Stuck([sys.executable, "-c", "import time; time.sleep(60)"])
     try:
-        _kill_tree(process)
+        kill_tree(process)
         assert process.wait(timeout=30) is not None
         assert "could not collect the stopped run's output" in capsys.readouterr().out
     finally:

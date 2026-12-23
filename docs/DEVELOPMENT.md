@@ -541,6 +541,7 @@ What gates what, with ready-made Claude Code permission profiles, is in
 | [docs/vam-posing-facts.md](vam-posing-facts.md) | How a VaM Person behaves when you pose it. |
 | [docs/recipes/dock-check.md](recipes/dock-check.md) | How to check a contact from three views. |
 | [AGENTS.md](../AGENTS.md) | The rules, gates and traps for anyone, person or agent, changing the code. |
+| [evals/README.md](../evals/README.md) | The two evals: can an agent finish real tasks, and does it pick the right tool. They call a model. |
 
 ## Development
 
@@ -577,6 +578,9 @@ To put a development build of the plugin into VaM:
    settings. A `hub serve` started by hand gets your shell's environment instead, which may lack
    `VAM_MCP_VAM_ROOT` and the rest.
 5. Release the lease last.
+
+The [evals](../evals/README.md) run by hand only. The task eval reads your own VaM folder, scene and
+plugin from `eval.local.json`, which git ignores.
 
 Keep notes about your own setup in `AGENTS.local.md`, which git ignores. Never commit captures, logs,
 recordings or scene names from your own VaM. If an agent tool keeps a planning folder of its own in the
