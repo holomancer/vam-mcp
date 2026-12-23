@@ -25,9 +25,9 @@
     {
       "name": "the live position is compared, not the canonical one",
       "file": "src/vam_mcp/core_tools.py",
-      "find": "_camera_point(content, \"achievedCanonical\")",
-      "replace": "_camera_point(content, \"achieved\")",
-      "within": "_report_position_held"
+      "find": "        return _camera_point(content, \"achievedCanonical\")\n",
+      "replace": "        return _camera_point(content, \"achieved\")\n",
+      "within": "_camera_left_at"
     },
     {
       "name": "a view in VR is read back",
@@ -46,8 +46,8 @@
     {
       "name": "a failed read-back loses the move's reply",
       "file": "src/vam_mcp/core_tools.py",
-      "find": "        except (VamTimeout, VamUnavailable):\n            read = None\n",
-      "replace": "        except ZeroDivisionError:\n            read = None\n",
+      "find": "        except (TransportError, OSError):\n            read = None\n",
+      "replace": "        except TransportError:\n            read = None\n",
       "within": "_report_position_held"
     },
     {
@@ -70,6 +70,27 @@
       "find": "        if frame_report.get(\"positionHeld\") is False:\n",
       "replace": "        if False:\n",
       "within": "_framed_look"
+    },
+    {
+      "name": "the position is read back at once",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        await asyncio.sleep(CAMERA_HELD_CHECK_S)\n",
+      "replace": "",
+      "within": "_report_position_held"
+    },
+    {
+      "name": "a view-set is judged by its first angle",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "    return _camera_point(placed[-1], \"placed\")\n",
+      "replace": "    return _camera_point(placed[0], \"placed\")\n",
+      "within": "_camera_left_at"
+    },
+    {
+      "name": "a failed yaw search still names a position",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "    if not placed or _truthy(placed[-1].get(\"searchFinalPlacementFailed\")):\n",
+      "replace": "    if not placed:\n",
+      "within": "_camera_left_at"
     }
   ]
 }

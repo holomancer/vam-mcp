@@ -2239,6 +2239,18 @@ def _camera_point(content: Any, key: str) -> tuple[float, float, float] | None:
     return (x, y, z) if all(math.isfinite(v) for v in (x, y, z)) else None
 
 
+def _camera_left_at(content: Any) -> tuple[float, float, float] | None:
+    """Where a move's reply says it left the camera, at VaM's canonical view: a view-set leaves it
+    at the last angle it placed. None when the reply does not say."""
+    rows = content.get("angles") if isinstance(content, dict) else None
+    if not isinstance(rows, list):
+        return _camera_point(content, "achievedCanonical")
+    placed = [row for row in rows if isinstance(row, dict) and "placed" in row]
+    if not placed or _truthy(placed[-1].get("searchFinalPlacementFailed")):
+        return None
+    return _camera_point(placed[-1], "placed")
+
+
 def _view_came_back(reset: VamResponse | None) -> tuple[bool, str | None]:
     """Whether the user has their view back after a reset, by the bridge's own reading, and the
     reason when they do not. A reset with nothing to put back (no drift reading) leaves the view
@@ -4458,13 +4470,13 @@ class CoreDispatcher:
 
         The bridge measures 'achieved' in the frame of the move. Another script (a plugin that
         keeps the floor level, say) can move the navigation rig on the next one."""
-        placed = _camera_point(content, "achievedCanonical")
+        placed = _camera_left_at(content)
         if placed is None:
             return
         await asyncio.sleep(CAMERA_HELD_CHECK_S)
         try:
             read = await self.transport.call("camera", {"mode": "get"}, timeout=timeout)
-        except (VamTimeout, VamUnavailable):
+        except (TransportError, OSError):
             read = None
         now = _camera_point(read.content, "positionCanonical") if read and read.ok else None
         if read is None or now is None:
@@ -4475,8 +4487,8 @@ class CoreDispatcher:
         if off > CAMERA_HELD_M:
             content["positionNow"] = read.content["positionCanonical"]
             content["positionHeldReason"] = (
-                f"the camera is now {off:.2f} m from where this call put it: a plugin, VaM or the "
-                "user moved it. "
+                f"the camera is now {off:.2f} m from where this call put it: a plugin, VaM, the "
+                "user or another call moved it. "
             ) + (
                 "The captured image shows the view as placed"
                 if _truthy(content.get("captured"))

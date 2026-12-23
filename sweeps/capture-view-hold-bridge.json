@@ -25,8 +25,8 @@
     {
       "name": "every camera's render moves the rig",
       "file": "bepinex/ViewSetCaptureOps.cs",
-      "find": "                if (!held || c != view) return;\n",
-      "replace": "                if (!held) return;\n",
+      "find": "                if (Time.frameCount > heldFrame + 1 || c != view) return;\n",
+      "replace": "                if (Time.frameCount > heldFrame + 1) return;\n",
       "within": "ViewSetCaptureCo"
     },
     {
@@ -48,6 +48,27 @@
       "file": "bepinex/ViewSetCaptureOps.cs",
       "find": "                Camera.onPreCull -= hold;\n",
       "replace": "",
+      "within": "ViewSetCaptureCo"
+    },
+    {
+      "name": "the hold never ends by itself",
+      "file": "bepinex/ViewSetCaptureOps.cs",
+      "find": "                if (Time.frameCount > heldFrame + 1 || c != view) return;\n",
+      "replace": "                if (heldFrame < 0 || c != view) return;\n",
+      "within": "ViewSetCaptureCo"
+    },
+    {
+      "name": "a view is held before it is placed",
+      "file": "bepinex/ViewSetCaptureOps.cs",
+      "find": "                if (Time.frameCount > heldFrame + 1 || c != view) return;\n",
+      "replace": "                if ((heldFrame >= 0 && Time.frameCount > heldFrame + 1) || c != view) return;\n",
+      "within": "ViewSetCaptureCo"
+    },
+    {
+      "name": "holding the view reads as the user moving it",
+      "file": "bepinex/ViewSetCaptureOps.cs",
+      "find": "                RememberWhereWeLeftTheRig();\n            };\n",
+      "replace": "            };\n",
       "within": "ViewSetCaptureCo"
     }
   ]

@@ -7,6 +7,7 @@ navigation rig a frame later, so with auto_reset false the hub reads the positio
 
 from __future__ import annotations
 
+import time
 from pathlib import Path
 from typing import Any
 
@@ -31,6 +32,10 @@ PLACE = {
     "position": {"x": 7.8, "y": 6.4, "z": -0.4},
     "lookAt": {"x": 0, "y": 6.4, "z": 0},
 }
+
+
+#: The wait the hub really makes; the tests that do not measure it skip it.
+REAL_WAIT_S = core_tools.CAMERA_HELD_CHECK_S
 
 
 @pytest.fixture(autouse=True)
@@ -126,7 +131,9 @@ async def test_a_position_that_cannot_be_read_back_is_not_guessed(
     assert "could not be read back" in res.content["positionHeldReason"]
 
 
-@pytest.mark.parametrize("lost", [VamTimeout("slow"), VamUnavailable("closed")])
+@pytest.mark.parametrize(
+    "lost", [VamTimeout("slow"), VamUnavailable("closed"), ConnectionResetError("gone")]
+)
 async def test_a_read_back_that_fails_keeps_the_moves_reply(lost: Exception) -> None:
     t, _calls = _rig(PLACED)
     answer = t._handlers["camera"]
@@ -160,6 +167,64 @@ async def test_a_view_that_was_captured_is_not_told_to_capture_again(tmp_path: P
     content: Any = (await hub.router.route_scanned("p", "c", "vam_core_camera", args)).content
     reason = content["positionHeldReason"]
     assert "shows the view as placed" in reason and "repeat the call" not in reason
+
+
+async def test_the_read_back_waits_for_later_frames(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Read at once, it could land in the frame of the move itself.
+    monkeypatch.setattr(core_tools, "CAMERA_HELD_CHECK_S", REAL_WAIT_S)
+    t, _calls = _rig(PLACED)
+    answer = t._handlers["camera"]
+    at: dict[str, float] = {}
+
+    async def cam(args: dict[str, Any]) -> VamResponse:
+        at[args["mode"]] = time.perf_counter()
+        return await answer(args)
+
+    t.on_call("camera", cam)
+    await _camera(t, {**PLACE, "auto_reset": False})
+    assert at["get"] - at["place"] >= 0.2
+
+
+def _view_set_rig(rows: list[Any], now: dict[str, str]) -> MockVamTransport:
+    t, _calls = _rig(now)
+    answer = t._handlers["camera"]
+
+    async def cam(args: dict[str, Any]) -> VamResponse:
+        if args["mode"] == "view-set":
+            return VamResponse(ok=True, content={"angles": rows})
+        return await answer(args)
+
+    t.on_call("camera", cam)
+    return t
+
+
+@pytest.mark.parametrize(("now", "held"), [(PLACED, True), (DROPPED, False)])
+async def test_a_view_set_is_judged_by_the_last_angle_it_placed(
+    now: dict[str, str], held: bool
+) -> None:
+    rows: list[Any] = [
+        {"angle": "front", "placed": {"x": "0", "y": "1", "z": "3"}},
+        {"angle": "back", "placed": dict(PLACED)},
+        {"angle": "bogus", "error": "unknown angle name"},
+    ]
+    res = await _camera(_view_set_rig(rows, now), {"mode": "view-set", "auto_reset": False})
+    assert isinstance(res.content, dict) and res.content["positionHeld"] is held
+
+
+@pytest.mark.parametrize(
+    "rows",
+    [
+        [],
+        [{"angle": "bogus", "error": "unknown angle name"}],
+        # The search failed to go back to its best yaw, so 'placed' is not where the camera is.
+        [{"angle": "front", "placed": dict(PLACED), "searchFinalPlacementFailed": "true"}],
+        ["not a row"],
+    ],
+    ids=["none", "unknown", "search-failed", "malformed"],
+)
+async def test_a_view_set_with_no_known_last_position_claims_nothing(rows: list[Any]) -> None:
+    res = await _camera(_view_set_rig(rows, DROPPED), {"mode": "view-set", "auto_reset": False})
+    assert res.ok and isinstance(res.content, dict) and "positionHeld" not in res.content
 
 
 async def test_a_restored_view_is_not_read_back() -> None:

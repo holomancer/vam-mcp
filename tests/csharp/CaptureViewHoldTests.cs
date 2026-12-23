@@ -138,6 +138,74 @@ namespace VamMcp.Tests
             }
         }
 
+        [Fact]
+        public void A_capture_that_never_finishes_does_not_keep_the_camera()
+        {
+            // Unity need not run a stopped coroutine's finally, so the hold ends by itself.
+            using (var w = new VamWorld())
+            {
+                Camera cam = RidingCamera(w);
+                Transform rig = w.Controller.navigationRig;
+                w.Bridge.T_CameraOp(Place(w.SavesPath("n.jpg")));
+                Coro.Step(w.Bridge.Stub_StartedCoroutines[0], 1);   // placed, and then abandoned
+                Time.frameCount += 3;
+                rig.position = rig.position + new Vector3(0f, -4.5f, 0f);
+                Vector3 users = cam.transform.position;
+
+                Camera.Stub_RenderEnabled(cam);
+
+                Assert.True((cam.transform.position - users).magnitude < 0.001f);
+            }
+        }
+
+        [Fact]
+        public void Nothing_is_held_before_the_view_is_placed()
+        {
+            // Hiding VaM's UI takes a frame, and that frame renders the user's own view.
+            using (var w = new VamWorld())
+            {
+                Camera cam = RidingCamera(w);
+                cam.transform.position = new Vector3(0.4f, 1.5f, -2f);
+                JSONClass args = Place(w.SavesPath("u.jpg"));
+                args["includeUi"] = "false";
+                w.Bridge.T_CameraOp(args);
+                Coro.Step(w.Bridge.Stub_StartedCoroutines[0], 1);
+                Assert.False(w.MonitorUiVisible);
+                Vector3 users = cam.transform.position;
+
+                Camera.Stub_RenderEnabled(cam);
+
+                Assert.True((cam.transform.position - users).magnitude < 0.001f);
+            }
+        }
+
+        [Fact]
+        public void Holding_the_view_is_not_read_as_the_user_moving_it()
+        {
+            // The camera shifts against its rig during the frame, so the hold leaves the rig
+            // somewhere new. The next move still goes back to the view the user had at the start.
+            using (var w = new VamWorld())
+            {
+                Camera cam = RidingCamera(w);
+                cam.transform.position = new Vector3(0.4f, 1.5f, -2f);
+                Vector3 users = cam.transform.position;
+                Drive(w, cam, Place(w.SavesPath("t.jpg")), () =>
+                {
+                    cam.transform.position = cam.transform.position + new Vector3(0.3f, 0f, 0f);
+                }, new List<KeyValuePair<Vector3, Quaternion>>());
+
+                JSONClass next = Place(null);
+                next.Remove("path");
+                Assert.True(w.Bridge.T_CameraOp(next)["ok"].AsBool);
+                var reset = new JSONClass();
+                reset["mode"] = "reset";
+                w.Bridge.T_CameraOp(reset);
+
+                Assert.True((cam.transform.position - users).magnitude < 0.01f,
+                    "camera left " + (cam.transform.position - users).magnitude + " m away");
+            }
+        }
+
         [Theory]
         [InlineData(false)]
         [InlineData(true)]

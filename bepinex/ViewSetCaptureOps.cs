@@ -355,23 +355,26 @@ namespace VamMcp
             JSONClass stoppedContent = null;
             // Another script can move the rig in this same frame, after the placement and before the
             // frame renders. Camera.onPreCull runs after every script's update, so the view is put
-            // back there, through the rig as a placement does.
+            // back there, through the rig as a placement does. The frame that renders is this one, or
+            // the next when the placement follows an end-of-frame wait. The hold ends by itself after
+            // that, because Unity need not run a stopped coroutine's finally.
             Camera view = SuperController.singleton.MonitorCenterCamera;
             Transform rig = SuperController.singleton.navigationRig;
-            bool held = false;
+            int heldFrame = -2;
             var heldAt = new Vector3();
             var heldAim = new Quaternion();
             Camera.CameraCallback hold = c =>
             {
-                if (!held || c != view) return;
+                if (Time.frameCount > heldFrame + 1 || c != view) return;
                 rig.position += heldAt - view.transform.position;
                 view.transform.rotation = heldAim;
+                RememberWhereWeLeftTheRig();
             };
             Action holdThisView = () =>
             {
                 heldAt = view.transform.position;
                 heldAim = view.transform.rotation;
-                held = true;
+                heldFrame = Time.frameCount;
             };
             Camera.onPreCull += hold;
             try
