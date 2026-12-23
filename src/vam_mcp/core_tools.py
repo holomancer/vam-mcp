@@ -2220,6 +2220,18 @@ def _float_reply(content: Any) -> float | None:
     return value if math.isfinite(value) else None
 
 
+def _view_came_back(reset: VamResponse | None) -> tuple[bool, str | None]:
+    """Whether the user has their view back after a reset, by the bridge's own reading, and the
+    bridge's reason when they do not. A reset with nothing to put back (no drift reading) leaves
+    the view where the user had it."""
+    content = reset.content if reset is not None and reset.ok else None
+    if not isinstance(content, dict) or "restored" not in content:
+        return False, None
+    if _truthy(content["restored"]) or "driftMeters" not in content:
+        return True, None
+    return False, str(content.get("reason") or "") or None
+
+
 def _framing_blocker(report: dict[str, Any], parts: Sequence[str] = ()) -> str | None:
     """The atom a framing named as its blocker, cut for hub prose (scene-authored text). With
     `parts`, the blocker of those rows first (what hides the HEAD, not a leg)."""
@@ -4401,7 +4413,10 @@ class CoreDispatcher:
         if restore and result.ok and isinstance(result.content, dict):
             # 'achieved' / 'hudOffsetMeters' describe the view the op made,
             # which the restore just put back; say so, so they are not read as the live view.
-            result.content["viewRestored"] = True
+            view_back, why_not = _view_came_back(reset_reply)
+            result.content["viewRestored"] = view_back
+            if why_not:
+                result.content["viewRestoreReason"] = why_not
             # The fov is part of the view the reset put back, and the reset says
             # whether it came back by effect. Only when this call set one.
             restored = reset_reply.content if reset_reply is not None else None

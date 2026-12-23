@@ -136,11 +136,17 @@ async def test_fov_on_get_or_reset_in_vr_is_the_bridges_bad_request_not_a_vr_ref
 ) -> None:
     # `get` is never refused in VR; a fov it cannot take is the bridge's bad_request,
     # the same answer as on the desktop.
-    t, calls = _rig(vr="true")
+    t, _calls = _rig(vr="true")
+
+    async def bridge(_args: dict[str, Any]) -> VamResponse:
+        return VamResponse(ok=False, category="bad_request", error="'fov' is for a move")
+
+    t.on_call("camera", bridge)
     disp, queue = _disp(t)
     try:
-        await disp.camera("p", "c", {"mode": mode, "fov": 60}, vr_viewpoint=mode == "reset")
-        assert [c.get("mode") for c in calls][:1] == [mode]
+        res = await disp.camera("p", "c", {"mode": mode, "fov": 60}, vr_viewpoint=mode == "reset")
+        assert not res.ok and res.category == "bad_request"
+        assert "'fov' is for a move" in (res.error or "")
     finally:
         await queue.aclose()
 
@@ -175,6 +181,49 @@ async def test_the_reply_says_whether_auto_reset_put_the_fov_back(
         res = await disp.camera("p", "c", {"mode": "orbit", "lookAt": LOOK, "fov": 90})
         assert res.ok and isinstance(res.content, dict)
         assert res.content["fovRestored"] is expected
+    finally:
+        await queue.aclose()
+
+
+@pytest.mark.parametrize(
+    ("reset", "expected"),
+    [
+        (VamResponse(ok=True, content={"restored": "true", "driftMeters": "0"}), True),
+        # A move that placed nothing leaves nothing to put back.
+        (VamResponse(ok=True, content={"restored": "false", "reason": "nothing to restore"}), True),
+        (
+            VamResponse(
+                ok=True,
+                content={"restored": "false", "driftMeters": "1.2", "reason": "1.2 m off"},
+            ),
+            False,
+        ),
+        (VamResponse(ok=False, category="timeout", error="no answer"), False),
+        (VamResponse(ok=True, content=None), False),
+    ],
+)
+async def test_the_reply_says_whether_auto_reset_put_the_VIEW_back(
+    reset: VamResponse, expected: bool
+) -> None:
+    t = MockVamTransport()
+
+    async def gpu(_args: dict[str, Any]) -> VamResponse:
+        return VamResponse(ok=True, content={"vrActive": "false"})
+
+    async def cam(args: dict[str, Any]) -> VamResponse:
+        return reset if args.get("mode") == "reset" else VamResponse(ok=True, content={})
+
+    t.on_call("gpu_info", gpu)
+    t.on_call("camera", cam)
+    disp, queue = _disp(t)
+    try:
+        res = await disp.camera("p", "c", {"mode": "orbit", "lookAt": LOOK})
+        assert res.ok and isinstance(res.content, dict)
+        assert res.content["viewRestored"] is expected
+        # A view that did not come back says why, when VaM gave a reason.
+        assert res.content.get("viewRestoreReason") == (
+            "1.2 m off" if isinstance(reset.content, dict) and not expected else None
+        )
     finally:
         await queue.aclose()
 

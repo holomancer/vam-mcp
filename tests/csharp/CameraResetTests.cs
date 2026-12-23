@@ -127,6 +127,44 @@ namespace VamMcp.Tests
         }
 
         [Fact]
+        public void ACameraPutBackToTheUsersHeightIsNotTheUserFlying()
+        {
+            // In some scenes the camera returns to its old height right after a move, with nobody
+            // at the controls. The view to go back to is still the one from before the first move.
+            using (var w = new VamWorld())
+            {
+                Camera cam = Stage(w);
+                Vector3 users = new Vector3(0.4f, 1.6f, -2f);
+                cam.transform.position = users;
+                w.Bridge.T_CameraOp(Place(3f, 1f, 3f));          // no reset
+                Transform rig = w.Controller.navigationRig;
+                rig.position = rig.position + new Vector3(0f, users.y - cam.transform.position.y, 0f);
+                w.Bridge.T_CameraOp(Place(-3f, 1f, 3f));
+                w.Bridge.T_CameraOp(Reset());
+                Assert.True((cam.transform.position - users).magnitude < 0.01f,
+                    (cam.transform.position - users).magnitude + " m from the user's view");
+            }
+        }
+
+        [Fact]
+        public void AUserWhoOnlyFliesUpIsRestoredToWhereTheyFlew()
+        {
+            using (var w = new VamWorld())
+            {
+                Camera cam = Stage(w);
+                cam.transform.position = new Vector3(0.4f, 1.6f, -2f);
+                w.Bridge.T_CameraOp(Place(3f, 1f, 3f));          // no reset
+                Transform rig = w.Controller.navigationRig;
+                rig.position = rig.position + new Vector3(0f, 1.5f, 0f);
+                Vector3 users = cam.transform.position;
+                w.Bridge.T_CameraOp(Place(-3f, 1f, 3f));
+                w.Bridge.T_CameraOp(Reset());
+                Assert.True((cam.transform.position - users).magnitude < 0.01f,
+                    (cam.transform.position - users).magnitude + " m from where the user flew");
+            }
+        }
+
+        [Fact]
         public void AResetThatCannotReachTheViewKeepsTheSnapshotAndSaysSo()
         {
             using (var w = new VamWorld())

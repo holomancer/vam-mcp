@@ -227,6 +227,40 @@ namespace VamMcp.Tests
             }
         }
 
+        [Theory]
+        [InlineData(true)]     // the camera goes back to the user's own height
+        [InlineData(false)]    // anything else that moves the rig while the capture runs
+        public void ARigMovedBetweenTwoAnglesIsNotTheUsersNewView(bool toTheUsersHeight)
+        {
+            using (var w = new VamWorld())
+            {
+                Camera cam = w.StageCameraRig();
+                Transform rig = w.Controller.navigationRig;
+                rig.Stub_OnPositionSet = v =>
+                {
+                    cam.transform.position = cam.transform.position + (v - rig.position);
+                    return v;
+                };
+                cam.transform.position = new Vector3 { x = 0.4f, y = 1.6f, z = -2f };
+                Vector3 users = cam.transform.position;
+
+                w.Bridge.T_CameraOp(ViewSet(w.SavesPath("h.jpg"), "front", "back"));
+                var routine = w.Bridge.Stub_StartedCoroutines[0];
+                Coro.Step(routine, 1);                       // angle 0 placed
+                rig.position = rig.position + (toTheUsersHeight
+                    ? new Vector3(0f, users.y - cam.transform.position.y, 0f)
+                    : new Vector3(0.3f, 0.2f, 0f));
+                Coro.RunToCompletion(routine);
+                Assert.True(w.Bridge.LastReply["ok"].AsBool, w.Bridge.LastReply.ToString(""));
+                var reset = new JSONClass();
+                reset["mode"] = "reset";
+                w.Bridge.T_CameraOp(reset);
+
+                Assert.True((cam.transform.position - users).magnitude < 0.01f,
+                    "camera left " + (cam.transform.position - users).magnitude + " m away");
+            }
+        }
+
         [Fact]
         public void EachRowSaysWhichFrameItWasReadOn()
         {
