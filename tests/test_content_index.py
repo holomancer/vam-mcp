@@ -398,9 +398,10 @@ class TestDisabledMarker:
     it, a package the user disabled in the VaM UI would be reported as ready to use, and a caller
     following that answer would get the silent-drop failure this whole field exists to prevent.
 
-    NOT VERIFIED LIVE: a development install that uses VPB has no such markers (VPB relocates
-    packages instead of marking them), so there was nothing to reproduce it against. The behaviour
-    is grounded in the IL fact and covered here, and that is a weaker claim than "observed".
+    NOT CHECKED IN A RUNNING VAM: a development install that uses VPB has no such markers (VPB
+    relocates packages instead of marking them), so there was nothing to reproduce it against. The
+    behaviour is grounded in the IL fact and covered here, and that is a weaker claim than
+    "observed".
     """
 
     def test_a_disabled_package_in_AddonPackages_is_NOT_addressable(self, tmp_path: Path) -> None:

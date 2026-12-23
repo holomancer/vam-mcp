@@ -30,8 +30,8 @@ hold for them too.
 - A plan, a design note, a backlog or a list of findings does not belong in the repo. Put it in a
   GitHub issue, in the pull request, or in `AGENTS.local.md`, which git ignores.
 
-`python scripts/hygiene_check.py --paths <files>` finds part of this. It must report nothing for the
-files a change touches. The rest, such as a date of proof or a prototype, only a reader can catch.
+`python scripts/hygiene_check.py` finds part of this, and CI fails a pull request with a hit. The rest,
+such as a date or a prototype, only a reader can catch.
 
 ## What we're building
 
@@ -192,7 +192,7 @@ The gates, with `.venv` standing for each of those venvs:
 .venv/Scripts/python.exe scripts/release_check.py          # version, changelog, licence headers, docs
 .venv/Scripts/python.exe scripts/wire_fixtures.py --check  # recorded wire frames still match
 .venv/Scripts/python.exe scripts/package_check.py --install     # the wheel installs and runs (needs uv)
-.venv/Scripts/python.exe scripts/hygiene_check.py --paths <files you changed>   # no internal references
+.venv/Scripts/python.exe scripts/hygiene_check.py          # no internal references
 dotnet build bepinex/PluginCompileCheck.csproj                  # C# type-check against the committed stub
 dotnet test tests/csharp/VamMcp.Bridge.Tests.csproj             # runs the plugin's code on the stub
 dotnet test tests/csharp-plugin/McpToolsSample.Tests.csproj     # the helper library and the sample plugin

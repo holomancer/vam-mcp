@@ -66,6 +66,7 @@ header (`LicenseRef-vam-mcp-1.0` or `MIT`) at the top of every source file you a
    mypy
    pytest
    python scripts/source_lint.py --check
+   python scripts/hygiene_check.py
    python scripts/budget_check.py
    dotnet build bepinex/PluginCompileCheck.csproj
    dotnet test tests/csharp/VamMcp.Bridge.Tests.csproj
@@ -80,8 +81,8 @@ header (`LicenseRef-vam-mcp-1.0` or `MIT`) at the top of every source file you a
    `python scripts/stub_freshness.py` checks the stub and the stand-in against VaM; without VaM and
    a .NET SDK it reports SKIPPED.
 
-   Check the files you changed with `python scripts/hygiene_check.py --paths <files>`. It finds
-   internal reference numbers and similar notes that mean nothing to a reader of the repo.
+   `hygiene_check.py` finds internal reference numbers and similar notes that mean nothing to a
+   reader of the repo.
 4. A change to a tool's surface regenerates what is generated from it (`docs/TOOLS.md`, the surface
    snapshot, the wire fixtures); the tests say which. A change users notice also updates the user docs
    ([AGENTS.md](AGENTS.md), Conventions).

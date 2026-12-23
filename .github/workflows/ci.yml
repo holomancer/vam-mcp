@@ -64,6 +64,10 @@ jobs:
       - name: Plugin source-lint (banned APIs)
         run: python scripts/source_lint.py --check
 
+      # What it finds means nothing to a reader of the repo: AGENTS.md, "Writing for this repo".
+      - name: No internal references
+        run: python scripts/hygiene_check.py
+
       - name: Tool-surface budget
         run: python scripts/budget_check.py
 

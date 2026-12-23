@@ -1,8 +1,9 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 """Find internal references in the tracked text files.
 
-It looks for ids, private record names, process labels, home paths, email addresses and links to
-files that do not exist. It names those patterns itself, so ALLOW exempts this file and its test.
+It looks for ids, private record names, process labels, notes on how a fact was proved, home paths,
+email addresses and links to files that do not exist. It names those patterns itself, so ALLOW
+exempts this file and its test.
 
 Usage:  python scripts/hygiene_check.py [--report] [--paths GLOB ...]
 
@@ -40,6 +41,8 @@ ALLOW: dict[tuple[str, str], str] = {
         for path in ("scripts/hygiene_check.py", "tests/test_hygiene_check.py")
         for rule in ("internal-record", "process-label")
     },
+    ("AGENTS.md", "proof-note"): "the writing rules quote one as an example",
+    ("tests/test_hygiene_check.py", "proof-note"): "positive cases for the proof-note rule",
     ("tests/test_hygiene_check.py", "internal-id"): "positive cases for the internal-id rule",
     # The home-path and email rules need these literals to be tested at all.
     ("scripts/hygiene_check.py", "home-path"): "names the working-folder marker it looks for",
@@ -96,6 +99,13 @@ _PATTERN_RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
             r"|\bPhase \d+ [A-Z]-\d|\bPhase \d+[a-z]\b|\binventory (S\d|#\d)"
             r"|\baudit \d\d\b|\bRound \d\b"
             r"|(?<![\w.])\([A-EG-Z]\d{1,2}\)"
+        ),
+    ),
+    (
+        "proof-note",
+        re.compile(
+            r"(?i)\b(measured|seen|proven|proved|verified|observed|confirmed|probed)[ ,]+live\b"
+            r"|\blive-(verified|proven|measured)\b"
         ),
     ),
 )

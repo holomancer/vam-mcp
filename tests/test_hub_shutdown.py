@@ -36,7 +36,7 @@ EXIT_DEADLINE_S = 15.0
 async def _dial_in_as_vam(
     port: int, token: str
 ) -> tuple[asyncio.StreamReader, asyncio.StreamWriter]:
-    """Authenticate exactly as the plugin does, and wait for the hub's ack: a PROVEN live link."""
+    """Authenticate exactly as the plugin does, and wait for the hub's ack."""
     reader, writer = await asyncio.open_connection("127.0.0.1", port)
     nonce, ts = generate_nonce(), str(time.time())
     payload = {
