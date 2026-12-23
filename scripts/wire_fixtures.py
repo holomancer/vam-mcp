@@ -455,11 +455,6 @@ EXPECTED_REFUSALS: dict[str, str] = {
         "atom has no browser; the frame is pinned, the op's outcomes are C#-tested "
         "(BrowserOpsTests) and live-checked"
     ),
-    "vam_core_security_pref": (
-        "the stock wire world has no VaM preferences loaded (UserPreferences.singleton), so the "
-        "bridge answers 'not loaded yet'; the frame is pinned, the op's outcomes are C#-tested "
-        "(SecurityPrefTests) and live-checked"
-    ),
 }
 
 

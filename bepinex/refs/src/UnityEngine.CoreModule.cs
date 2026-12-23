@@ -452,8 +452,6 @@ namespace UnityEngine
         public global::UnityEngine.Transform Find(global::System.String name) { throw null; }
         public global::UnityEngine.Transform GetChild(global::System.Int32 index) { throw null; }
         public global::System.Int32 GetSiblingIndex() { throw null; }
-        public global::UnityEngine.Vector3 InverseTransformPoint(global::System.Single x, global::System.Single y, global::System.Single z) { throw null; }
-        public global::UnityEngine.Vector3 InverseTransformPoint(global::UnityEngine.Vector3 position) { throw null; }
         public global::System.Boolean IsChildOf(global::UnityEngine.Transform parent) { throw null; }
         public void LookAt(global::UnityEngine.Transform target) { throw null; }
         public void LookAt(global::UnityEngine.Transform target, global::UnityEngine.Vector3 worldUp) { throw null; }
