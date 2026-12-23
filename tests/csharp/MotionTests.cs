@@ -23,7 +23,7 @@ namespace VamMcp.Tests
             return hip;
         }
 
-        static JSONNode Call(VamWorld w, JSONClass a)
+        internal static JSONNode Call(VamWorld w, JSONClass a)
         {
             var p = new JSONClass();
             p["tool"] = "motion";
@@ -41,7 +41,7 @@ namespace VamMcp.Tests
             return a;
         }
 
-        static void Tick(VamWorld w, int n)
+        internal static void Tick(VamWorld w, int n)
         {
             for (int i = 0; i < n; i++) { Time.frameCount += 1; w.Bridge.T_MotionTick(); }
         }

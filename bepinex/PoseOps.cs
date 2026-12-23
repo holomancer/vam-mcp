@@ -306,7 +306,7 @@ namespace VamMcp
 
         static bool ParamExists(JSONStorable st, string param)
         {
-            return st.GetFloatJSONParam(param) != null || st.GetBoolJSONParam(param) != null
+            return FloatParam(st, param) != null || st.GetBoolJSONParam(param) != null
                 || st.GetStringJSONParam(param) != null || st.GetStringChooserJSONParam(param) != null;
         }
 

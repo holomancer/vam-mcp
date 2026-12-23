@@ -976,6 +976,7 @@ namespace VamMcp
             public bool Resolved;
             public DAZDynamicItem Item;
             public DAZMorph Morph;   // set instead of Item when verifying a morph
+            public DAZCharacterSelector MorphOwner;   // the Person whose banks hold it
             // The caller passed enable:true (an INPUT).
             public bool EnableUserDisabled;
             // An INPUT set only by scene recovery: when neither VPB
@@ -1157,7 +1158,10 @@ namespace VamMcp
                     {
                         // The banks were rebuilt by ResyncPerson (RefreshPackageMorphs) above.
                         for (int i = 0; i < targets.Count && morph == null; i++)
+                        {
                             morph = FindPackageMorph(targets[i].Value, verifyItem);
+                            if (morph != null) outcome.MorphOwner = targets[i].Value;
+                        }
                         outcome.Morph = morph;
                         resolved = morph != null;
                     }
@@ -1268,8 +1272,7 @@ namespace VamMcp
                         // What a caller needs next: the morph's uid, and the param name set_param
                         // takes on the Person's `geometry` storable (empty = no registered control).
                         content["resolvedUid"] = outcome.Morph.uid ?? "";
-                        content["paramName"] = outcome.Morph.jsonFloat != null
-                            ? (outcome.Morph.jsonFloat.name ?? "") : "";
+                        content["paramName"] = MorphParamName(outcome.MorphOwner, outcome.Morph);
                         content["displayName"] = outcome.Morph.resolvedDisplayName ?? "";
                     }
                     if (found != null)
@@ -2282,14 +2285,13 @@ namespace VamMcp
                     e["max"].AsFloat = m.max;
                     e["value"].AsFloat = val;
                     e["poseControl"].AsBool = m.isPoseControl;
-                    // THE NAME set_param ACTUALLY WANTS, taken from the registered storable rather
-                    // than guessed from the display name. A returned name must
-                    // round-trip through set_param, and displayName is NOT reliably
-                    // that name -- reporting the storable's own name makes the round trip a fact
-                    // instead of a hope. Empty means the morph has no registered float param yet,
-                    // which is the honest answer rather than a name that will not resolve.
-                    e["paramName"] = m.jsonFloat != null ? (m.jsonFloat.name ?? "") : "";
-                    e["settable"].AsBool = m.jsonFloat != null;
+                    // THE NAME set_param ACTUALLY WANTS, taken from the morph's own control and
+                    // resolved the way set_param resolves it, because displayName is NOT reliably
+                    // that name. Empty means no name reaches THIS morph: it has no control yet, or
+                    // the name leads to another one.
+                    string paramName = MorphParamName(dcs, m);
+                    e["paramName"] = paramName;
+                    e["settable"].AsBool = paramName.Length > 0;
                     // BUILT-IN vs PACKAGED. A built-in morph has no package, and that is the
                     // distinction that decides whether the offline index could have found it.
                     string pkg = m.packageUid ?? "";

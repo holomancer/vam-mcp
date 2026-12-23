@@ -136,6 +136,7 @@ public class DAZMorph
     public global::System.Single max;
     public global::System.Single min;
     public global::System.String packageUid;
+    public global::System.Boolean visible;
     protected DAZMorph(global::System.DBNull stand_in0, global::System.DBNull stand_in1, global::System.DBNull stand_in2) : base(null, null, null) { }
     public global::System.String lowerCaseResolvedDisplayName { get { throw null; } }
     public global::System.Single morphValue { get { throw null; } set { } }
