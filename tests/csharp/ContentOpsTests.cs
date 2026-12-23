@@ -252,10 +252,28 @@ namespace VamMcp.Tests
                 var content = new JSONClass();
                 content["recoveryError"] = "from the first mount";
 
-                Coro.RunToCompletion(w.Bridge.T_MountCore(Pkg, 1f, content));
+                Coro.RunToCompletion(w.Bridge.T_MountCore(Pkg, content, new System.Collections.Generic.List<string>(), false));
 
                 Assert.True(content["recoveryAttempted"].AsBool);
                 Assert.False(content.HasKey("recoveryError"), content.ToString(""));
+            }
+        }
+
+        [Fact]
+        public void AMountThatNeedsNoRebuildDropsWhatAnEarlierOneSaidAboutItsOwn()
+        {
+            using (var w = new VamWorld())
+            {
+                FileManager.Stub_Install(Pkg, OnDemandPath, true, 9);
+                var content = new JSONClass();
+                content["recoveryError"] = "from the first mount";
+                content["recovered"].AsBool = false;
+
+                Coro.RunToCompletion(w.Bridge.T_MountCore(Pkg, content, new System.Collections.Generic.List<string>(), false));
+
+                Assert.False(content["recoveryAttempted"].AsBool);
+                Assert.False(content.HasKey("recoveryError"), content.ToString(""));
+                Assert.False(content.HasKey("recovered"), content.ToString(""));
             }
         }
 

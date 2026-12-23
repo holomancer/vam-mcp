@@ -154,7 +154,8 @@ namespace VamMcp
                     {
                         // Unknown: the best left is one line per message, which can be too few.
                         from = Math.Max(0, all.Count - newSince);
-                        truncated = truncated || from > 0;
+                        // From count 0 it is the whole log, cut only if VaM has trimmed it.
+                        if (after.AsInt > 0 || all.Count < newSince) truncated = true;
                     }
                 }
             }

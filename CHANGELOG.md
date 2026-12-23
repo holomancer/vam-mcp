@@ -28,7 +28,7 @@ release.
   when you open it is filled first. The param's default is still accepted, and a param whose list is
   empty or offers only "None" (an asset's name while its file loads) still takes any text.
 - Screenshots:
-  - one that gets stuck inside VaM no longer blocks the ones after it, or the camera;
+  - a set of views that gets stuck inside VaM no longer blocks the camera for good;
   - a set of views that is stopped part way puts the camera back and says so;
   - a square shot reports the scale it was really taken at.
 - `vam_core_motion`: a new run is refused while the last one is still easing its target back to the

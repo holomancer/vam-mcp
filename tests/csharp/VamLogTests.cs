@@ -3,6 +3,7 @@
 // up there, so an agent that reloads a plugin needs them. VaM keeps both as private strings on
 // SuperController (Error/Message append to `errorLog` / `msgLog`) and counts them publicly
 // (errorCount / msgCount); `vam_log` reads exactly those.
+using System.Reflection;
 using SimpleJSON;
 using Xunit;
 
@@ -151,6 +152,41 @@ namespace VamMcp.Tests
 
                 Assert.Equal(3, r["content"]["messages"].Count);
                 Assert.Equal("Loaded:", r["content"]["messages"][0].Value);
+            }
+        }
+
+        [Fact]
+        public void ALogVaMHasTrimmedSinceTheCountIsMarkedAsPossiblyCut()
+        {
+            using (var w = new VamWorld())
+            {
+                var sc = SuperController.singleton;
+                sc.Stub_Message("a");
+                int before = Log(w, Args.Of("which", "messages"))["content"]["messageCount"].AsInt;
+                sc.Stub_Message("b");
+                sc.Stub_Message("c");
+                typeof(SuperController).GetField("msgLog", BindingFlags.NonPublic | BindingFlags.Instance)
+                    .SetValue(sc, "\nc");
+
+                JSONNode r = Log(w, Args.Of("which", "messages", "afterMessageCount", before.ToString()));
+
+                Assert.Equal(1, r["content"]["messages"].Count);
+                Assert.True(r["content"]["truncated"].AsBool, r.ToString(""));
+            }
+        }
+
+        [Fact]
+        public void EveryMessageSinceTheStartIsNotMarkedAsCut()
+        {
+            using (var w = new VamWorld())
+            {
+                SuperController.singleton.Stub_Message("a");
+                SuperController.singleton.Stub_Message("b");
+
+                JSONNode r = Log(w, Args.Of("which", "messages", "afterMessageCount", "0"));
+
+                Assert.Equal(2, r["content"]["messages"].Count);
+                Assert.False(r["content"]["truncated"].AsBool, r.ToString(""));
             }
         }
 

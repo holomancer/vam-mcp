@@ -368,15 +368,18 @@ namespace VamMcp.Tests
             }
         }
 
-        [Fact]
-        public void AfterAStuckCaptureIsReclaimedTheCameraCanMoveAgain()
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]   // no other capture asks for the lane: the camera takes it back itself
+        public void AStuckCaptureDoesNotBlockTheCameraForever(bool anotherCaptureFirst)
         {
             using (var w = new VamWorld())
             {
                 w.StageCameraRig();
                 w.Bridge.T_CameraOp(ViewSet(w.SavesPath("s.jpg"), "front", "back"));   // never resumes
                 w.Bridge.T_BackdateCaptureBusy(120000);
-                w.Bridge.T_ScreenshotAsync(Args.Of("path", w.SavesPath("b.jpg")), "next");
+                if (anotherCaptureFirst)
+                    w.Bridge.T_ScreenshotAsync(Args.Of("path", w.SavesPath("b.jpg")), "next");
 
                 var reset = new JSONClass();
                 reset["mode"] = "reset";
@@ -384,6 +387,7 @@ namespace VamMcp.Tests
 
                 Assert.True(r["ok"].AsBool, r.ToString(""));
                 Assert.DoesNotContain("deferred", r.ToString(""));
+                Assert.Equal(anotherCaptureFirst, w.Bridge.T_CaptureBusy);
             }
         }
 

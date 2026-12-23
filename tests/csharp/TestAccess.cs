@@ -624,12 +624,6 @@ namespace VamMcp
 
         /// <summary>The file dialog's own op, run through the op REGISTRY so a test covers the
         /// registration as well as the method.</summary>
-        internal System.Collections.IEnumerator T_MountCore(string pkg, float timeout, JSONClass content)
-        {
-            return MountCoreCo(pkg, null, timeout, null, false, content, new List<string>(),
-                               new MountOutcome());
-        }
-
         internal JSONNode T_UiFileOp(JSONNode args)
         {
             return FindOp("ui_file").Run(this, args, "req-1");

@@ -2118,7 +2118,7 @@ namespace VamMcp
                     + "was NOT changed. Changing one is the user's own act in VaM's preferences; "
                     + "vam_core_security_pref reads them.");
             if (unknown)
-                return Err("indeterminate",
+                return Err("vam_not_ready",
                     "VaM's preferences are not loaded yet, so it can't be told whether '"
                     + UiLabelOf(resolved) + "' is one of VaM's security settings; nothing was "
                     + "pressed. Retry once VaM has finished starting");

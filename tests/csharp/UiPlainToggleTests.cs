@@ -99,7 +99,7 @@ namespace VamMcp.Tests
                 JSONNode reply = Ui(w, Args.Of("mode", "set", "ref", w.Bridge.T_RefOf(toggle),
                                                "label", "Enable Plugins", "value", "false"));
 
-                Assert.Equal("indeterminate", reply["category"].Value);
+                Assert.Equal("vam_not_ready", reply["category"].Value);
                 Assert.Contains("not loaded", reply["error"].Value);
                 Assert.True(toggle.isOn);
             }

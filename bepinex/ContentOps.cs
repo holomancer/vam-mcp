@@ -1228,6 +1228,9 @@ namespace VamMcp
                                 bool wantHair, JSONClass content, List<string> failures,
                                 MountOutcome outcome, bool wantMorph = false, bool resync = true)
         {
+            // A wear mounts again after a drop, into the same reply: drop what the first said here.
+            content.Remove("recoveryError");
+            content.Remove("recovered");
             {
                 // 1. VPB on-demand register. Best-effort: absent VPB is a normal configuration, not
                 //    an error -- the recovery in step 5 mounts natively.
@@ -1434,7 +1437,6 @@ namespace VamMcp
                             try { if (string.IsNullOrEmpty(varPath)) varPath = now.Path; }
                             catch (Exception) { }
                         }
-                        content.Remove("recoveryError");   // an earlier mount's, on a wear's retry
                         RebuildPackageEntries(pkg, varPath, content);
                         recoveryTried = true;
                     }

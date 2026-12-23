@@ -49,19 +49,31 @@ namespace VamMcp
         {
             if (_captureBusy)
             {
-                int heldMs = Environment.TickCount - _captureBusyStartMs;
-                if (heldMs < CaptureBusyMaxMs || heldMs < 0)
+                if (!CaptureLaneStuck())
                     return Err("queue_full", "a capture is already in flight; retry when it completes");
-                Logger.LogError("[vam-mcp] capture lane stuck for " + heldMs
-                                + "ms; reclaiming it. The previous capture coroutine never completed.");
-                if (_captureReply != null)
-                    Abandon(_captureReply, "capture lane reclaimed after " + heldMs + "ms");
-                _captureReply = null;
-                _viewSetCapturing = false;   // or every camera move would wait for the stuck one
+                ReclaimCaptureLane();
             }
             _captureBusy = true;
             _captureBusyStartMs = Environment.TickCount;
             return null;
+        }
+
+        bool CaptureLaneStuck()
+        {
+            int heldMs = Environment.TickCount - _captureBusyStartMs;
+            return _captureBusy && heldMs >= CaptureBusyMaxMs;   // negative when TickCount wrapped
+        }
+
+        void ReclaimCaptureLane()
+        {
+            int heldMs = Environment.TickCount - _captureBusyStartMs;
+            Logger.LogError("[vam-mcp] capture lane stuck for " + heldMs
+                            + "ms; reclaiming it. The previous capture coroutine never completed.");
+            if (_captureReply != null)
+                Abandon(_captureReply, "capture lane reclaimed after " + heldMs + "ms");
+            _captureReply = null;
+            _captureBusy = false;
+            _viewSetCapturing = false;
         }
 
         JSONNode ZoomShotOp(JSONNode args, string requestId)
