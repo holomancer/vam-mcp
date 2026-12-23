@@ -103,11 +103,12 @@ Code and tests cite these by number.
    user's approval. The user's MCP client decides what runs; there is no switch on the server.
    [SECURITY.md](SECURITY.md) has the model, and a change that affects it updates that page.
 
-   **The audio rule.** Audio output state (mute, unmute, volume, an audio device) changes only through
-   `vam_core_audio_output`; every other first-party tool refuses it and points there, so the user's MCP
-   client can gate that one tool. Playing a sound is an ordinary control. The same holds for you on
-   anyone's VaM: never unmute, re-enable an audio device or raise the volume, and check audio work by
-   its state (a read-back, a log line, a trigger count).
+   **The audio rule.** Audio output state (mute, unmute, volume, an audio device) is set only through
+   `vam_core_audio_output`; the tools that set a value, fire an action or click a control refuse it and
+   point there, so the user's MCP client can gate that one tool. A scene, preset, plugin or button can
+   still change it. Playing a sound is an ordinary control. On anyone's VaM, never unmute, re-enable an
+   audio device or raise the volume yourself, and check audio work by its state (a read-back, a log
+   line, a trigger count).
 8. **PowerShell files are ASCII** (`.ps1`, `.psm1`, `.psd1`), enforced by
    `tests/test_source_encoding.py`. Windows PowerShell 5.1 reads a UTF-8 file without a BOM as ANSI,
    so one stray dash becomes garbage or a parse error. The repo has no PowerShell file today; the test

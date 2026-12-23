@@ -43,10 +43,11 @@ ask or deny. The exceptions are `vam_core_audio_output`, `vam_core_install_packa
 and `vam_adapter_vpb_tag_delete`. `vam_invoke` and the `vam-mcp call` command refuse those, so a
 rule on their names holds on its own.
 
-**One decision, one tool.** Changing your sound (mute, unmute, volume, an audio device) goes
-through `vam_core_audio_output`. Every other first-party tool refuses such a change and names the
-mode that does it, so one rule in your client covers them all. Playing a sound is an ordinary
-control. In detail:
+**One decision, one tool.** Setting your sound (mute, unmute, volume, an audio device) goes
+through `vam_core_audio_output`. The tools that set a value, fire an action or click a control refuse
+such a change and name the mode that does it, so one rule in your client covers them all. A scene,
+preset, plugin or button can still change your sound. Playing a sound is an ordinary control. In
+detail:
 
 - The modes cover every way VaM changes sound: a param, an action ("Unmute"), a plugin's sound
   command, a sound control in a panel (set or press), a volume ramp, and writing a trigger aimed at
@@ -60,7 +61,8 @@ control. In detail:
   of the sound tool writes one, and takes triggers only.
 - UI controls are recognised by the words of their labels, which is a heuristic. A "Breast Volume"
   slider is a size, and a slap-sound plugin's "Breast Slap Volume" is missed the same way.
-- Content you load can still carry a volume (see below).
+- Content you load can carry a volume, and `vam_core_press_button` fires whatever trigger the scene's
+  author wired to a button. VaM MCP inspects neither (see below).
 
 **Installing from the Hub** is only `vam_core_install_package`, among VaM MCP's own routes. It and
 `vam_hub_resources` follow VaM's own switches (Preferences > Security): with "Enable Package
@@ -297,7 +299,8 @@ that declares audio or network use is gated by your client like any other plugin
   approval gates is the agent calling the plugin's tools. An update with the same tools keeps the
   approval, so its new code is called under it.
 - **Content that carries state.** A preset, a scene or Timeline data can set a volume or anything
-  else it contains when loaded; VaM MCP does not inspect it.
+  else it contains when loaded, and a scene's button can do anything a trigger can when pressed; VaM
+  MCP does not inspect them.
 - **Another program running as you.** The in-VaM plugin listens on nothing (it dials the hub), but
   a program running under your account can read the link token from
   `BepInEx/config/vam.mcp.bridge.cfg` or `claude_mcp/bridge_info.json` and stand in for the hub,

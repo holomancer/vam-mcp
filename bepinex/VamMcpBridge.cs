@@ -3060,7 +3060,7 @@ namespace VamMcp
                                     StringComparison.OrdinalIgnoreCase))
                 return Err("bad_request",
                     "'" + path + "' is not a checkpoint this tool wrote. Only paths under "
-                    + CheckpointDir + " can be restored; use load_scene for an arbitrary scene.");
+                    + CheckpointDir + " can be restored; use vam_core_load_scene for any other scene.");
             // REFUSE rather than silently no-op.
             if (!File.Exists(full))
             {

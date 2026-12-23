@@ -350,8 +350,9 @@ def records() -> list[ToolRecord]:
         title="Install VaM content",
         description=(
             "Install VaM content: 'package' (a Hub .var by name), 'resource' (a Hub resource id, "
-            "older .vac/.zip) or 'file' (.var, .vac, .zip or folder here). One call also installs "
-            "the Hub's missing dependencies (several packages; dependencies:false for none). "
+            "old .vac/.zip too) or 'file' (.var, .vac, .zip or folder here). One call also "
+            "installs the Hub's missing dependencies (several packages; dependencies:false for "
+            "none). "
             "Needs Package Downloader on. A different file is refused unless replace:true. "
             "Archives/folders: logged in Saves/vam_mcp/installs, plugin code listed."
         ),

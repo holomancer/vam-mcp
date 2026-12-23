@@ -98,11 +98,11 @@ MERGES: dict[str, Merge] = {
         Merge(
             C + "ui_panel",
             "Open or close a panel",
-            "Open or close a VaM panel; changes nothing but the selection. open: session/scene "
-            "show the plugin list (check tabShowing), or with 'storable' that plugin's own panel "
-            "(others close first: closedOthers); atom: built-in panels ('tab') or one plugin's; "
-            "menu: a main-menu 'tab'. A named panel not showing is refused. close: plugin panels "
-            "only, via CloseUI (built-ins stay); scope menu: the main menu.",
+            "Open or close a VaM panel; changes only the selection. open: session/scene "
+            "show the plugin list, or with 'storable' that plugin's own panel (others close "
+            "first: closedOthers); atom: built-in panels ('tab') or one plugin's; menu: a "
+            "main-menu 'tab'. For a list or menu check tabShowing; a panel not showing is refused. "
+            "close: plugin panels only, via CloseUI (built-ins stay); menu: the main menu.",
             {"open": C + "ui_activate", "close": C + "ui_close"},
         ),
         Merge(

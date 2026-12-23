@@ -63,8 +63,9 @@ def build_instructions(router: HubRouter) -> str:
     two_call = ", ".join(sorted(IRREVERSIBLE_OPS))
     audio = (
         "AUDIO: playing sound is an ordinary control. Mute, unmute, volume and audio devices "
-        "change ONLY through vam_core_audio_output, which the user's MCP client can gate on its "
-        "own: it can ask them first, or deny or allow it."
+        "are set ONLY through vam_core_audio_output (set_param, invoke_action, bindings and "
+        "ui_click refuse them; a scene, preset, plugin or button can still change them), which "
+        "the user's MCP client can gate on its own: it can ask them first, or deny or allow it."
     )
     return (
         "VaM MCP drives a running Virt-A-Mate (VaM).\n"

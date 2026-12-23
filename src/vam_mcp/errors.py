@@ -91,9 +91,9 @@ class OpClass(StrEnum):
 
 
 #: Operations known to take many frames. The tier assignment is checked against this list, so a
-#: faster tier for one of them has to be deliberate rather than an oversight. A wire op with the
-#: same name (hyphens here, underscores on the wire) must be SLOW. The names that match no wire op
-#: (`merge`, `set-morph`, `open-plugin-ui`; `save` for save_scene and save_look) check nothing.
+#: faster tier for one of them has to be deliberate rather than an oversight. A core tool whose wire
+#: op has the same name (hyphens here, underscores on the wire) must be SLOW. A name that matches no
+#: core tool's wire op checks nothing.
 REFERENCE_SLOW_OPS: frozenset[str] = frozenset(
     {
         "screenshot",

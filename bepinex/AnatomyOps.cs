@@ -171,9 +171,9 @@ namespace VamMcp
                     + "count. Narrow with 'keyword', or use 'near' to rank by distance.";
 
             content["meansWhat"] =
-                "These are rigid body positions: the ANATOMY, except a name ending in 'Control', which "
-                + "is a control handle's own body. A handle (vam_core_get_transform reads it) sits at a "
-                + "JOINT CENTRE and can be far from the body part it drives -- the gap grows with atom "
+                "These are rigid body positions: the ANATOMY, except a name ending in 'Control' (a "
+                + "Cube's 'control' too), which is a control handle's own body. A handle "
+                + "(vam_core_get_transform reads it) sits at a JOINT CENTRE and can be far from the body part it drives -- the gap grows with atom "
                 + "scale. Measure contact with the anatomy; move with vam_core_set_transform.";
             return Ok(content);
         }

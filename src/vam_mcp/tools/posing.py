@@ -455,7 +455,7 @@ def records() -> list[ToolRecord]:
             "keyframe, sine or seeded 'riding' profile on VaM's physics tick -- smooth, not ~8 Hz "
             "steps. start returns at once; poll status; stop. One driver, max 120 s. Finishing or "
             "a stop restores the start state. A grab or possession (your hand is the brake), "
-            "scene load or hub disconnect ends it and leaves the target there."
+            "scene load, lease release or lost hub ends it and leaves it there."
         ),
         input_schema=_MOTION_SCHEMA,
         output_schema=_MOTION_OUTPUT,

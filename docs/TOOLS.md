@@ -39,7 +39,7 @@ Columns:
 | `vam_core_get_param` | Get parameter | read | `R.I.` | read | `get_param` | Read a JSONStorable param from an atom: float/bool/string/enum/url, a colour (hsv + rgb), or a vector3 as {x,y,z}. |
 | `vam_core_get_state` | Read VaM's session state | read | `R.I.` | read | `get_state` | READ VaM's session state: Play/Edit mode, frozen (+autoSimulation), loading/ready, the scene, the UI and menu tab, a file dialog, the selection, open plugin panels, and what VaM... |
 | `vam_core_get_transform` | Read a controller's transform | read | `R.I.` | read | `transform` | Read a CONTROL HANDLE's world position/rotation (hip, hands, head, feet). |
-| `vam_core_install_package` | Install VaM content | mutate | `...O` | composite (hub sequences several ops) | `-` | Install VaM content: 'package' (a Hub .var by name), 'resource' (a Hub resource id, older .vac/.zip) or 'file' (.var, .vac, .zip or folder here). |
+| `vam_core_install_package` | Install VaM content | mutate | `...O` | composite (hub sequences several ops) | `-` | Install VaM content: 'package' (a Hub .var by name), 'resource' (a Hub resource id, old .vac/.zip too) or 'file' (.var, .vac, .zip or folder here). |
 | `vam_core_invoke_action` | Invoke a native action on a storable | mutate | `.D.O` | writes, audio-gated | `invoke_action` | Fire a VaM action by name, such as SaveToStore1. |
 | `vam_core_invoke_binding` | Run a plugin's published command | mutate | `.D.O` | writes, audio-gated | `bindings` | Fire one command from vam_core_bindings. |
 | `vam_core_joint_limits` | Read joint limits | read | `R.I.` | read | `joint_limits` | Read a Person's real joint ranges: each active body's natural joint -- LIVE limits in degrees about the joint's own axes from its rest orientation (X low/high, Y/Z symmetric), t... |
@@ -77,7 +77,7 @@ Columns:
 | `vam_core_storable_json` | Read or restore a storable's whole JSON | mutate | `.D..` | writes | `storable_json` | Get a storable's WHOLE JSON, or restore some keys, for what is not a param (triggers, Timeline data, AnimationPattern steps). |
 | `vam_core_ui_click` | Click a UI widget | mutate | `.D.O` | writes | `ui` | Press a button from vam_core_ui_tree (a plugin's or VaM's own). |
 | `vam_core_ui_file` | Drive VaM's file dialog | mutate | `.D..` | writes | `ui_file` | Drive VaM's own open/save FILE DIALOG: 'goto' a directory in the install; 'name' types a save name; 'pick' clicks a file by name; 'select' confirms (confirm:true; a SAVE OVERWRI... |
-| `vam_core_ui_panel` | Open or close a panel | read | `..I.` | read (2 modes) | `ui` | Open or close a VaM panel; changes nothing but the selection. |
+| `vam_core_ui_panel` | Open or close a panel | read | `..I.` | read (2 modes) | `ui` | Open or close a VaM panel; changes only the selection. |
 | `vam_core_ui_scroll` | Scroll a plugin panel | read | `....` | read | `ui` | Scroll a plugin panel's own scroll view, so a screen taller than the panel can be seen and captured: top, bottom, a page up/down, or a widget ref to the top of the view (clamped... |
 | `vam_core_ui_set` | Set a UI widget's value | mutate | `.D..` | writes | `ui` | Set a toggle/slider/text field/popup/colour picker from vam_core_ui_tree, VaM's own menus included. |
 | `vam_core_ui_tree` | List on-screen UI widgets | read | `R.I.` | read | `ui` | List on-screen widgets: plugins' panels and VaM's own buttons and toggles (Open Custom UI..., Reload, a panel's Close). |

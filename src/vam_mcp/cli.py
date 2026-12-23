@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 """The command-line way to approve plugins -- `vam-mcp trust list|pending|opt-in|opt-out`.
 
-The MCP client is the only human gate, so a person can also
-approve a plugin by asking their agent: `vam_trust_list` then `vam_trust_plugin`, a tool every
-client asks about and `vam_invoke` refuses. This command line stays as a convenience; it edits the
-same trust file, and a running hub merges either kind of change (`app.HubApp.refresh_trust`).
+The MCP client is the only human gate, so a person can also approve a plugin by asking their agent:
+`vam_trust_list` then `vam_trust_plugin`, a tool a client can gate by name and `vam_invoke` refuses.
+This command line stays as a convenience; it edits the same trust file, and a running hub merges
+either kind of change (`app.HubApp.refresh_trust`).
 
 WHAT IT OPERATES ON. The trust FILE, not a running hub -- by default `<hub state dir>/trust.json`.
 A running hub re-reads that file within seconds, so a grant takes effect live and
