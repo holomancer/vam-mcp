@@ -208,14 +208,14 @@
       "name": "a view-set capture never applies the fov",
       "file": "bepinex/ViewSetCaptureOps.cs",
       "find": "                if (!float.IsNaN(fov)) refused = ApplyFov(fov);\n",
-      "replace": "                JSONNode applied = null;\n",
+      "replace": "                refused = null;\n",
       "within": "StartCameraCapture"
     },
     {
       "name": "a refused capture fov keeps the lane",
       "file": "bepinex/ViewSetCaptureOps.cs",
-      "find": "                    _captureBusy = false;\n                    return applied;\n",
-      "replace": "                    return applied;\n",
+      "find": "            finally { if (!ready) _captureBusy = false; }\n",
+      "replace": "            finally { }\n",
       "within": "StartCameraCapture"
     },
     {

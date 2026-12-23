@@ -53,8 +53,8 @@
     {
       "name": "the snapshot waits for the routine",
       "file": "bepinex/ViewSetCaptureOps.cs",
-      "find": "            EnsureViewSnapshot();\n            // The fov, set now",
-      "replace": "            // The fov, set now",
+      "find": "                EnsureViewSnapshot();\n                if (!float",
+      "replace": "                if (!float",
       "within": "StartCameraCapture"
     },
     {
