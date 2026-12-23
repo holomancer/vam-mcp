@@ -28,7 +28,7 @@ from vam_mcp.transport import (
     VamUnavailable,
 )
 
-__version__ = "1.2.2"
+__version__ = "1.2.3"
 
 #: What every web request vam-mcp makes says it is (the Hub, its downloads, GitHub's release
 #: API). The Hub API only accepts source=VaM, so this header is where vam-mcp honestly names

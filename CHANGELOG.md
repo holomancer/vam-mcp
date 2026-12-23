@@ -8,6 +8,8 @@ release.
 
 ## [Unreleased]
 
+## [1.2.3] - 2026-12-23
+
 ### Fixed
 
 - `vam_core_camera` with `path` captures the view it placed even when a plugin moves the camera at the same time.

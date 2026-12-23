@@ -25,7 +25,7 @@ namespace VamMcp
 {
     // The version literal is read back by release_check and the update check; PluginVersion
     // (UpdateNotice.cs) repeats it for the loaded marker, and a test pins the two equal.
-    [BepInPlugin("vam.mcp.bridge", "VaM MCP", "1.2.2")]
+    [BepInPlugin("vam.mcp.bridge", "VaM MCP", "1.2.3")]
     public partial class VamMcpBridge : BaseUnityPlugin
     {
         const string ProtocolVersion = "1";
