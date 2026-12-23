@@ -282,9 +282,11 @@ reply also carries the button's `fullPath`, `packageFilter` and `flatten`, so yo
 **overwrites** the file, whatever the button is called.
 
 - `select` with nothing selected is refused with `precondition_failed`. So is a save dialog with an empty
-  name, even when a file is selected, because VaM saves under the typed name.
-- Inside `Saves/`, or for an existing file in a package, nothing more is asked. A package is read-only,
-  so confirming a file there is a read.
+  name, even when a file is selected, because VaM saves under the typed name. A dialog that picks a folder
+  is the exception: with an empty name it confirms the folder it is in.
+- Inside `Saves/`, or for an existing file under a package's own `Saves` or `Custom` folder, nothing more is
+  asked. A package is read-only, so confirming a file there is a read. A file elsewhere in a package
+  does not pass this way.
 - Anywhere else in the install, and in `Saves/vam_mcp`, pass the file as `target`, as the refusal gives
   it. Your client can then show which file is read or overwritten. A `target` with `..` in it is not
   accepted.

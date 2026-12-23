@@ -16,8 +16,8 @@ while connected. A person's approval follows your script across scenes.
 ## Why declare tools
 
 Without declared tools an agent reaches your plugin only through raw storables and action names it
-has to guess. Declared tools give each operation a plain name, typed arguments, a description and a result. For
-example:
+has to guess. Declared tools give each operation a plain name, typed arguments, a description and a
+result. For example:
 
 - **Timeline:** "play the animation called X", "list the animations", "go to time T".
 - **A plugin with profiles:** "list profiles", "possess with profile Y", "all off".
@@ -60,8 +60,9 @@ example:
    result's JSON Schema (see `outputSchema` below).
 3. Run **`vam-mcp plugin check manifest.json`** on your manifest. To get it, log it once after
    `Register()` with `SuperController.LogMessage(_tools.ManifestJson);` and copy it from VaM's
-   message log. (The hub refuses an agent's read of `vamMcpManifest`.) The check runs the hub's own parser, prints the published names, and warns about anything the
-   hub will flag, drop or skip. Run `--strict` in CI.
+   message log. (The hub refuses an agent's read of `vamMcpManifest`.) The check runs the hub's
+   own parser, prints the published names, and warns about anything the hub will flag, drop or skip.
+   Run `--strict` in CI.
 4. Load your plugin in VaM and ask your agent to approve it (`vam_trust_list`, then
    `vam_trust_plugin`, which your MCP client can ask you about). Then the agent can call it. Every
    plugin tool counts as destructive to the hub, so a client that goes by the hints asks before each
@@ -106,14 +107,15 @@ replay the last one.) Write each tool so it is safe whoever calls it.
 ## Packaging and versioning
 
 Ship your plugin as a `.var` (VaM's package format): `meta.json` plus your `Custom/Scripts/...`
-folder. `scripts/package_sample.py` builds the sample's (`python scripts/package_sample.py`) and checks
-its layout and the rules below (the same ones `scripts/source_lint.py` applies). It never reuses a package
-number, and never goes at or below the last released one (`plugins/mcp-tools-sample/RELEASED`). **Bump the package version on every release.** A
-person's approval binds the tools you declare, not your version, so an update that keeps every
-tool's name, text, schemas and permission class keeps their approval, and one that changes any of
-them is approved again (their agent is told which tools were added, removed or changed). Change
-your tools' text only when you mean it: that re-approval is what protects people from an update
-that steers their agent, so please don't work around it.
+folder. `scripts/package_sample.py` builds the sample's (`python scripts/package_sample.py`) and
+checks its layout and the rules below (the same ones `scripts/source_lint.py` applies). It never reuses a
+package number, and never goes at or below the last released one (`plugins/mcp-tools-sample/RELEASED`).
+
+**Bump the package version on every release.** A person's approval binds the tools you declare, not
+your version, so an update that keeps every tool's name, text, schemas and permission class keeps
+their approval, and one that changes any of them is approved again (their agent is told which tools
+were added, removed or changed). Change your tools' text only when you mean it: that re-approval is
+what protects people from an update that steers their agent, so please don't work around it.
 
 The rules VaM's sandbox and compiler set, which the library follows:
 - no `System.Reflection` and no `GetType()`;
@@ -143,7 +145,7 @@ public class YourPlugin : BaseUnityPlugin
         var host = gameObject.AddComponent<MyMcpStorable>();
         host.overrideId = "vamMcp";              // a stable name; see below
         _tools = new VamMcpTools(host, "YourPlugin");
-        // _tools.Read("...") / .Mutate("...") as in the five-minute example
+        // _tools.Tool("...").Read() or .Mutate(), as in the five-minute example
         _tools.Register();
     }
 
@@ -305,12 +307,14 @@ Read this before you design your tools. Nothing you put in your manifest changes
   else: `<creator>-<package>`, plus `-<class>` when your script class is not the package name
   (`Acme.EchoTools`, class `Echo`: `acme-echotools-echo`); a local script's file name; a BepInEx
   plugin's GUID, plus `-<storeId>` when your storable's id is not `vamMcp` (the sample's GUID
-  `holomancer.vammcp.apptoolssample`, storable `vamMcp`, gives `holomancer-vammcp-apptoolssample`). An id longer than 32 characters, a reserved one, or one that
+  `holomancer.vammcp.apptoolssample`, storable `vamMcp`, gives
+  `holomancer-vammcp-apptoolssample`). An id longer than 32 characters, a reserved one, or one that
   another loaded plugin's identity also slugs to, keeps its first 32 characters and adds a short
   digest of your identity. So the names are the same in every scene and after every restart, and a
-  person's permission rules on them keep working. Your tools' titles in their client start with your plugin
-  name ("EchoTools: Echo"). A local, unpackaged script is identified by its path. Keep package, path
-  and class names ASCII: anything else carries no identity, and your tools fall back to a per-slot id.
+  person's permission rules on them keep working. Your tools' titles in their client start with your
+  plugin name ("EchoTools: Echo"). A local, unpackaged script is identified by its path. Keep
+  package, path and class names ASCII: anything else carries no identity, and your tools fall back
+  to a per-slot id.
 - **Every loaded copy of your plugin shares one set of tools.** If your plugin is on two atoms,
   your tools are published once, with an extra optional argument, `instance`: the atom's name (or
   `session` / `scene`), saying which copy a call is for. With one copy it can be left out; with

@@ -7,8 +7,8 @@
 This is the developer's guide: how VaM MCP is put together, every way to install and configure it,
 and how to build and test it. If you only want to use it, start with the [README](../README.md).
 
-The hub speaks MCP over stdio, accepts the in-VaM plugin's connection, and publishes 81 tools (85 with VPB installed).
-It runs on Windows only, as VaM does.
+The hub speaks MCP over stdio, accepts the in-VaM plugin's connection, and
+publishes 81 tools (85 with VPB installed). It runs on Windows only, as VaM does.
 
 ## What this is
 
@@ -157,14 +157,14 @@ page groups the read-only ones, so Settings > Desktop app > Extensions > Manage 
 Read-only tools > Always allow, lets the reading tools through while everything else still asks.
 The release zip carries it as `vam-mcp/vam-mcp-<version>.mcpb`; from a checkout,
 `python scripts/build_mcpb.py` writes `dist/vam-mcp-<version>.mcpb` from the committed files (it
-refuses a dirty tree), and `--validate` checks it with the official `mcpb` tool. Drag it onto Settings > Desktop app > Extensions and,
-optionally, set the VaM folder in its settings. No Python or uv install is needed: Claude Desktop
-uses a `uv` on your PATH if there is one and otherwise downloads its own, and the bundle installs
-the exact dependency versions in `requirements.lock` on Python 3.12. The first start needs internet
-access to fetch them. If the extension fails to install or start, install uv yourself
-(`winget install astral-sh.uv`) and restart Claude Desktop. Before updating or removing the
-extension, quit Claude Desktop and any other session using VaM MCP: the shared hub runs from the
-extension's folder while it is up.
+refuses a dirty tree), and `--validate` checks it with the official `mcpb` tool. Drag it onto
+Settings > Desktop app > Extensions and, optionally, set the VaM folder in its settings. No Python
+or uv install is needed: Claude Desktop uses a `uv` on your PATH if there is one and otherwise
+downloads its own, and the bundle installs the exact dependency versions in `requirements.lock` on
+Python 3.12. The first start needs internet access to fetch them. If the extension fails to install
+or start, install uv yourself (`winget install astral-sh.uv`) and restart Claude Desktop. Before
+updating or removing the extension, quit Claude Desktop and any other session using VaM MCP: the
+shared hub runs from the extension's folder while it is up.
 
 A Claude Desktop entry (`claude_desktop_config.json`) looks like:
 
@@ -230,17 +230,19 @@ game and dials out to the hub.
    **When the plugin cannot reach a working setup, VaM tells you.** A VaM MCP window opens on the
    left of the screen saying what is wrong (your AI app is not running it yet, the plugin and the
    server do not match or are different versions, or no AI app is connected) and what to do, with a
-   Copy button for each command. It never opens a link; the only thing it can start is an update, from
-   its Updates section ([below](#updates)). Drag it by its heading. Close it and a small VaM MCP badge at the top left keeps the state in a few words, with a
-   **Details** button that brings the window back. VaM's F1 settings window (the BepInEx
-   Configuration Manager) has two VaM MCP rows. **Setup screen**: its **Open setup screen** button
-   shows the window in any state, even when everything works, and its toggle stops the window
-   opening on its own. **Status badge**: *Always*, *With Menu* (the default: only while VaM's menu
-   is showing) or *Off*. The plugin's other settings stay in `BepInEx/config/vam.mcp.bridge.cfg`,
-   deliberately hidden from F1: `vam-mcp configure` writes the token and port there, and the rest are
-   for troubleshooting. VaM's message log gets the same words, which is where to read them in VR: the
-   window draws on the desktop only. (The commands it shows are the release zip's own, `vam-mcp\python\python.exe
-   vam-mcp\boot.py ...`, run in a terminal opened in the VaM folder.)
+   Copy button for each command. It never opens a link. Its Updates section ([below](#updates)) can
+   start an update check or an update and change the two update settings; nothing else in it acts
+   outside VaM. Drag it by its heading. Close it and a small VaM MCP badge at the top left keeps the
+   state in a few words, with a **Details** button that brings the window back. VaM's F1 settings
+   window (the BepInEx Configuration Manager) has two VaM MCP rows. **Setup screen**: its **Open
+   setup screen** button shows the window in any state, even when everything works, and its toggle
+   stops the window opening on its own. **Status badge**: *Always*, *With Menu* (the default: only
+   while VaM's menu is showing) or *Off*. The plugin's other settings stay in
+   `BepInEx/config/vam.mcp.bridge.cfg`, deliberately hidden from F1: `vam-mcp configure` writes the
+   token and port there, and the rest are for troubleshooting. VaM's message log gets the same
+   words, which is where to read them in VR: the window draws on the desktop only. (The commands it
+   shows are the release zip's own, `vam-mcp\python\python.exe vam-mcp\boot.py ...`, run in a
+   terminal opened in the VaM folder.)
 
    `vam-mcp uninstall` removes what `configure` added (the client-config entry and the plugin's
    token), leaving everything else; `--dry-run` shows it first.
@@ -578,7 +580,8 @@ To put a development build of the plugin into VaM:
 5. Release the lease last.
 
 Keep notes about your own setup in `AGENTS.local.md`, which git ignores. Never commit captures, logs,
-recordings or scene names from your own VaM.
+recordings or scene names from your own VaM. If an agent tool keeps a planning folder of its own in the
+checkout, add that folder to `.git/info/exclude`.
 
 ### How a change lands
 
@@ -677,11 +680,11 @@ is checked live, through the MCP tools.
 
 **The vam-mcp Licence 1.0** (SPDX `LicenseRef-vam-mcp-1.0`). VaM MCP is free to use, for your own
 scenes or for paid work. You can change it for yourself or inside your own organisation, and you can
-share copies as long as they're unchanged and free of charge. A changed copy can't be shared with anyone else: send the change to me instead, as a pull
-request or a message, and if it's good it goes into the next release for everyone. That keeps one
-VaM MCP, so nobody has to work out which copy is the real one. If you use a changed copy and I ask
-for the change, you send it. Whatever you make with VaM MCP, your scenes and your own plugins
-included, stays yours.
+share copies as long as they're unchanged and free of charge. A changed copy can't be shared
+with anyone else: send the change to me instead, as a pull request or a message, and if it's good it
+goes into the next release for everyone. That keeps one VaM MCP, so nobody has to work out which
+copy is the real one. If you use a changed copy and I ask for the change, you send it. Whatever you
+make with VaM MCP, your scenes and your own plugins included, stays yours.
 
 Because changed copies can't be shared, VaM MCP is source-available rather than open source: the
 source is public so you can read exactly what it does. The full terms are in [`LICENSE`](../LICENSE).

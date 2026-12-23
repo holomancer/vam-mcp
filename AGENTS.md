@@ -14,18 +14,24 @@ Read with it:
 
 ## Writing for this repo
 
-Comments, docstrings, docs and test names say what the code does now and why, in the present tense.
+Everything in the repo says what the code does now and why, in the present tense. That means comments,
+docstrings, docs, error messages, tool descriptions, workflow steps, and the names of tests, sweeps and
+files. Commit messages and pull requests may also say what changed and why, but the other rules below
+hold for them too.
 
 - No internal reference numbers: no decision, backlog, plan or finding IDs.
-- No dates or names of who decided something, no review labels, and no account of how the code got
-  here. That goes in the commit message or the pull request.
-- Never name a file or record that is not in the repo.
-- Looks, scenes, packages and creators in tests and examples are made up. Real ones do not appear.
+- No names or dates of who decided or proved something ("proven live on ..."), and no review labels. State
+  the fact, and the version it was measured on if that matters.
+- No account of how the code got here, and no earlier prototype. History goes in the commit message or
+  the pull request.
+- Never name a file, record or tool that a reader of the repo cannot get, or what one person has installed.
+- Looks, scenes, packages and creators in tests and examples are made up. Real ones do not appear. A
+  public plugin is named only where the text is about that plugin.
 - A plan, a design note, a backlog or a list of findings does not belong in the repo. Put it in a
   GitHub issue, in the pull request, or in `AGENTS.local.md`, which git ignores.
 
 `python scripts/hygiene_check.py --paths <files>` finds part of this. It must report nothing for the
-files a change touches.
+files a change touches. The rest, such as a date of proof or a prototype, only a reader can catch.
 
 ## What we're building
 
@@ -200,9 +206,11 @@ python scripts/build_plugin.py --check                                 # compile
 .venv/Scripts/python.exe scripts/reflection_names.py --vam-root <VaM>  # reflected names still exist
 ```
 
-`stub_freshness` also needs a Cecil probe script (`VAM_MCP_PROBE_API`), or it reports SKIPPED. It
-grades the stand-in against the stock VaM it was recorded from: on a patched install it needs the
-stock files (`VAM_MCP_STOCK_DIR`, or the patcher's `.bak` beside them), or it exits 2, CANNOT GRADE
+`stub_freshness` reads the VaM in `VAM_MCP_VAM_ROOT` with the repo's own reader
+(`scripts/reflection_names_tool`), so it needs a .NET SDK too. Without VaM or an SDK it reports SKIPPED;
+when the reader fails, it exits 2, CANNOT GRADE. It grades the stand-in with the SDK
+`bepinex/refs/stand-in.json` names, against the stock VaM it was recorded from. On a patched install it
+needs the stock files (`VAM_MCP_STOCK_DIR`, or the patcher's `.bak` beside them), or it exits 2 as well
 ([bepinex/refs/README.md](bepinex/refs/README.md)).
 
 Install `pytest-xdist` in each gate venv to run the suite in parallel (`python -m pytest -n auto`); it

@@ -35,7 +35,7 @@ Or do it yourself:
 <details>
 <summary>Claude Desktop</summary>
 
-Drag `C:\VaM\vam-mcp\vam-mcp-1.2.0.mcpb` onto Settings > Desktop app > Extensions, then set your VaM folder in the extension's settings. Every tool starts at "Needs approval"; to let the read-only ones through, go to Settings > Desktop app > Extensions > Manage > VaM MCP, then Read-only tools > Always allow.
+Drag `C:\VaM\vam-mcp\vam-mcp-<version>.mcpb` onto Settings > Desktop app > Extensions, then set your VaM folder in the extension's settings. Every tool starts at "Needs approval"; to let the read-only ones through, go to Settings > Desktop app > Extensions > Manage > VaM MCP, then Read-only tools > Always allow.
 
 </details>
 
@@ -316,7 +316,7 @@ Coming from 1.1.0? It can't install updates by itself, so do this one by hand: a
 
 ![How VaM MCP connects](branding/hub/01_how_it_connects.png)
 
-Tool permissions are managed in your AI app. Every tool is marked as read-only or not, so you can let the reading ones through and keep approving the rest, or let it do as much as you're comfortable with automatically.
+Tool permissions are managed in your AI app. Every tool is marked as read-only or not. In an app that reads those marks, like Claude Desktop, you can let the reading ones through and keep approving the rest. Claude Code goes by the tool's name instead, so set your permissions there per tool. Either way, you can let it do as much as you're comfortable with automatically.
 
 Loading, overwriting or restoring a scene, saving over a look and deleting an atom happen in two steps, a preview and then the real thing, and loading or restoring saves a checkpoint of the open scene first. A look or package it replaces goes to `Saves/vam_mcp/replaced` instead of being deleted, but a scene file you let it save over is gone. Muting, unmuting and volume all go through one tool, so block that one if you never want it changing them (a scene or preset you load can still bring its own volume). Tools a plugin of yours offers stay hidden until you approve that plugin, and it needs your approval again if an update changes those tools. [SECURITY.md](SECURITY.md) has the details, and [docs/PERMISSIONS.md](docs/PERMISSIONS.md) has ready-made permission settings for Claude Code.
 
@@ -364,7 +364,7 @@ The source is public on GitHub so you can read exactly what it does, but because
 <details>
 <summary>Why isn't this on the VaM Hub?</summary>
 
-![The VaM Hub support ticket, 9 to 11 December 2026: VaM staff say the Hub won't take resources that include AI instructions or that let an AI change VaM or files on the user's PC, and after a follow-up, that the decision is final.](branding/hub/02_hub_rejection.webp)
+![The VaM Hub support ticket: VaM staff say the Hub won't take resources that include AI instructions or that let an AI change VaM or files on the user's PC, and after a follow-up, that the decision is final.](branding/hub/02_hub_rejection.webp)
 
 </details>
 

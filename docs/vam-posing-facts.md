@@ -62,7 +62,8 @@ handles.
 
 - **Soles are the 14 foot bodies:** `{l,r}Foot`, `{l,r}Toe`, `{l,r}BigToe`, `{l,r}SmallToe1-4`.
 - **The handle bodies are different:** `{l,r}FootControl`, `{l,r}FootLink`, `{l,r}ToeControl`. Their
-  colliders reach about 0.1 m below the soles, so grounding on them lifts a person too high.
+  colliders reach about 0.1 m below the soles, so grounding on them lifts a person about 0.2 m
+  too high.
 - **Male-only bodies are inactive on a female Person:** `Gen1`, `Gen2`, `Gen3`, `Testes`. They read
   (0,0,0). `vam_core_pose_snapshot` marks them `active:false`.
 - **The `head` body part sits at the jaw**, not the crown.

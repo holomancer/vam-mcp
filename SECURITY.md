@@ -236,9 +236,9 @@ and a `vam_core_storable_json` read of it, so its MCP tools cannot be called aro
 
 When part of the setup is missing, the setup screen inside VaM shows what, with commands to copy.
 Its words are fixed. The only values in it from outside the plugin are the port from its own
-settings and version numbers checked to be digits and dots. It never opens a link. Its one action on
-the outside is in the Updates section, where you can have the hub install a release or turn
-auto-update on or off.
+settings and version numbers checked to be digits and dots. It never opens a link. Its only
+actions on the outside are in the Updates section, where you can have the hub ask GitHub for a release
+or install one, and turn the daily check and auto-update on or off.
 
 ## Which routes run plugin code
 

@@ -21,8 +21,9 @@ claim any session id. It prevents accidents between well-behaved sessions. The s
 - The lease file is `<VAM_ROOT>/claude_coord/vam_lease.json`.
 - The mutex is a sibling file, `vam_lease.json.lock`, created with `O_CREAT | O_EXCL`. Retry every
   **50 ms** for up to **5 s**. A lock file older than **10 s** is stale: delete it and retry.
-- To write, hold the mutex, write `vam_lease.json.tmp`, then `os.replace` it onto `vam_lease.json`.
-  Always remove the lock file when done (in a `finally`).
+- To write, hold the mutex, write `vam_lease.json.tmp`, then `os.replace` it onto `vam_lease.json`. If a
+  reader blocks the replace, keep trying for up to **2 s** (the replace window). Always remove the lock
+  file when done (in a `finally`).
 - No lease file means FREE, generation 0. A file that cannot be parsed counts as FREE too, and the next
   writer overwrites it, so a corrupt file cannot block every session for good.
 
@@ -34,7 +35,7 @@ A read has three outcomes. Keep them apart.
   no file while a writer's rename is blocked (gaps of up to 82 ms were measured, with
   `vam_lease.json.tmp` still there). So a read that finds no file looks at `vam_lease.json.tmp`, then at
   `vam_lease.json` again.
-  - If the lease file is there by now, or the `.tmp` was written less than **3 s** ago (a writer's replace
+  - If the lease file is there by now, or the `.tmp` was written less than **3 s** ago (the replace
     window plus a second), retry as for an unreadable file (below). If that lasts the whole window, the
     lease is unreadable, never FREE.
   - Otherwise (no `.tmp`, or an old one left over) read once more at once. A second miss in a row is FREE.
@@ -85,7 +86,7 @@ writers must preserve every field they do not know.
 | Field | Meaning |
 |---|---|
 | `version` | `1`. A program that sees a HIGHER version must not write the file: it would drop fields it does not know. |
-| `generation` | Goes up by 1 each time the holder SESSION changes, and each time VaM is launched or stopped. Acquiring your own lease again does not change it. |
+| `generation` | Goes up by 1 each time the holder SESSION changes, each time the user's hold is turned on (even when it is on already), and each time VaM is launched or stopped. Acquiring your own lease again does not change it. |
 | `holder` | `null` when nobody holds the lease. |
 | `queue` | The sessions that wait, first come first served. Each `session` appears once. |
 | `vam` | The VaM process that a launch started. See [The `vam` record](#the-vam-record). |
@@ -262,6 +263,9 @@ VaM that someone else used, and a session that held it before must be told on it
 - while another session holds the lease, or the user's hold is on or has lapsed;
 - while another session is queued, unless the launching session holds the lease;
 - from a `proc:` identity, because no later close could match it.
+
+With no VaM running, a launch replaces whatever `vam` holds. So a record whose launcher is gone is recovered
+by ending that VaM, by hand or with a forced close, and launching again.
 
 **Close** ends the process that `vam` records, and only when this session launched it, no other session
 holds the lease or is queued, and no user's hold is on or has lapsed. It checks that the process really

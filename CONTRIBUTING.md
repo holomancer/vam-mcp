@@ -7,8 +7,7 @@ of them; some touch both, and then the wire fixtures pin the two together.
 ## Before you start
 
 - **Working with an AI agent?** Point it at [AGENTS.md](AGENTS.md) (Claude Code reads it through
-  `CLAUDE.md`): the gates, the test rules, how to write
-  comments and docs here, and the known traps.
+  `CLAUDE.md`): the gates, the test rules, how to write comments and docs here, and the known traps.
 - **Security problems are not issues.** Report them privately, as [SECURITY.md](SECURITY.md) says.
 - **Bigger changes start with an issue.** A new tool, a change to what a tool does, or anything
   touching permissions or the write scope: open an issue first, so the design is agreed before the
@@ -78,8 +77,8 @@ header (`LicenseRef-vam-mcp-1.0` or `MIT`) at the top of every source file you a
 
    With VaM installed, also run `python scripts/build_plugin.py --check`, which compiles against
    your VaM's own assemblies and needs a .NET SDK (or `--framework-csc`).
-   `python scripts/stub_freshness.py` checks the stub against VaM; without VaM and a Cecil probe
-   script (`VAM_MCP_PROBE_API`) it reports SKIPPED.
+   `python scripts/stub_freshness.py` checks the stub and the stand-in against VaM; without VaM and
+   a .NET SDK it reports SKIPPED.
 
    Check the files you changed with `python scripts/hygiene_check.py --paths <files>`. It finds
    internal reference numbers and similar notes that mean nothing to a reader of the repo.

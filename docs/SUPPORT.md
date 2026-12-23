@@ -7,7 +7,7 @@ What has been tested, and with which versions. "Untested" means nobody has run i
 | | tested | notes |
 |---|---|---|
 | **OS** | Windows 11 | VaM runs on Windows only, and so does VaM MCP. |
-| **VaM** | 1.22.0.13 | Recorded on 2026-10-08. The plugin is compiled against VaM's own `Assembly-CSharp.dll`, so an older VaM may lack members it calls. `scripts/stub_freshness.py` checks the committed API stub against a local install; it is a maintainer tool that also needs a Cecil probe script (`VAM_MCP_PROBE_API`). |
+| **VaM** | 1.22.0.13 | Recorded on 2026-10-08. The plugin is compiled against VaM's own `Assembly-CSharp.dll`, so an older VaM may lack members it calls. `scripts/stub_freshness.py` checks the committed API stub against a local install; it is a maintainer tool that also needs a .NET SDK. |
 | **VR mode** | unit tests only | Everyday use is in desktop mode. Moving the view in VR is `vam_core_camera_vr`; the ordinary camera refuses it. |
 | **BepInEx** | 5.4.23.4 (x64, Unity Mono) | BepInEx 6 is not supported. |
 | **VPB** | 0.32.688 | Optional. When present, on-demand (disabled) packages are mounted through VPB's own loader. Running without VPB is untested. |
@@ -17,7 +17,7 @@ What has been tested, and with which versions. "Untested" means nobody has run i
 | | tested | notes |
 |---|---|---|
 | **Python** | 3.14 (live use); 3.11 and 3.12 (CI, Windows) | `requires-python >= 3.11`; 3.13 is untested. |
-| **MCP SDK** | `mcp` 2.3.0 | Pinned `>=2.3,<3`. Both protocol eras are served (the initialize handshake and the 2026-07-28 sessionless era), and both are tested in-process. |
+| **MCP SDK** | `mcp` 2.3.0 | Pinned `>=2.3,<3`. Both protocol eras are served (the initialize handshake and the 2026-07-28 sessionless era), and both are tested in-process. The sessionless era has not been tested with a third-party client. |
 
 ## MCP clients
 
