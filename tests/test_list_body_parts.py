@@ -126,7 +126,7 @@ def test_set_transform_warns_that_a_PHYSICS_DRIVEN_target_does_not_converge() ->
 def test_the_description_tells_an_agent_when_to_reach_for_it() -> None:
     defs = {d.name: d for d in core_tool_definitions()}
     desc = defs["vam_core_list_body_parts"].description
-    assert "not control handles" in desc
+    assert "a name ending in Control is a handle's own" in desc
     assert "unsupported" in desc, "the non-Person case is part of the contract, not a surprise"
 
 

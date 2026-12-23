@@ -216,7 +216,8 @@ def records() -> list[ToolRecord]:
         title="Change audio output",
         description=(
             "Mute or unmute audio, set a volume, or enable an audio device, on an atom's audio "
-            "source or a voice plugin. The only tool that can: set_param refuses these, so your "
+            "source or a voice plugin. The only tool that sets these directly (a scene, preset, "
+            "plugin or button can still change them): set_param refuses them, so your "
             "client can gate this one on its own. Read back; vam_core_audio_info reads the "
             "current state first."
         ),

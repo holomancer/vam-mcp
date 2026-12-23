@@ -335,7 +335,7 @@ namespace VamMcp
                     content["note"] = "PHYSICS IS FROZEN on '" + atom.uid + "': only the TARGET was "
                         + "stored. The body has not moved (bodyMovedM) and will move toward the target "
                         + "once the atom is unfrozen -- check it then with vam_core_watch mode 'hold' or "
-                        + "list_body_parts, not from this reply.";
+                        + "vam_core_list_body_parts, not from this reply.";
                 else if (triedToMove && pstate == "Off")
                     // NAMED SEPARATELY because it is the DEFAULT on knee and elbow controllers: the
                     // write is simply ignored (the reply can still read as if it worked), and the

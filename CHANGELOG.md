@@ -11,6 +11,8 @@ release.
 ### Changed
 
 - Messages and tool descriptions no longer cite internal reference numbers.
+- Many messages and tool descriptions were wrong, vague or pointed at names that don't exist. They now
+  say what really happens and which tool to call next. No tool, argument or result changed.
 - `vam_core_ui_set` on a dropdown that has a label now asks for `confirm: true` when the choice being
   set reads destructive ("Delete all"), as it already did for a dropdown without one. Before, only the
   label was checked.

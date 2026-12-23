@@ -244,8 +244,8 @@ class CoreToolSpec:
     target_param_arg: str = "param"
     #: For a tool whose target is ONE OF several shapes (the motion driver moves a
     #: controller OR a float param), a function of the arguments that returns exactly the target the
-    #: equivalent single-purpose tool would declare -- so a deny on (controller, "transform") or
-    #: (storable, param) cannot be bypassed by reaching the same thing through another tool. Wins
+    #: equivalent single-purpose tool would declare -- so a policy rule on (controller, "transform")
+    #: or (storable, param) holds for the same thing reached through another tool. Wins
     #: over the fields above.
     target_resolver: Callable[[Mapping[str, Any]], WriteTarget] | None = None
     #: The in-VaM budget the BRIDGE assumes when the caller sends no `timeout`, so the hub's
@@ -482,9 +482,7 @@ def batch_read_rejection(name: str, said: str | None = None) -> str:
             return (
                 f"{name!r} is a real tool, but it is dispatched by its own path rather "
                 f"than the spec table a batch routes through, so a batch cannot carry it. Call it "
-                f"directly. (Filed as a gap: 'vam_core_list_atoms' and 'vam_core_describe_atom' "
-                f"are read-only and the BRIDGE already batches them -- only the hub cannot route "
-                f"them yet.){options}"
+                f"directly.{options}"
             )
         # `vam_core_*` is OUR namespace and the two collections above are its whole contents, so a
         # name absent from both is UNKNOWN -- there is no other provider it could belong to. Only a
@@ -580,7 +578,7 @@ def _first_key_point_blocker(content: Mapping[str, Any]) -> str:
 
     The spring-arm casts FROM the focus, which usually sits inside the subject, so an
     unlisted subject may never show up as the top-level blocker -- while the key-point rays, cast
-    from the camera, still say she hid herself. The hint must not depend on which cast saw it.
+    from the camera, still say it hid itself. The hint must not depend on which cast saw it.
     """
     points = content.get("keyPoints")
     if not isinstance(points, list):
@@ -632,7 +630,7 @@ def _suggest_another_angle(result: VamResponse) -> VamResponse:
             content,
             hint=(
                 f"'{blocker}' stands between the camera and the subject and no camera position on "
-                f"this line sees her. Try autoSearch (orbit/frame), another yaw, or "
+                f"this line sees the subject. Try autoSearch (orbit/frame), another yaw, or "
                 f"ignore: ['{blocker}'] if its colliders are not what the render shows."
             ),
         ),
@@ -645,8 +643,8 @@ def _explain_self_blocking_subject(
     """Name the ONE fact the bridge cannot know: whether the caller declared any subjects.
 
     The occlusion spring-arm treats every atom not listed in
-    ``subjects`` as an occluder -- including the very Person being framed. Omit the list and she
-    blocks herself (noClearShot, the camera left where asked), every key point reads
+    ``subjects`` as an occluder -- including the very Person being framed. Omit the list and it
+    blocks itself (noClearShot, the camera left where asked), every key point reads
     invisible, and ``blockedBy:"control"`` alone is true but impossible to act on.
 
     The bridge reports the OWNING ATOM. Only the hub holds the other half -- the request. So the
@@ -878,8 +876,8 @@ def validate_controller_state(param: str, value: Any) -> None:
 
 
 #: Core tools that accept `scope` as an alternative to `atom`.
-#: A SESSION plugin's host atom has an EMPTY uid (proven live, `ResolveAtom`'s
-#: own comment in `VamMcpBridge.cs`), so `atom` can structurally never name it; `scope='session'`/
+#: A SESSION plugin's host atom has an EMPTY uid (see `ResolveAtom` in
+#: `VamMcpBridge.cs`), so `atom` can structurally never name it; `scope='session'`/
 #: `'scene'` is the only address that reaches it.
 #: Built at the END of this module from the records (tools/<area>.py),
 #: `SCOPE_CAPABLE`. Unbound until then ON PURPOSE: a read before the
@@ -1135,7 +1133,7 @@ def _plugin_interface_read_denial(name: str, arguments: Mapping[str, Any]) -> Va
 
 #: These calls can create or remove plugins -- a plugin, session, general or full preset (VaM's
 #: preset load replaces the atom's plugin list with the preset's), or a PluginManager restore. They
-#: load as asked (the client asks before a preset load or a restore) and the reply says which
+#: load as asked (the client can ask before a preset load or a restore) and the reply says which
 #: plugins changed.
 _PLUGIN_CARRYING_KINDS = frozenset({"plugin", "general", "full"})
 
@@ -2104,7 +2102,7 @@ LOOK_THUMBNAIL_FRAMING: dict[str, Any] = {
     "margin": 1.15,
     "fov": 40,
     # An occluded front (a room's collider pulled the camera into a torso
-    # close-up) is swept for a yaw that sees her; the search never downgrades the front.
+    # close-up) is swept for a yaw that sees the head; the search never downgrades the front.
     "autoSearch": True,
 }
 #: What a framed save reports of its framing.
@@ -2132,7 +2130,7 @@ LOOK_LIGHTING_STORABLE = "GlobalLighting"
 LOOK_LIGHTING_LIFT = (("masterIntensity", 1.5), ("diffuseIntensity", 1.1))
 #: The settle wait, bounded: a long wait holds the user's view moved.
 LOOK_SETTLE_MAX_SEC = 30.0
-#: The key points a thumbnail must show: without her head it is worse than none.
+#: The key points a thumbnail must show: without the head it is worse than none.
 _LOOK_MUST_SEE = ("head", "headroom")
 SAVE_LOOK_TOOL = "vam_core_save_look"
 #: Refusals the camera gives BEFORE anything moves: the hub's gates and argument checks, the
@@ -3411,7 +3409,7 @@ class CoreDispatcher:
         ``resource`` installs a Hub resource by id (a ``.var`` resource takes the package lane, an
         older one with a file attached on the Hub is fetched and unpacked, one hosted elsewhere is
         refused with its link); ``file`` installs a ``.var``, ``.vac``, ``.zip`` or folder on this
-        computer. The user's MCP client asks before this open-world tool, and that is the gate.
+        computer. The user's MCP client can ask before this open-world tool; it is the only gate.
         Integrity rules live in :mod:`vam_mcp.hub_install` and :mod:`vam_mcp.legacy_install`. Then
         ONE refresh.
 
@@ -4283,14 +4281,14 @@ class CoreDispatcher:
         the VR tool may waive it; the gate refuses any other caller trying to.
         """
         # A capture path is checked BEFORE anything is probed or moved. Every
-        # move (place, orbit, frame, view-set) captures its own view; get and reset move nothing.
+        # move captures its own view; get and reset move nothing.
         if "path" in arguments:
             if str(arguments.get("mode", "place")) in ("get", "reset"):
                 return _deny(
                     ErrorCategory.BAD_REQUEST,
-                    f"{tool}: 'path' captures a move (place, orbit, frame, view-set); get and "
-                    "reset move nothing to capture -- vam_core_capture (mode view) captures the "
-                    "current view",
+                    f"{tool}: 'path' captures a move (place, orbit, frame, view-set, pov, "
+                    "scene-camera); get and reset move nothing to capture -- vam_core_capture "
+                    "(mode view) captures the current view",
                 )
             # Keyed on the tool the agent called: camera_vr runs this same op, and a refusal
             # naming the other tool sends the agent to the wrong one.
@@ -4554,11 +4552,11 @@ class CoreDispatcher:
         back = "the view was put back" if view_back else "the view did NOT come back"
         frame_report = framed.content if isinstance(framed.content, dict) else {}
         if saved is None:
-            # A thumbnail without her head is worse than none.
+            # A thumbnail without the head is worse than none.
             blocker = _framing_blocker(frame_report, unseen)
             return _deny(
                 ErrorCategory.PRECONDITION_FAILED,
-                f"{tool}: the framing could not see her {' and '.join(unseen)}"
+                f"{tool}: the framing could not see the Person's {' and '.join(unseen)}"
                 + (f" (blocked by {blocker})" if blocker else "")
                 + " even after a yaw sweep, so nothing was saved and "
                 + back
@@ -4585,8 +4583,8 @@ class CoreDispatcher:
             )
         if _searched_behind(frame_report):
             warnings.append(
-                "the yaw sweep found a clear view more than 90 degrees off her front: the "
-                "thumbnail shows her from behind or the side"
+                "the yaw sweep found a clear view more than 90 degrees off the Person's front: "
+                "the thumbnail shows them from behind or the side"
             )
         if warnings:
             content["framingWarning"] = "; ".join(warnings)
@@ -4610,7 +4608,7 @@ class CoreDispatcher:
         desktop_launch: Callable[[], bool] | None,
     ) -> VamResponse:
         """overwrite_look's commit with a framed thumbnail. The token was checked (not
-        spent); it is redeemed only once the framing has seen her head, so a framing refusal
+        spent); it is redeemed only once the framing has seen the head, so a framing refusal
         leaves it for a retry. The scene hash is atom ids and types: neither the camera nor the
         lighting lift changes it."""
         refusal = framed_look_refusal(name, arguments)
@@ -4843,7 +4841,7 @@ class CoreDispatcher:
 
         The token is accident-prevention: it is redeemed against a FRESH scene-state hash,
         so a scene that mutated since the preview refuses (STALE_SCENE). The human gate is the
-        user's MCP client, which asks before this commit tool runs.
+        user's MCP client, which can ask before this commit tool runs.
         """
         # Validated as GIVEN first: the target (the scene, atom, checkpoint, path) must be on
         # the commit itself, so the client's prompt shows the person what will be replaced or

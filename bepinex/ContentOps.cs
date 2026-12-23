@@ -661,14 +661,14 @@ namespace VamMcp
                 if (fresh == null)
                 {
                     // PUT IT BACK. Leaving the package unregistered is worse than never having
-                    // touched it: it stays unusable until VaM restarts.
+                    // touched it: it stays unusable until something registers it again.
                     string restoreErr = null;
                     try { fresh = reg.Invoke(null, new object[] { path }) as VarPackage; }
                     catch (Exception re) { restoreErr = re.Message; }
                     report["recoveryError"] = "RegisterPackage returned null for '" + path + "'"
                         + (fresh != null
                             ? " (the original registration was restored)"
-                            : "; THE PACKAGE IS NOW UNREGISTERED and will stay so until VaM restarts"
+                            : "; THE PACKAGE IS NOW UNREGISTERED: mount it again, or restart VaM"
                               + (restoreErr != null ? " (" + restoreErr + ")" : ""));
                     report["registrationRestored"].AsBool = fresh != null;
                 }
@@ -955,7 +955,7 @@ namespace VamMcp
             if (holders.Count == 0) return "";
             holders.Sort(StringComparer.Ordinal);
             return ". Other installed versions still hold that path: " + string.Join(", ", holders.ToArray())
-                + " -- the newest version moved it; wear one of those by its version";
+                + " -- wear one of those by its version";
         }
 
         // "Creator.Pack.N:/Custom/.../x.vam" -> "custom/.../x.vam": lower case, forward slashes, no
@@ -1677,7 +1677,7 @@ namespace VamMcp
                 "vam_core_set_param on a materialStorables entry, param 'Diffuse Color', value "
                 + "'#RRGGBB'. The same storable also carries 'Specular Color', 'Subsurface Color' "
                 + "and float knobs (Gloss, Alpha Adjust) -- diffuse alone can look flat next to "
-                + "the original. A texture swap is set_param on a url param of the same storable.";
+                + "the original. A texture swap is vam_core_set_param on a url param of the same storable.";
             return Ok(content);
         }
 
@@ -2255,10 +2255,7 @@ namespace VamMcp
                 {
                     failures.Add("'" + item + "' loaded and then DISAPPEARED within " + WearHoldSec
                         + "s, on each of " + attemptsUsed + " attempt(s). Something unregistered "
-                        + "its package underneath it. THE CAUSE IS NOT KNOWN -- an earlier theory "
-                        + "blaming a package refresh was tested and refuted. What live testing does "
-                        + "show: only the FIRST wear of a session has ever failed this way, so "
-                        + "simply trying again usually works.");
+                        + "its package underneath it. THE CAUSE IS NOT KNOWN; trying again usually works.");
                 }
 
                 bool nowActive = viaBoolParam
@@ -2298,8 +2295,7 @@ namespace VamMcp
                                  + "at all -- if it has none, a longer timeout will not help; check "
                                  + "vam_core_worn_items or a screenshot"
                                : ""))
-                        : ("'" + item + "' was deactivated but its storables are still present after "
-                           + timeout + "s"));
+                        : ("'" + item + "' is still worn " + timeout + "s after it was turned off"));
                 }
                 bool vanished = content["reverified"] != null
                     && content["reverified"].Value != "" && !_Truthy(content["reverified"]);

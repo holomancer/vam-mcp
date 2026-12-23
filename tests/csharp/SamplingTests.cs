@@ -287,7 +287,7 @@ namespace VamMcp.Tests
         [Fact]
         public void A_TINY_SWING_THAT_NEVER_SETTLED_IS_NOT_PRINTED_AS_ZERO()
         {
-            // "IT NEVER SETTLED ... still swings 0.0000 (tolerance 0.0000)" would be a verdict
+            // "IT NEVER SETTLED ... ranged over 0.0000 (tolerance 0.0000)" would be a verdict
             // whose own numbers read as no movement against no tolerance.
             using (var w = new VamWorld())
             {

@@ -8,8 +8,8 @@ not a copy of them. `plugin call` uses the same connection (`hub_session`).
 
 Two things are refused here, before any hub contact:
 
-* a CLIENT-GATED tool (`router.CLIENT_GATED_TOOLS`): it exists so the user's MCP client asks a
-  person by name, and this command asks nobody. A guard rail on this surface, not a
+* a CLIENT-GATED tool (`router.CLIENT_GATED_TOOLS`): it exists so the user's MCP client can ask
+  a person by name, and this command asks nobody. A guard rail on this surface, not a
   security boundary -- any local process can run the stdio proxy itself.
 * a one-shot `<op>_commit`: a commit token belongs to the hub CONNECTION that previewed,
   and every one-shot call is a new connection, so it could only ever fail. `--stream` runs the
@@ -111,9 +111,9 @@ def gated_refusal(name: str) -> dict[str, Any] | None:
     if name not in CLIENT_GATED_TOOLS:
         return None
     message = (
-        f"{name} is published so your MCP client asks a person before it runs, and "
+        f"{name} is published so your MCP client can ask a person before it runs, and "
         f"`{command_line('call')}` asks nobody, so it does not call it. To do this, ask your "
-        f"agent: your MCP client then asks you{_human_route(name)}."
+        f"agent: your MCP client can then ask you{_human_route(name)}."
     )
     return {"category": "permission_denied", "retriable": False, "message": message}
 

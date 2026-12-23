@@ -59,7 +59,7 @@ _ATOM_STATE_SCHEMA: dict[str, Any] = {
             "type": "boolean",
             "description": (
                 "Hide it from VaM's ATOM LIST (the selector UI). It does NOT stop the atom "
-                "rendering -- measured live, and Atom.hidden resolves to SyncHiddenAtoms, which "
+                "rendering: Atom.hidden resolves to SyncHiddenAtoms, which "
                 "only maintains uid lists. Use 'on' to make something disappear."
             ),
         },
@@ -432,7 +432,7 @@ def records() -> list[ToolRecord]:
         description=(
             "Open a web page (https://...) or a page on this computer (file:///C:/...) in a "
             "WebBrowser or WebPanel atom, as typing it in that browser's address bar does. Only "
-            "when the user asked for that page: their client asks every time. VaM's web browser "
+            "when the user asked for that page: their client can ask every time. VaM's web browser "
             "setting and site list apply (checked on the real site); a blocked page changes "
             "nothing."
         ),

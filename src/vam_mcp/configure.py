@@ -311,7 +311,7 @@ def check_plugin_source(
         )
     if len(data) < MIN_PLUGIN_DLL_BYTES:
         raise ConfigureError(
-            f"{source} is only {len(data)} bytes; a real VamMcpBridge.dll is ~150 KB. A build "
+            f"{source} is only {len(data)} bytes; a real VamMcpBridge.dll is ~700 KB. A build "
             "invoked with a mistyped flag writes a tiny assembly that loads and does nothing."
         )
     return data

@@ -314,8 +314,8 @@ _UI_FILE_SCHEMA: dict[str, Any] = {
         "name": {
             "type": "string",
             "description": (
-                "A file NAME (no path separators or '..') for mode=name or mode=pick; "
-                "ignored otherwise."
+                "A file NAME (no path separators or '..') for mode=name or mode=pick; pick also "
+                "takes a path relative to the folder shown. Ignored otherwise."
             ),
         },
         "path": {
@@ -439,11 +439,12 @@ def records() -> list[ToolRecord]:
         name="vam_core_ui_activate",
         title="Activate a plugin panel",
         description=(
-            "Show a panel (touches nothing in the scene). session/scene: VaM's plugin list; "
+            "Show a panel (in the scene, atom scope changes the selection). session/scene: VaM's "
+            "plugin list (check tabShowing); "
             "with 'storable', that plugin's own panel (it closes others in the scope first: "
             "closedOthers). atom: its built-in panels (Clothing, Hair...; 'tab' picks one); "
             "with 'storable', that plugin's panel on the Plugins tab. Verified BY EFFECT: a "
-            "panel not showing is refused. "
+            "named panel not showing is refused. "
             "Load a scene first."
         ),
         input_schema=_UI_ACTIVATE_SCHEMA,
@@ -601,11 +602,11 @@ def records() -> list[ToolRecord]:
         name="vam_core_ui_set",
         title="Set a UI widget's value",
         description=(
-            "Set a toggle/slider/text field/popup/colour picker from vam_core_ui_tree, VaM's "
-            "own menus included. Same ref+label guard and confirm:true gate as ui_click. "
-            "Prefers the owning JSONStorable (read back) over the raw control; 'route' says "
-            "which, and a slider clamp is reported. A popup value must be one of its "
-            "choices; a text field commits as pressing Enter does."
+            "Set a toggle/slider/text field/popup/colour picker from vam_core_ui_tree, VaM's own "
+            "menus included. Same ref+label guard and confirm:true gate as ui_click. Text, popups "
+            "and colours go through the owning JSONStorable when found (read back), else the "
+            "control: 'route' says which. A slider clamp is reported. A popup value must be one "
+            "of its choices; a text field commits as pressing Enter does."
         ),
         input_schema=_UI_SET_SCHEMA,
         permission=PermissionClass.MUTATE,

@@ -352,6 +352,18 @@ def test_every_commit_tool_says_it_takes_the_previews_other_arguments() -> None:
         assert "leave out" in text and "preview" in text, op
 
 
+def test_a_commit_tool_names_only_the_options_it_takes() -> None:
+    from vam_mcp.core_tools import IRREVERSIBLE_OPS
+    from vam_mcp.router import hub_tool_definitions
+
+    defs = {d.name: d for d in hub_tool_definitions()}
+    for op in IRREVERSIBLE_OPS:
+        tool = defs[op + "_commit"]
+        takes = tool.input_schema["properties"]
+        assert ("autoCheckpoint:false" in tool.description) == ("autoCheckpoint" in takes), op
+        assert ("merge:true" in tool.description) == ("merge" in takes), op
+
+
 # --- the store lends arguments only to the token's own live, unused commit ----------------------
 
 

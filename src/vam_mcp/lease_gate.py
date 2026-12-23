@@ -67,10 +67,11 @@ RELEASE_RETRY_MAX_S = 5.0
 
 
 #: What a caller is told when its session's last proxy left while the lease was being taken for
-#: it (the acquire runs in a worker thread), and the lease went straight back.
+#: it (the acquire runs in a worker thread): a lease it got went straight back, and a place in the
+#: queue was dropped.
 LEFT_DURING_ACQUIRE = (
-    "this session's last connection to the hub closed while its lease was being taken, so the "
-    "lease was given back and nothing was sent to VaM; retry from a connected session"
+    "this session's last connection to the hub closed while its lease was being taken, so "
+    "whatever it took was given back and nothing was sent to VaM; retry from a connected session"
 )
 
 #: What a lease call is told when its session's last proxy had ALREADY left

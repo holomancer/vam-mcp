@@ -157,7 +157,7 @@ class CommitTokenStore:
         """Consume a commit token, or raise :class:`CommitTokenError` with the denial reason.
 
         The token is accident-prevention between two calls; the human gate is the user's MCP client,
-        which asks before the commit tool runs.
+        which can ask before the commit tool runs.
 
         MUST be called SYNCHRONOUSLY (no ``await`` between the consumed-check and the consume) - the
         single-use guarantee relies on the hub's single-thread model; never dispatch this via a

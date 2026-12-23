@@ -91,7 +91,7 @@ class UpdateNews:
     update stands (``update_state``, one of :data:`UPDATE_STATES`); both "" when nothing is.
 
     ``controls``: this hub answers a press in VaM, so the heartbeat also carries the
-    two switches as the hub applies them now (``auto_update``, ``update_check``), the capability
+    two switches as they are set now (``auto_update``, ``update_check``), the capability
     `updateControls`, and ``result``, the answer to the last press (one of
     :data:`UPDATE_RESULTS`, None for none). False (the default): the 1.1 frame exactly. A switch
     the hub could not read is None, and left out of the frame (the bridge draws no switch it was

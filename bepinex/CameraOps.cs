@@ -1248,7 +1248,7 @@ namespace VamMcp
             }
             if ((mode == "reset" || mode == "get") && Supplied(args["fov"]) && args["fov"].Value != "")
                 return Err("bad_request", "'fov' is set by a move (place, orbit, frame, "
-                    + "view-set); get reports the current fov and reset puts the user's back");
+                    + "view-set, pov, scene-camera); get reports the current fov and reset puts the user's back");
             // The framing arguments shape a MOVE; get and reset take none of them.
             if (mode == "reset" || mode == "get")
             {
@@ -1259,7 +1259,7 @@ namespace VamMcp
                 // A capture would be silently skipped, and the caller would wait for an image.
                 if (framingErr == null && Given(args, "path"))
                     framingErr = Err("bad_request", "'path' captures a move (place, orbit, "
-                        + "frame, view-set); " + mode + " moves nothing to capture -- use "
+                        + "frame, view-set, pov, scene-camera); " + mode + " moves nothing to capture -- use "
                         + "vam_core_capture (mode view) for the current view");
                 if (framingErr != null) return framingErr;
             }
@@ -1418,8 +1418,7 @@ namespace VamMcp
             {
                 if (keys.Count == 0)
                     return Err("item_missing",
-                        "pass lookAt, or keyPoints to aim at their centre (an omitted "
-                        + "lookAt is no longer read as the world origin)");
+                        "pass lookAt, or keyPoints to aim at their centre");
                 Vector3 lo = keys[0], hi = keys[0];
                 for (int i = 1; i < keys.Count; i++)
                 {

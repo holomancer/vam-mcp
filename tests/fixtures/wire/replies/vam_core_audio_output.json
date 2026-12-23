@@ -74,7 +74,7 @@
               "name": "Probe Toggle Mute",
               "observable": "false",
               "storable": "plugin#0_Probe",
-              "verifyMeans": "The command ran without throwing; this op did not observe WHAT it did. A binding is a plain delegate with no backing param, so there is nothing to diff -- unlike vam_core_ui_click, which can diff its widget's owning storable. Confirm the effect yourself: vam_core_capture, vam_core_ui_tree, or a get_param on whatever the command was expected to change."
+              "verifyMeans": "The command ran without throwing; this op did not observe WHAT it did. A binding is a plain delegate with no backing param, so there is nothing to diff -- unlike vam_core_ui_click, which can diff its widget's owning storable. Confirm the effect yourself: vam_core_capture, vam_core_ui_tree, or vam_core_get_param on whatever the command was expected to change."
             },
             "ok": "true"
           },
@@ -128,7 +128,7 @@
           "reply": {
             "content": {
               "engagement": "false",
-              "meansWhat": "Running on VaM's physics tick, off the serial lane. Poll action 'status'; it stops by itself at 'seconds', or on a grab/possession of the target, a scene load, the target going away, or the hub disconnecting.",
+              "meansWhat": "Running on VaM's physics tick, off the serial lane. Poll mode 'status'; it stops by itself at 'seconds', or on a grab/possession of the target, a scene load, the target going away, the VaM lease being released, or the hub disconnecting.",
               "profile": "keyframes",
               "restore": "false",
               "seconds": "1",

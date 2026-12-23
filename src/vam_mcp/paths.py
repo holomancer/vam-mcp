@@ -168,17 +168,11 @@ def _reject_dangerous_form(raw: str, *, short_folders: bool = False) -> None:
 def looks_absolute(raw: str) -> bool:
     r"""Is `raw` an absolute path in EITHER platform's terms, decided lexically?
 
-    `Path.is_absolute()` answers for the HOST, and both directions leak:
-
-    * on POSIX, `Path("C:/Windows/System32/config/SAM").is_absolute()` is **False**, so a Windows
-      drive path was joined UNDER the install root and sailed through the escape check as an
-      ordinary relative name;
-    * on Windows, `Path("/etc/passwd").is_absolute()` is **False** too (it is drive-relative there).
-
-    VaM is Windows-only, so the paths arriving here are Windows paths -- but the hub is pure Python
-    and its tests run on Linux, and a confinement check that means something different depending on
-    where it runs is not a confinement check. Deciding lexically makes the answer the same
-    everywhere: a drive letter followed by a separator, or a leading separator of either kind.
+    `Path.is_absolute()` answers for the HOST: on Windows `Path("/etc/passwd").is_absolute()` is
+    **False** (it is drive-relative there), and on any other host a Windows drive path is, so it
+    would be joined UNDER the install root and pass the escape check as an ordinary relative name.
+    A confinement check must not depend on where it runs, so this one decides lexically: a drive
+    letter followed by a separator, or a leading separator of either kind.
     """
     text = raw.strip()
     if not text:
@@ -190,8 +184,8 @@ def looks_absolute(raw: str) -> bool:
 
 def _resolve_against(vam_root: Path, raw: str) -> Path:
     p = Path(raw.replace("\\", "/"))
-    # NOT `p.is_absolute()`: see looks_absolute. An absolute path we cannot resolve on this host
-    # (a Windows drive path on POSIX) still must not be treated as install-relative -- anchoring it
+    # NOT `p.is_absolute()`: see looks_absolute. An absolute path this host does not call absolute
+    # ("/etc/passwd" on Windows) still must not be treated as install-relative -- anchoring it
     # to the filesystem root is what keeps the escape check able to SEE it.
     if looks_absolute(raw) and not p.is_absolute():
         return Path("/", *[part for part in p.parts if part not in ("/", "\\")]).resolve()

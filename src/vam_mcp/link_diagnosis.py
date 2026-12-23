@@ -77,8 +77,8 @@ _ACTIONS: dict[LinkCause, str] = {
         "re-run `{configure}`."
     ),
     LinkCause.NO_PLUGIN: (
-        "BepInEx is installed but VamMcpBridge.dll is not in BepInEx/plugins/. Build and copy it "
-        "there (see the README's build command), then start VaM."
+        "BepInEx is installed but VamMcpBridge.dll is not in BepInEx/plugins/. Copy it there "
+        "from a VaM MCP release, then start VaM."
     ),
     LinkCause.NO_TOKEN: (
         "The plugin is installed but has no link token, so it cannot authenticate. Run "
@@ -157,7 +157,7 @@ class RefusalLog:
         self._repeat_s = repeat_s
         self._clock = clock
         #: A cause is (reason, detail, protocol): the protocol only for an update-only link, so a
-        #: refusal's cause stays 1.1's (reason, detail) and its log lines with it.
+        #: refusal's cause, and its log lines, are (reason, detail) alone.
         self._causes: dict[tuple[str, str, str], _CauseState] = {}
         self._since_success = 0
         #: Bumped by every `clear()` and every update-only link. A refusal explained in a worker

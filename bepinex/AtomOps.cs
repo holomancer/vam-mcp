@@ -815,9 +815,7 @@ namespace VamMcp
             if (carries)
                 content["rootPlacementWarning"] =
                     "This preset carries ROOT PLACEMENT: applying it MOVES the atom to the location "
-                    + "it was authored at. Read the transform first if you need to put it back. "
-                    + "(Measured: only ~6.5% of installed pose presets do this, so it is the "
-                    + "surprising case rather than the normal one.)";
+                    + "it was authored at. Read the transform first if you need to put it back.";
         }
 
         /// <summary>

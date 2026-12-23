@@ -135,8 +135,8 @@ _MOUNT_PACKAGE_SCHEMA: dict[str, Any] = {
                 "STRONGLY RECOMMENDED. Full addressed path of an item the package should provide, "
                 "e.g. 'Creator.Pack.1:/Custom/Clothing/Female/x/y.vam' (a morph: its .vmi path, "
                 "with kind 'morph'). Without it, success means "
-                "only that the package contributed file entries -- which has been measured live to "
-                "be true while the content was still unusable. With it, mounted=true means a real "
+                "only that the package contributed file entries, which can be true while the "
+                "content is still unusable. With it, mounted=true means a real "
                 "item appeared in a Person's catalog, and 'resolvedUid' gives the id to address it "
                 "by (often NOT the path you passed)."
             ),
@@ -191,8 +191,8 @@ _APPLY_PRESET_SCHEMA: dict[str, Any] = {
             "type": "string",
             "description": (
                 "Full path of the .vap preset -- a package ref "
-                "('Creator.Looks.1:/Custom/Atom/Person/Appearance/Mia.vap') or install-relative "
-                "('Custom/Atom/Person/Appearance/Mia.vap'). Must stay inside the VaM install. "
+                "('Creator.Looks.1:/Custom/Atom/Person/Appearance/Sample.vap') or install-relative "
+                "('Custom/Atom/Person/Appearance/Sample.vap'). Must stay inside the VaM install. "
                 "OMIT to DISCOVER instead: the reply lists which preset storables this atom has. "
                 "If the package is not mounted, run vam_core_mount_package first."
             ),
@@ -349,12 +349,11 @@ def records() -> list[ToolRecord]:
         name="vam_core_install_package",
         title="Install VaM content",
         description=(
-            "Install VaM content: 'package' (a Hub .var by name), 'resource' (a Hub resource "
-            "id, including older .vac/.zip ones) or 'file' (.var, .vac, .zip or folder here). "
-            "One call also installs the Hub's missing dependencies (several packages; "
-            "dependencies:false for none). Needs Package Downloader on. Never overwrites a "
-            "different file; logs every file under Saves/vam_mcp/installs. Lists plugin code "
-            "it adds."
+            "Install VaM content: 'package' (a Hub .var by name), 'resource' (a Hub resource id, "
+            "older .vac/.zip) or 'file' (.var, .vac, .zip or folder here). One call also installs "
+            "the Hub's missing dependencies (several packages; dependencies:false for none). "
+            "Needs Package Downloader on. A different file is refused unless replace:true. "
+            "Archives/folders: logged in Saves/vam_mcp/installs, plugin code listed."
         ),
         input_schema=_INSTALL_SCHEMA,
         permission=INSTALL_PERMISSION,
@@ -506,7 +505,7 @@ def records() -> list[ToolRecord]:
 
     # --- vam_core_wear_item ----------------------------------------------------------------------
     # Wearing MOUNTS the item's package as part of the same call -- deliberately, because
-    # mounts were measured live to be NON-CUMULATIVE, so mounting a set of packages up front and
+    # mounts are NON-CUMULATIVE, so mounting a set of packages up front and
     # dressing afterwards loses all but the last. SLOW: the mount plus the asset load span seconds.
     spec = CoreToolSpec(
         "vam_core_wear_item",
@@ -569,8 +568,8 @@ def records() -> list[ToolRecord]:
             "Make a package's content addressable in the RUNNING scene, no reload: on-demand or "
             "disabled content stays missing until mounted -- run this BEFORE adding clothing/"
             "hair/morphs from an unloaded package. ALWAYS PASS verifyItem: without it, "
-            "mounted=true only means the package contributed file entries, measured live while "
-            "the content was unusable. 'packages' mounts several (package-level)."
+            "mounted=true only means the package contributed file entries, and the content can "
+            "still be unusable. 'packages' mounts several (package-level)."
         ),
         input_schema=_MOUNT_PACKAGE_SCHEMA,
         permission=PermissionClass.MUTATE,
@@ -583,7 +582,7 @@ def records() -> list[ToolRecord]:
     # One tool for every preset store VaM exposes rather than one per content type: they
     # differ only in WHICH storable's LoadPresetWithPath action runs, and budget.py's standing
     # advice is to compose rather than add an N+1th tool per kind. SLOW because a preset load spans
-    # frames -- measured live at more than 8 seconds of texture streaming for a heavy look.
+    # frames -- more than 8 seconds of texture streaming for a heavy look.
     spec = CoreToolSpec(
         "vam_core_apply_preset",
         "apply_preset",

@@ -112,7 +112,7 @@ namespace VamMcp
             Rigidbody frame = FindBodyPart(atom, frameName);
             if (frame == null)
                 return Err("item_missing", "no body part '" + frameName + "' to use "
-                           + "as the frame. Use list_body_parts to see the real names.");
+                           + "as the frame. Use vam_core_list_body_parts to see the real names.");
 
             var reply = new AsyncReply(this, requestId);
             _pendingReplies.Add(reply);
@@ -215,7 +215,7 @@ namespace VamMcp
                 if (region == null)
                 {
                     reply.Send(Err("item_missing",
-                        "'nearBodyPart' did not resolve. Use list_body_parts."));
+                        "'nearBodyPart' did not resolve. Use vam_core_list_body_parts."));
                     yield break;
                 }
                 float threshold = args["threshold"] != null && args["threshold"].Value != ""

@@ -77,8 +77,8 @@ def trust_file_lock(path: str | os.PathLike[str], *, timeout: float = 2.0) -> It
 
     Two processes write the trust file: the hub (approvals, revocations, injection flags) and the
     human's CLI. Without a lock, either could load, the other save, and the first save
-    over it -- silently losing a grant, or writing a revoked one back. An O_EXCL lock file works the
-    same on Windows and POSIX; a stale one (its writer died) is broken after
+    over it -- silently losing a grant, or writing a revoked one back. Only one process
+    can create the O_EXCL lock file; a stale one (its writer died) is broken after
     ``TRUST_LOCK_STALE_SEC``.
     """
     target = Path(path)

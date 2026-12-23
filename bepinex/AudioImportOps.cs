@@ -184,7 +184,8 @@ namespace VamMcp
             if (timedOut)
                 return Err("indeterminate",
                     "'" + path + "' is in the clip library but VaM had not loaded it after "
-                    + timeout + "s; read vam_core_audio_info to see whether it finished");
+                    + timeout + "s; call vam_core_audio_import again with the same file to see whether "
+                    + "it finished");
             return null;
         }
 

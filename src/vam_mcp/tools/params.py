@@ -63,8 +63,8 @@ _INVOKE_ACTION_SCHEMA: dict[str, Any] = {
         "value": {
             "type": "string",
             "description": (
-                "Required for a string-chooser action, and REFUSED for a no-argument one rather "
-                "than ignored."
+                "Required for an action that takes one (a string choice, an audio clip, a file "
+                "path), and REFUSED for a no-argument one rather than ignored."
             ),
         },
     },

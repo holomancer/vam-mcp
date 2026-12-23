@@ -1,11 +1,8 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 """Releases: fetching GitHub's latest one, comparing versions, and downloading what it lists.
 
-BENCHMARKED AGAINST THE ECOSYSTEM, NOT A THREAT MODEL ON PAPER. **VPM** -- the most sophisticated
-tool in this ecosystem, by VPB's author -- checks `api.github.com/repos/.../releases/latest`,
-compares `tag_name`, and notifies. VPB, the same author's heavier tool, applies updates, verifying
-each file against a checksum. This module is the one place vam-mcp talks to GitHub's releases; the
-daily check (`update_check`), `vam-mcp update` and the apply layer all call it.
+This module is the one place vam-mcp talks to GitHub's releases; the daily check (`update_check`),
+`vam-mcp update` and the apply layer all call it.
 
 WHAT IT DOES:
 
@@ -81,7 +78,7 @@ ASSET_NAME = "VamMcpBridge.dll"
 # and future-proofing: it costs nothing, the documented contract asks for it, and it makes this
 # client identifiable in GitHub's rate-limit accounting.
 
-#: Bound on any answer: the release JSON or an asset. The DLL is ~150 KB and the package ~15 MB;
+#: Bound on any answer: the release JSON or an asset. The DLL is ~700 KB and the package ~15 MB;
 #: 64 MiB is far above any plausible build while still refusing to fill a disk if a server streams
 #: forever.
 MAX_ASSET_BYTES = 64 * 1024 * 1024

@@ -175,7 +175,7 @@ class ProviderRegistry:
             raise RegistrationError(f"provider {provider_id!r} already registered")
         if kind is ProviderKind.PLUGIN and provider_id in self._reserved:
             raise RegistrationError(
-                f"plugin id {provider_id!r} is reserved for a first-party adapter (19.1)"
+                f"plugin id {provider_id!r} is reserved for a first-party adapter"
             )
 
         prefix = namespace_prefix(kind, provider_id)

@@ -28,7 +28,7 @@ _PLUGIN_ATOM_PROP: dict[str, Any] = {
     "type": "string",
     "description": (
         "Atom uid. REQUIRED for scope=atom; passing it alongside scope=scene/session is REFUSED "
-        "as ambiguous (it used to be silently ignored)."
+        "as ambiguous."
     ),
 }
 
@@ -155,7 +155,8 @@ _INVOKE_BINDING_SCHEMA: dict[str, Any] = {
             "type": "boolean",
             "description": (
                 "Required only for a destructive-looking name (delete/remove/overwrite/save/reset/"
-                "clear/erase). Never satisfies the audio refusal."
+                "clear/erase/quit/exit/new scene/new empty/load). Never satisfies the audio "
+                "refusal."
             ),
         },
     ),
@@ -187,10 +188,9 @@ def records() -> list[ToolRecord]:
     # --- vam_core_bindings -----------------------------------------------------------------------
     # The Keybindings actions-provider protocol, split across TWO tools over ONE bridge op.
     #
-    # Why this exists at all: a plugin's registered actions are NOT the whole plugin. BrowserAssist
-    # registers ONE action on its storable and publishes 42 more through
-    # `OnBindingsListRequested`, where `vam_core_invoke_action` structurally cannot see them. The
-    # same is true of Timeline, Embody and UIAssist.
+    # Why this exists at all: a plugin's registered actions are NOT the whole plugin. BrowserAssist,
+    # Timeline, Embody and UIAssist publish most of their commands through
+    # `OnBindingsListRequested`, where `vam_core_invoke_action` structurally cannot see them.
     #
     # Why two tools and not one with an optional `name`: `required`/`optional` is an ALLOWLIST, so
     # leaving `name` off the READ tool makes it STRUCTURALLY unable to invoke anything -- a stronger

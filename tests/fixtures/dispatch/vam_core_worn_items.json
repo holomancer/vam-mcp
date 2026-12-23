@@ -198,7 +198,7 @@
        }
       ],
       "kind": "both",
-      "recolourWith": "vam_core_set_param on a materialStorables entry, param 'Diffuse Color', value '#RRGGBB'. The same storable also carries 'Specular Color', 'Subsurface Color' and float knobs (Gloss, Alpha Adjust) -- diffuse alone can look flat next to the original. A texture swap is set_param on a url param of the same storable."
+      "recolourWith": "vam_core_set_param on a materialStorables entry, param 'Diffuse Color', value '#RRGGBB'. The same storable also carries 'Specular Color', 'Subsurface Color' and float knobs (Gloss, Alpha Adjust) -- diffuse alone can look flat next to the original. A texture swap is vam_core_set_param on a url param of the same storable."
      },
      "tool": "vam_core_worn_items"
     }
@@ -304,7 +304,7 @@
        }
       ],
       "kind": "both",
-      "recolourWith": "vam_core_set_param on a materialStorables entry, param 'Diffuse Color', value '#RRGGBB'. The same storable also carries 'Specular Color', 'Subsurface Color' and float knobs (Gloss, Alpha Adjust) -- diffuse alone can look flat next to the original. A texture swap is set_param on a url param of the same storable."
+      "recolourWith": "vam_core_set_param on a materialStorables entry, param 'Diffuse Color', value '#RRGGBB'. The same storable also carries 'Specular Color', 'Subsurface Color' and float knobs (Gloss, Alpha Adjust) -- diffuse alone can look flat next to the original. A texture swap is vam_core_set_param on a url param of the same storable."
      },
      "tool": "vam_core_worn_items"
     }

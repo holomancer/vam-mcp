@@ -656,7 +656,7 @@ namespace VamMcp
                 if (!_running) return;
                 refusal = "the VaM MCP server took our handshake and closed the link -- it refused "
                     + "us. Usual causes: the server and this plugin come from different VaM MCP "
-                    + "releases, or their link tokens differ. Install both from the same VaM MCP "
+                    + "releases, or the plugin holds an old copy of the server's link token. Install both from the same VaM MCP "
                     + "release. The server's own log names which it was.";
             }
             else if (trust.SkewedProtocol != null)
@@ -676,8 +676,8 @@ namespace VamMcp
         }
 
         /// <summary>
-        /// The plugin side of zero-copy-paste setup. The hub mints a token per start and writes it
-        /// to `<vam_root>/claude_mcp/bridge_info.json`; reading it here is what removes the manual
+        /// The plugin side of zero-copy-paste setup. The hub writes this run's token (minted at start, or the one
+        /// the operator pinned) to `<vam_root>/claude_mcp/bridge_info.json`; reading it here is what removes the manual
         /// paste into this plugin's BepInEx config.
         ///
         /// PREFERRED, NOT REQUIRED. The hub writes the file itself at start when it knows the VaM
@@ -1251,9 +1251,7 @@ namespace VamMcp
             var sc = SuperController.singleton;
             content["scene"] = sc != null ? (sc.LoadedSceneName ?? "") : "";
             // WHY `ready` IS WHAT IT IS. A hub that says only "false" for minutes on end is
-            // indistinguishable from a hung game: a perfectly healthy VaM (78 fps, benchmark
-            // complete, link authenticated and answering) launched WITHOUT A SCENE, an ordinary way
-            // to start it, would report ready:false forever.
+            // indistinguishable from a hung game.
             // These are the inputs to Ready(), so a caller can see WHICH clause is holding it.
             // The culture this thread formats and parses numbers with. VaM's
             // SimpleJSON uses the CURRENT culture for AsFloat, so a decimal-comma culture here means
@@ -1539,7 +1537,7 @@ namespace VamMcp
                     : "this plugin may register params lazily when its UI builds; absence is not proof";
             else if (partialSearch)
                 content["note"] = "not exhaustive: "
-                    + (morphsPartial ? "morphs on 'geometry' resolve on demand (search them with find_morphs); " : "")
+                    + (morphsPartial ? "morphs on 'geometry' resolve on demand (search them with vam_core_find_morphs); " : "")
                     + "some plugins register params only when their UI builds";
             return Ok(content);
         }
@@ -1983,7 +1981,7 @@ namespace VamMcp
             catch (Exception) { return "could not check whether its file exists"; }
             return exists
                 ? "its file exists but no script is running: it did not compile (vam_core_vam_log) "
-                  + "or is still compiling"
+                  + "or VaM is waiting for the user to allow its package"
                 : "its file does not exist -- usually its package is not installed "
                   + "(vam_find_content, vam_core_install_package)";
         }
@@ -2130,16 +2128,16 @@ namespace VamMcp
             content["fixed"].AsBool = SceneHealthy(after["contentCheck"], stalled, pluginCheck,
                                                    notLoadedAfter);
             content["repairMeans"] =
-                "fixed=true means the scene is healthy NOW (the same verdict as diagnose_scene), "
+                "fixed=true means the scene is healthy NOW (the same verdict as vam_core_diagnose_scene), "
                 + "re-checked after the recovery rather than inferred from it: every item the scene "
                 + "file declares is rendering, every plugin it declares has an entry, and no plugin "
                 + "is listed-but-not-running. contentFixed "
                 + "is the part repair can fix. Items under 'contentCheckAfter.missing' could not be "
                 + "recovered -- usually the package is not installed. A plugin under 'plugins' is "
                 + "not something repair can start: see its 'scope' (a session plugin is not part of "
-                + "this scene), and re-check with diagnose_scene after a moment -- a plugin that is "
-                + "still compiling also shows there; its 'reason' says whether its file is missing "
-                + "(usually a package that is not installed). A plugin under 'pluginsNotLoaded' is "
+                + "this scene), and its 'reason' says whether its file is missing (usually a "
+                + "package that is not installed). One that VaM asks the user about shows there until "
+                + "they answer: re-check with vam_core_diagnose_scene. A plugin under 'pluginsNotLoaded' is "
                 + "one the scene file declares that has no entry now -- removed after load, or "
                 + "refused by VaM.";
             reply.Send(Ok(content));
@@ -3374,7 +3372,7 @@ namespace VamMcp
                 content["note"] =
                     "the scene did not commit within " + timeout + "s. It may still be "
                     + "loading -- this is what was OBSERVED, not a failure verdict. Re-check with "
-                    + "ping before acting on the scene.";
+                    + "vam_core_get_state before acting on the scene.";
             FinishLoad(reply, Ok(content), rec);
         }
 
@@ -3836,7 +3834,7 @@ namespace VamMcp
             if (sc.GetAtomByUid(atomUid) != null)
                 return Err("readback_mismatch",
                     "'" + atomUid + "' is still in the scene after RemoveAtom (VaM "
-                    + "leaves an atom it is already destroying); re-read with list_atoms");
+                    + "leaves an atom it is already destroying); re-read with vam_core_list_atoms");
             var content = new JSONClass();
             content["removed"] = atomUid;
             return Ok(content);
@@ -4208,7 +4206,8 @@ namespace VamMcp
             p["storable"] = storable ?? "";
             p["elapsedMs"].AsInt = elapsed;
             p["note"] = "plugin is blocking VaM's main thread; it cannot be interrupted and has "
-                + "been quarantined so it cannot be called again";
+                + "been quarantined: it is not called again until the user clears it "
+                + "(vam_trust_plugin mode clear_quarantine) or VaM restarts";
             return p;
         }
 
@@ -4226,7 +4225,7 @@ namespace VamMcp
         }
 
         // Clear EVERY quarantine -- what a VaM restart does, minus the restart. Published only
-        // through the hub's client-gated vam_trust_plugin, so the user is asked first. Says which
+        // through the hub's client-gated vam_trust_plugin, so the client can ask the user first. Says which
         // hosts were cleared and how long each had blocked.
         JSONNode PluginUnquarantineOp(JSONNode args)
         {
@@ -4667,7 +4666,7 @@ namespace VamMcp
             if (LooksLikeWebAddress(want) || LooksLikeHost(want))
                 return "url '" + want + "' is a web address or host, not a file: a url param "
                     + "takes a path inside the VaM install (e.g. Custom/...), a package address or "
-                    + "an absolute path on a local drive; no tool may point VaM at the network";
+                    + "an absolute path on a local drive, never a web address";
             bool drive = false;
             int colon = norm.IndexOf(':');
             if (colon >= 0)
@@ -4869,7 +4868,7 @@ namespace VamMcp
                     return Err("internal",
                         "colour '" + (value.Value ?? "") + "' not understood: " + why
                         + ". Use '#RRGGBB', 'r,g,b' (0-1 floats, or 0-255 if any value exceeds 1) or "
-                        + "the {h,s,v} object get_param returns.");
+                        + "the {h,s,v} object vam_core_get_param returns.");
                 HSVColor beforeC = st.GetColorParamValue(param);
                 st.SetColorParamValue(param, hsv);
                 HSVColor got = st.GetColorParamValue(param);          // read-back

@@ -4,7 +4,7 @@
 WHY A FIXED TOLERANCE DOES NOT WORK, measured rather than argued. Two captures of an UNTOUCHED VaM
 scene differ by more than `DEFAULT_GOLDEN_TOLERANCE` (0.02): unfrozen the pairwise diffs ran to
 0.0570, and with VaM's own animation freeze on they still ran to 0.0330. A per-pixel breakdown put
-100% of that on SUBJECT pixels -- the Person breathes, blinks, and her hair sims -- while BACKGROUND
+100% of that on SUBJECT pixels -- the Person breathes, blinks, and its hair sims -- while BACKGROUND
 pixels were stable to 0.001-0.003. So the capture path, which is what a golden diff actually exists
 to regression-test, is quiet; the constant is simply being asked to absorb a live subject as well.
 

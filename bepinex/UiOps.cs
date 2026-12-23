@@ -64,7 +64,7 @@ namespace VamMcp
                     // this SERVER (Dispatch's default), but an unknown MODE of a real op is a
                     // caller mistake about ARGUMENTS.
                     result = Err("bad_request",
-                        "mode '" + mode + "' is unknown or not yet implemented");
+                        "mode '" + mode + "' is unknown");
                     break;
             }
             return AttachModal(result);
@@ -290,8 +290,7 @@ namespace VamMcp
             content["activeWidgetsMeans"] =
                 "Widgets currently ACTIVE and owner-resolvable in this scope, counted AFTER the tab "
                 + "was set. 0 means the tab call returned but nothing came up -- another plugin may "
-                + "own the panel. This op cannot verify more than this: VaM exposes no readable "
-                + "'this tab is showing' state for session/scene the way atom scope does.";
+                + "own the panel. 'tabShowing' says whether VaM took the tab.";
             // The reassert loop keeps running AFTER this reply is on the wire (until the tab has
             // held, up to UiReassertMaxSec), with no caller-visible signal that it is doing so --
             // so two back-to-back `activate` calls run COMPETING loops and the second's `ok: true`
@@ -304,11 +303,11 @@ namespace VamMcp
                 "A background coroutine keeps this tab showing for up to "
                 + pending.ToString("0.0", CultureInfo.InvariantCulture)
                 + "s after this reply, because VaM's own main-menu init can switch a fresh menu "
-                + "back to its default tab some frames later (seen live past 0.5 s). It re-sets "
+                + "back to its default tab some frames later. It re-sets "
                 + "the tab whenever VaM has moved it and stops once it has held for "
                 + UiReassertHoldSec.ToString("0.0", CultureInfo.InvariantCulture) + "s. Do NOT "
                 + "issue a second vam_core_ui_panel mode 'open' for a different tab inside that window: the two "
-                + "loops compete. Wait it out, then re-read with 'ui_tree'.";
+                + "loops compete. Wait it out, then re-read with vam_core_ui_tree.";
             return Ok(content);
         }
 
@@ -525,7 +524,7 @@ namespace VamMcp
             if (customUI == null)
                 return Err("not_found",
                     "atom '" + atomUid + "' storable '" + storeId + "' has no custom UI panel to "
-                    + "activate (it may not be a plugin, or its script has not finished compiling)");
+                    + "activate (it may not be a plugin, or it builds no panel)");
 
             // Setting `mainController.selected = true` and activating the panel in place does not
             // bring a plugin's panel on screen (and leaves the atom's own panel unbuilt). VaM's
@@ -954,16 +953,15 @@ namespace VamMcp
                 // of caveat).
                 content["ownerFilterMeans"] =
                     "Widgets narrowed to this owner BEFORE the scan; 'total' counts only widgets "
-                    + "whose resolved owner matches EVERY field given here (an ownerless widget, "
-                    + "e.g. one of VaM's own menus, cannot match any owner field and so is excluded "
-                    + "too, exactly like any OTHER owner's widget that does not match would be). A "
+                    + "whose resolved owner matches EVERY field given here. A widget no plugin "
+                    + "owns, e.g. one of VaM's own menus, is excluded too, except that 'atom' without "
+                    + "'storable' also matches the built-in controls of that atom's panel. A "
                     + "zero here does NOT mean the owner does not exist -- it means nothing owned by "
                     + "it is currently ON SCREEN. TWO causes, needing different fixes: its panel "
                     + "may not be open (open it with vam_core_ui_panel), OR the plugin builds its UI "
                     + "OUTSIDE the customUI ancestry owner resolution walks, so its widgets have "
-                    + "no resolvable owner and NO owner filter can ever match them. MEASURED: "
-                    + "BrowserAssist is the second kind -- 205 active widgets an UNFILTERED tree "
-                    + "lists and every owner-scoped one misses. Drop the owner fields and use "
+                    + "no resolvable owner and no 'storable' or 'scope' filter can match them, "
+                    + "though an UNFILTERED tree lists them. Then drop the owner fields and use "
                     + "'keyword' on the label, or drive the plugin via vam_core_bindings, which "
                     + "does not depend on widgets at all.";
             }
@@ -2130,7 +2128,7 @@ namespace VamMcp
                         + "label IS its content -- so any edit changes it, including a successful "
                         + "set through this op. Your own write almost certainly invalidated this "
                         + "ref; that is expected, not a fault. Re-read the tree for a fresh ref, or "
-                        + "drive the owning param with set_param, which does not depend on what the "
+                        + "drive the owning param with vam_core_set_param, which does not depend on what the "
                         + "field displays");
                 // The label differs -- say so with both texts. It may be the widget's
                 // own text changing (a counter, a status) as much as a pooled row, so name both.
@@ -3005,8 +3003,8 @@ namespace VamMcp
                 + "registered param name), so the change is COSMETIC: the plugin that owns this "
                 + "field will not observe it, and it will be lost on the next repaint. This op "
                 + "cannot RE-DERIVE the backing param once the displayed text has diverged from the "
-                + "registered name -- but you were told it up front: `ui tree` reports it as "
-                + "`prefer.param` while the text still matches. Use set_param with that name; it "
+                + "registered name -- but vam_core_ui_tree reports it as "
+                + "`prefer.param` while the text still matches. Use vam_core_set_param with that name; it "
                 + "works regardless of what the field currently displays.",
                 failContent);
         }

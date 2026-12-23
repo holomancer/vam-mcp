@@ -288,8 +288,8 @@ namespace VamMcp
             content["readOnly"].AsBool = true;
             content["readOnlyMeans"] =
                 "NOTHING was played, stopped, muted, unmuted or re-volumed. This op has no write "
-                + "path: the plugin's lint gate bans VaM's audio mutators outright, and the hub "
-                + "publishes this as a READ with no write target.";
+                + "path: it calls none of VaM's audio mutators (a lint gate checks this file), and the "
+                + "hub publishes it as a READ with no write target.";
             content["pluginsMeans"] =
                 "Plugin storables whose param NAMES look like sound (a keyword heuristic, not a "
                 + "registry -- VaM has none), plus any audio-clip ACTIONS they register. Those "

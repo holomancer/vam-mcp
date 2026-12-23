@@ -66,7 +66,7 @@ def gate_view_op(
     """Gate a camera/view op for VR safety. Fail-closed on every VR hazard.
 
     ``vr_consent`` is the user's consent to move their viewpoint in VR: true only for the
-    separate `vam_core_camera_vr` tool, which the user's client asks about by name.
+    separate `vam_core_camera_vr` tool, which the user's client can ask about by name.
     ``auto_reset`` may be waived outside VR, and in VR only with ``vr_consent`` (the VR tool,
     whose prompt shows it): any other caller asking to skip it in VR is refused, not overridden.
     """
@@ -79,7 +79,7 @@ def gate_view_op(
             False,
             ErrorCategory.PERMISSION_DENIED,
             "in VR the view is put back after every call; to leave the user's view moved, use "
-            "vam_core_camera_vr with auto_reset:false, which the user's client asks them about",
+            "vam_core_camera_vr with auto_reset:false, which the user's client can ask them about",
         )
 
     if kind is ViewOpKind.NAV_RIG and not vr_consent:
@@ -87,7 +87,7 @@ def gate_view_op(
             False,
             ErrorCategory.PERMISSION_DENIED,
             "moving the view in VR moves the user's head; use vam_core_camera_vr, which the "
-            "user's client asks them about, and only when they asked for it",
+            "user's client can ask them about, and only when they asked for it",
             require_auto_reset=True,
         )
 

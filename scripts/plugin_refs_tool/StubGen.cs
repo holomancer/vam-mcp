@@ -739,7 +739,7 @@ static class StubGen
                 TypeDefinition b = SafeResolve(t.BaseType);
                 chain = b != null && !IsSelf(b) ? " : base(null, null, null)" : "";
                 if (b != null && IsSelf(b) && b.FullName != "System.Object" && !b.Methods.Any(m => m.IsConstructor && !m.IsStatic && m.Parameters.Count == 0 && (m.IsPublic || m.IsFamily || m.IsFamilyOrAssembly)))
-                    Warn(t.FullName + ": its base-class-library base " + b.FullName + " has no parameterless constructor");
+                    Warn(t.FullName + ": its base " + b.FullName + ", in the plugin's own assembly, has no parameterless constructor");
             }
             if (!t.IsValueType && !(t.IsAbstract && t.IsSealed))
                 o.Append(ind).Append("protected ").Append(Id(Bare(t.Name)))

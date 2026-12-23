@@ -1793,8 +1793,8 @@ class HubRouter:
 
     async def _clear_quarantine(self, name: str) -> dict[str, Any]:
         """Clear every plugin the bridge quarantined for blocking
-        VaM's main thread -- as a VaM restart does, without the restart. The client asks first
-        (vam_trust_plugin is gated by its name, and vam_invoke refuses it)."""
+        VaM's main thread -- as a VaM restart does, without the restart. The client can ask
+        first (vam_trust_plugin is gated by its name, and vam_invoke refuses it)."""
         try:
             reply = await self.dispatcher.transport.call("plugin_unquarantine", {}, timeout=5.0)
         except VamUnavailable as exc:
@@ -2719,7 +2719,7 @@ _META_TOOL_DESCRIPTIONS: dict[str, str] = {
         "Call a tool your client's cached list is missing, by name: {name, arguments} (see "
         "vam_list_tools). Same gates as a direct call. Not for the tools that exist so your "
         "client can ask about them (audio output, installs, plugin approval, the VR camera, the "
-        "human lease, VaM MCP updates): call those directly."
+        "human lease, web pages, VPB tag deletion, VaM MCP updates): call those directly."
     ),
     UPDATE_TOOL: (
         "Install, check for or roll back a VaM MCP release: the hub and VaM's plugin. check "
@@ -2900,13 +2900,22 @@ def hub_tool_definitions() -> list[ToolDefinition]:
                 },
             )
         )
+        must_state = [
+            said
+            for option, said in (
+                ("autoCheckpoint", "autoCheckpoint:false"),
+                ("merge", "merge:true"),
+            )
+            if option in spec.optional
+        ]
+        state = f" (state {' or '.join(must_state)})" if must_state else ""
         defs.append(
             _core_def(
                 name + _COMMIT_SUFFIX,
                 f"Commit {spec.wire_tool}",
                 f"COMMIT with the commit_token from {name}: "
                 f"{_IRREVERSIBLE_EFFECTS[spec.wire_tool]}. Name the target again; options you "
-                "leave out are the preview's (state autoCheckpoint:false or merge:true).",
+                f"leave out are the preview's{state}.",
                 {
                     "type": "object",
                     "properties": {**req_props, "commit_token": {"type": "string"}},

@@ -53,7 +53,7 @@ namespace VamMcp
         {
             for (int i = 0; i < _pendingReplies.Count; i++)
             {
-                try { _pendingReplies[i].Send(Err("internal", "the capture was abandoned: " + why)); }
+                try { _pendingReplies[i].Send(Err("internal", "the operation was abandoned: " + why)); }
                 catch (Exception) { }
             }
             _pendingReplies.Clear();

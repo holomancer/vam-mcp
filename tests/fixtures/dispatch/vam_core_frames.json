@@ -241,7 +241,7 @@
       "capacity": "5500",
       "hitchMs": "50",
       "maxSeconds": "10",
-      "meansWhat": "collecting one sample per rendered frame (wall clock between frames, the PerfMon times, a GC flag) until stop, maxSeconds, a full buffer or a lost hub link; status while running gives the cheap figures, stop gives percentiles and the worst frames",
+      "meansWhat": "collecting one sample per rendered frame (wall clock between frames, the PerfMon times, a GC flag) until stop, maxSeconds, a full buffer, the VaM lease being released or a lost hub link; status while running gives the cheap figures, stop gives percentiles and the worst frames",
       "started": "true"
      },
      "tool": "vam_core_frames"

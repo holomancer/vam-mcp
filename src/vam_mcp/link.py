@@ -66,7 +66,7 @@ class VamLink:
         self._news_clock = 0
         self._news_since = 0
         # The in-VaM update controls. ``_switches`` reads (auto_update,
-        # update_check) as the hub applies them now; ``_on_update`` answers a press. Both None:
+        # update_check) as they are set now; ``_on_update`` answers a press. Both None:
         # this hub offers no controls, and its heartbeat is the 1.1 one.
         self._switches: Callable[[], tuple[bool | None, bool]] | None = None
         self._on_update: Callable[[UpdateRequested], None] | None = None
@@ -307,7 +307,7 @@ class VamLink:
         switches = self._switches
         news = self._update_news
         if switches is not None:
-            # The switches as the hub applies them NOW (a file read, off the loop).
+            # The switches as they are set NOW (a file read, off the loop).
             try:
                 self._known_switches = await asyncio.to_thread(switches)
             except Exception as exc:  # noqa: BLE001 - the last ones read, rather than no beat

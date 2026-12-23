@@ -98,12 +98,11 @@ MERGES: dict[str, Merge] = {
         Merge(
             C + "ui_panel",
             "Open or close a panel",
-            "Open or close a VaM panel; touches nothing in the scene. open: session/scene show "
-            "the plugin list, or with 'storable' that plugin's own panel (others close first: "
-            "closedOthers); atom: built-in panels ('tab') or one plugin's panel; menu: a "
-            "main-menu 'tab'. A panel not showing is refused. close: plugin panels only, via "
-            "CloseUI (reply: closed; built-in panels stay); scope menu closes the main "
-            "menu.",
+            "Open or close a VaM panel; changes nothing but the selection. open: session/scene "
+            "show the plugin list (check tabShowing), or with 'storable' that plugin's own panel "
+            "(others close first: closedOthers); atom: built-in panels ('tab') or one plugin's; "
+            "menu: a main-menu 'tab'. A named panel not showing is refused. close: plugin panels "
+            "only, via CloseUI (built-ins stay); scope menu: the main menu.",
             {"open": C + "ui_activate", "close": C + "ui_close"},
         ),
         Merge(
@@ -141,12 +140,11 @@ MERGES: dict[str, Merge] = {
         Merge(
             C + "audio_output",
             "Change audio output",
-            "Mute or unmute audio, set a volume, or enable an audio device: the ONLY tool that "
-            "can, so the user's MCP client can ask them first. param: set the param, read back. "
-            "action: fire Unmute etc. "
-            "binding: a plugin's sound command. ui / click: a sound control in a panel. ramp: "
-            "fade a volume (vam_core_motion stops it). trigger: write a trigger that changes "
-            "sound. vam_core_audio_info reads the state.",
+            "Mute or unmute, set a volume, or enable an audio device: the only tool that sets "
+            "these directly (a scene, preset, plugin or button still can), so your MCP client can "
+            "ask first. param: set, read back. action: Unmute etc. binding: a plugin's sound "
+            "command. ui / click: a panel's sound control. ramp: fade a volume (vam_core_motion "
+            "stops it). trigger: write a sound trigger. vam_core_audio_info reads.",
             {
                 "param": C + "audio_param",
                 "action": C + "audio_action",

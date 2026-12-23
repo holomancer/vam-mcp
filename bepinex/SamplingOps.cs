@@ -176,7 +176,7 @@ namespace VamMcp
                     error = Err("item_missing",
                         "could not resolve both body parts ('" + partA + "' on " + uid
                         + ", '" + partB + "' on " + (atomB.uid ?? "?")
-                        + "). Use list_body_parts to see the real names.");
+                        + "). Use vam_core_list_body_parts to see the real names.");
                     return null;
                 }
                 var src = new ScalarSource();
@@ -596,9 +596,10 @@ namespace VamMcp
                         + "or shorten settleWindow.";
                 else if (untilStable && !becameStable)
                     content["meansWhat"] =
-                        "IT NEVER SETTLED within " + seconds.ToString("F1") + "s: the trailing "
-                        + window.ToString("F2") + "s still swings " + range.ToString("G4")
-                        + " (tolerance " + tolerance.ToString("G4") + "). Do NOT treat 'last' as "
+                        "IT NEVER SETTLED within " + seconds.ToString("F1") + "s: no "
+                        + window.ToString("F2") + "s stretch stayed within the tolerance ("
+                        + tolerance.ToString("G4") + "), and over the whole run the value ranged over "
+                        + range.ToString("G4") + ". Do NOT treat 'last' as "
                         + "the value -- it is one point on a moving curve. Either it is still "
                         + "converging (check netChange) or it is oscillating (check range vs "
                         + "netChange).";

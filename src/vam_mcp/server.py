@@ -93,7 +93,7 @@ def build_instructions(router: HubRouter) -> str:
         "(mode sample / until over time; hold: did a write survive to the drawn frame). "
         "vam_core_vam_log shows VaM's own Error Log (e.g. a "
         "plugin compile failure after vam_core_plugin mode reload).\n"
-        "6. POSING (live-verified; full list in docs/vam-posing-facts.md): apply a whole pose with "
+        "6. POSING (full list in docs/vam-posing-facts.md): apply a whole pose with "
         "vam_core_pose_apply -- one controller at a time gives a WRONG pose. Held controllers are "
         "springs, not welds; a hold spring is a param on the controller's own storable. Fingers "
         "are <Side>HandFingerControl params in degrees once <Side>HandControl.fingerControlMode "

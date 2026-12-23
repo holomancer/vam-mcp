@@ -14,7 +14,7 @@
     {
       "name": "the POSING section is dropped from the guide",
       "file": "src/vam_mcp/server.py",
-      "find": "    \"6. POSING (live-verified; full list in docs/vam-posing-facts.md): apply a whole pose with \"",
+      "find": "    \"6. POSING (full list in docs/vam-posing-facts.md): apply a whole pose with \"",
       "replace": "    \"6. (removed) \"",
       "within": "build_instructions"
     },

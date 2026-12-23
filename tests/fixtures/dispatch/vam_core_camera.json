@@ -2270,7 +2270,7 @@
     {
      "category": "permission_denied",
      "details": null,
-     "message": "vam_core_camera: moving the view in VR moves the user's head; use vam_core_camera_vr, which the user's client asks them about, and only when they asked for it (VR state undetectable; treated as VR)",
+     "message": "vam_core_camera: moving the view in VR moves the user's head; use vam_core_camera_vr, which the user's client can ask them about, and only when they asked for it (VR state undetectable; treated as VR)",
      "tool": "vam_core_camera",
      "type": "HubToolError"
     }
@@ -2281,7 +2281,7 @@
      "op": "gpu_info"
     }
    ],
-   "outcome": "HubToolError: vam_core_camera: moving the view in VR moves the user's head; use vam_core_camera_vr, which the user's client asks them about, and only when they ",
+   "outcome": "HubToolError: vam_core_camera: moving the view in VR moves the user's head; use vam_core_camera_vr, which the user's client can ask them about, and only when th",
    "results": [],
    "timeouts": [
     null

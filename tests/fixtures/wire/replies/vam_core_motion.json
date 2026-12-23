@@ -23,7 +23,7 @@
           "reply": {
             "content": {
               "engagement": "false",
-              "meansWhat": "Running on VaM's physics tick, off the serial lane. Poll action 'status'; it stops by itself at 'seconds', or on a grab/possession of the target, a scene load, the target going away, or the hub disconnecting.",
+              "meansWhat": "Running on VaM's physics tick, off the serial lane. Poll mode 'status'; it stops by itself at 'seconds', or on a grab/possession of the target, a scene load, the target going away, the VaM lease being released, or the hub disconnecting.",
               "profile": "sine",
               "restore": "true",
               "seconds": "1",

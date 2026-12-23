@@ -345,15 +345,14 @@ async def running_hub(
     # impersonate VaM, answering the agent's tool calls with whatever it liked. Loopback-only is not
     # authentication -- it only means the attacker has to be local, which is exactly the case
     # that matters for a desktop app.
-    # Nothing to copy by hand: THREE tiers, each for a stated reason:
-    #   1. an explicit VAM_MCP_TOKEN wins -- the operator pinned it deliberately;
-    #   2. otherwise, if the VaM root is known, PROVISION: mint a fresh token per start and write
-    #      it to `<root>/claude_mcp/bridge_info.json`, which the plugin reads. Nothing to paste,
-    #      and the token rotates every run instead of living forever in a config file. That
-    #      carrier is written for a PINNED token too whenever the root is known, carries the hub's
-    #      pid, and goes when the hub stops (`_provision_token`): the plugin reads it FIRST, so a
-    #      stale one would shadow every later token;
-    #   3. otherwise generate it and SAY how to connect -- never the token itself.
+    # The token has TWO sources: an explicit VAM_MCP_TOKEN wins (the operator pinned it), else one
+    # is generated for this run, so it rotates instead of living forever in a config file.
+    #
+    # Nothing to copy by hand: when the VaM folder is known, `_provision_token` writes the token to
+    # `<root>/claude_mcp/bridge_info.json`, which the plugin reads (a PINNED token only when
+    # VAM_MCP_VAM_ROOT names the folder). That carrier holds the hub's pid and goes when the hub
+    # stops: the plugin reads it FIRST, so a stale one would shadow every later token. With no
+    # folder known, the hub SAYS how to connect -- never the token itself.
     token = token_from_env(env)
     generated = not token
     if generated:
@@ -393,8 +392,8 @@ async def running_hub(
         )
     except BaseException:
         # The hub lost the port. Its op-queue worker is already running and nothing else will end
-        # it: dropped while pending, asyncio logs an ERROR when the collector finds it (seen on CI
-        # with Python 3.11), once per bind attempt.
+        # it: dropped while pending, asyncio logs an ERROR when the collector finds it, once per
+        # bind attempt.
         await _close_hub(hub)
         raise
     logger.info("VaM MCP hub listening on 127.0.0.1:%d", listen_port)
@@ -662,7 +661,7 @@ def _provision_token(
         self-provisioning is on (the switch that lets the hub touch the game folder), and named in
         a warning when it is off -- the documented "pin a token" route would otherwise fail;
       * a carrier write that fails removes the stale carrier (or names it), so the config wins;
-        with a NAMED root and a generated token, the token then goes to the config, as before.
+        with a NAMED root and a generated token, the token then goes to the config.
     """
     from vam_mcp import configure
 
@@ -827,8 +826,8 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     With NO arguments it SERVES, because that is how an MCP client launches it. Arguments select a
     command-line subcommand instead (`vam_mcp.cli`). Approving a plugin is possible either way:
-    there, or through `vam_trust_plugin`, which the user's MCP client asks about and `vam_invoke`
-    refuses.
+    there, or through `vam_trust_plugin`, which the user's MCP client can gate by name and
+    `vam_invoke` refuses.
     """
     args = list(sys.argv[1:] if argv is None else argv)
     # The config file joins the environment before anything reads a setting, so every loader
