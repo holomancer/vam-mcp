@@ -2926,9 +2926,9 @@ public class JSONStorableUrl
     string _val;
 }
 
-// Real members (JSONStorableVector3): `P Vector3 val`, `P Vector3 min`, `P Vector3 max`,
-// `P Boolean constrained`. VaM's own users: HairSimControl 'wind' and ClothSimControl 'force'
-// (Cecil scan for `newobj JSONStorableVector3`), plus any plugin.
+// Real members (JSONStorableVector3): properties `val`, `min`, `max` (Vector3)
+// and `constrained` (bool). VaM's own users: HairSimControl 'wind' and ClothSimControl 'force'
+// (found by searching VaM's bytecode for `newobj JSONStorableVector3`), plus any plugin.
 //
 // THE CLAMP IS MODELLED FROM IL, QUIRK INCLUDED: `InternalSetVal` clamps x, y AND z all to
 // [_min.x, _max.x] when constrained -- y and z do not use their own bounds. A stub that clamped each

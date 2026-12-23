@@ -1,4 +1,4 @@
-# VaM MCP
+# Developing VaM MCP
 
 **An MCP server that lets any AI agent understand and drive [Virt-A-Mate](https://hub.virtamate.com/).**
 
@@ -150,8 +150,7 @@ format is specified in [docs/lease/SPEC.md](lease/SPEC.md).
 `pip install --user` usually leaves `vam-mcp` off it, so a bare `vam-mcp` can fail to start with
 only a generic error. Point at the Python that has VaM MCP installed and run the module.
 
-For **Claude Desktop** there is also an extension bundle, tested on a fresh VaM install on
-2026-12-04; the `claude_desktop_config.json` entry below is untested (see
+For **Claude Desktop** there is also an extension bundle, tested on a fresh VaM install; the `claude_desktop_config.json` entry below is untested (see
 [docs/SUPPORT.md](SUPPORT.md)). Every tool starts at "Needs approval"; the extension's
 page groups the read-only ones, so Settings > Desktop app > Extensions > Manage > VaM MCP, then
 Read-only tools > Always allow, lets the reading tools through while everything else still asks.
@@ -667,6 +666,7 @@ CI ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)) runs on Windows w
 every pull request to `main`, with no VaM:
 
 - ruff, strict mypy and the Python tests;
+- the hygiene check, which refuses internal references;
 - the source lint, which refuses APIs VaM's sandbox or this project bans, and the tool-surface budget;
 - a compile check of the plugin against a committed stub of VaM's API, the plugin's C# tests, and
   those of the helper library and sample plugin;
@@ -678,6 +678,26 @@ Python 3.11 is supported but not run in CI, so run the gates on it locally. The 
 plugin's build with the recorded one (`tests/test_plugin_refs.py`) needs one exact .NET SDK and is
 skipped in CI; the release workflow installs that SDK and makes the same check. What a real VaM does
 is checked live, through the MCP tools.
+
+### Live scripts and images
+
+These need a running VaM. Each one's docstring says how to run it and what it changes:
+
+- over the bridge port, with the shared hub stopped: `scripts/live_verify.py`,
+  `scripts/safety_model_live.py`, `scripts/ui_live.py`, `scripts/batch_paged_reads_live.py`,
+  `scripts/ba_control_live.py`, `scripts/plugin_watchdog_live.py`,
+  `scripts/client_and_withdrawal_live.py`, `scripts/impostor_hub.py`;
+- through the hub: `scripts/live_smoke.py` and `scripts/smoke_probe.py`;
+- on a test VaM folder: `scripts/live_update_e2e.py`.
+
+`tests/fixtures/vam/` holds plugins to load into VaM by hand. `VamMcpOversizeFixture.cs` checks
+that a manifest over the size limit is skipped without hiding the other plugins' tools.
+
+| images | made by |
+|---|---|
+| `branding/logo_128.png`, `logo_256.png`, `logo_512.png`, `logo_1024.png` | `branding/icon-gen/gen_logo.py` |
+| `branding/hub/01_how_it_connects.png` | `branding/hub/gen_diagram.py`, which pastes `logo_256.png` |
+| `branding/hub/02_hub_rejection.webp` | a screenshot, no script |
 
 ## License
 

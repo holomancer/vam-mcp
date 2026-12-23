@@ -165,8 +165,8 @@ class TestScan:
     def test_a_multi_file_plugins_COMPONENTS_are_not_listed_as_plugins(
         self, tmp_path: Path
     ) -> None:
-        # MEASURED: classifying every .cs gave 17,111 "plugins" across the real library, mostly
-        # components that cannot be loaded on their own. The .cslist is the entry point; a caller
+        # Classifying every .cs would list a multi-file plugin's components as plugins; they cannot
+        # be loaded on their own. The .cslist is the entry point; a caller
         # searching for a plugin should not have to guess which of nine .cs files to load.
         var = make_var(
             tmp_path / "Creator.Plug.1.var",

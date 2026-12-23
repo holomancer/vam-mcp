@@ -27,7 +27,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [windows-latest]
-        # One interpreter, to keep runs short: 3.12, the one the Desktop bundle pins and users run
+        # One interpreter, to keep runs short: 3.12, the one the Claude Desktop extension pins; the release zip carries 3.14
         # (build_mcpb.PYTHON_PIN). 3.11, the oldest supported, is checked locally (AGENTS.md, "The
         # local gates").
         python-version: ["3.12"]

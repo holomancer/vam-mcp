@@ -83,7 +83,7 @@ def test_each_rule_fires_on_its_positive_case(tmp_path: Path, line: str, rule: s
         "https://example.com/x",
         "noreply@localhost",
         "git@github.com:holomancer/vam-mcp.git",
-        "1.1.0 - 2026-12-13",
+        "protocol revision 2026-07-28",
         "C:\\Users\\<you>\\x",
         "a personal scene, no personality",
         "a code review",
@@ -96,6 +96,11 @@ def test_each_rule_fires_on_its_positive_case(tmp_path: Path, line: str, rule: s
 def test_legitimate_text_is_not_a_hit(tmp_path: Path, line: str) -> None:
     make_repo(tmp_path, {"README.md": "# r\n", "doc.md": line + "\n"})
     assert scan(root=tmp_path) == []
+
+
+def test_a_date_in_a_markdown_file_is_found(tmp_path: Path) -> None:
+    make_repo(tmp_path, {"docs/a.md": "Tested on 2026-10-08.\n", "a.json": '"2026-10-08"\n'})
+    assert scan(root=tmp_path) == [Hit("docs/a.md", 1, "date", "Tested on 2026-10-08.")]
 
 
 def test_a_changelog_release_heading_is_not_a_hit(tmp_path: Path) -> None:

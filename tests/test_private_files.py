@@ -713,7 +713,7 @@ class TestEverySpelling:
         await rig.refused(drive(rig.vam) + "claude_mcp", names="claude_mcp", **INTO)
         await rig.refused(_short(rig.store) + "\\old.zip", names="claude_mcp", **INTO)
 
-    def test_a_private_folder_made_after_the_check_began(self, rig: Rig) -> None:
+    def test_a_private_folder_made_after_the_check_began_is_refused(self, rig: Rig) -> None:
         rig.store.rename(rig.tmp / "later")
         private = private_files.PrivateFiles(rig.vam, ValueError)
         (rig.tmp / "later").rename(rig.store)
@@ -1147,7 +1147,7 @@ class TestALiveTokenAnywhere:
         before = rig.snapshot()
         await self._refused(rig, await rig.call({"file": str(source), **args}), before)
 
-    async def test_is_refused_in_a_sound(self, rig: Rig) -> None:
+    async def test_a_live_token_in_a_sound_is_refused(self, rig: Rig) -> None:
         rig.log.set_level(logging.DEBUG)
         source = _write(rig.elsewhere / "nice.wav", CLEAN_WAV + _claude(TOKEN).encode())
         before = rig.snapshot()

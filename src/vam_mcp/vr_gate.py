@@ -8,7 +8,8 @@ motion sickness at best, a fall hazard at worst. The rules:
 1. **Nav-rig gating** -- while VR is active, any op that moves the navigation rig / player viewpoint
    needs the user's consent, which is the client's prompt on the separate `vam_core_camera_vr` tool.
    Ops that only move the *scene* camera or read state are unaffected. The camera op in `core_tools`
-   passes only READ and NAV_RIG; nothing passes SCENE_CAMERA today.
+   passes only READ and NAV_RIG; SCENE_CAMERA is the kind for an op that moves
+   only the scene camera.
 2. **Auto-reset-view guarantee** -- a camera op that moves the view is followed by a restore of the
    pre-op view, so the agent does not leave the user's view moved. In VR only `vam_core_camera_vr`
    may opt out (its client prompt, showing auto_reset:false, is the consent); on desktop it is the
@@ -17,7 +18,7 @@ motion sickness at best, a fall hazard at worst. The rules:
    op failed.
 3. **Frame budget** -- refuses an op whose caller passes an `estimated_frame_ms` over the budget:
    dropping frames in a headset is itself a comfort hazard. No tool passes one today, so nothing is
-   refused for frame time yet.
+   refused for frame time.
 
 Pure policy (no VaM, no Unity): the camera op in `core_tools` supplies ``vr_active`` from the
 runtime and calls :func:`gate_view_op` before dispatching. Testable with zero VaM. ASCII-only.
@@ -107,7 +108,8 @@ def gate_view_op(
 class ViewRestore:
     """Records a pre-op view so the agent never leaves the user's viewpoint moved (rule 2).
 
-    Not used by the hub today: the camera op restores through the bridge (see rule 2).
+    For a view op that restores in Python; the hub's camera op restores through the bridge instead
+    (see rule 2).
 
     Usage: ``capture`` before the op, ``restore`` after -- ALWAYS, including on failure (the caller
     puts it in a ``finally``). ``restored`` reports whether the guarantee was honoured, so a live

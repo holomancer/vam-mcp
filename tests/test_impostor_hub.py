@@ -262,7 +262,7 @@ def test_an_update_only_ack_with_a_wrong_proof_that_links_fails() -> None:
     results, logs = _good()
     results[UO_WRONG] = {"dropped": False, "framesSeen": ["heartbeat"]}
     assert _failed(results, logs) == {"an_update_only_ack_with_a_WRONG_proof_is_DROPPED_unanswered"}
-    # Dropped, but only after answering: still a failure (the data must be poisoned, rule 4).
+    # Dropped, but only after answering: still a failure (poisoned data, evidence rule 4).
     results, logs = _good()
     results[UO_WRONG] = {"dropped": True, "framesSeen": ["heartbeat"]}
     assert _failed(results, logs) == {"an_update_only_ack_with_a_WRONG_proof_is_DROPPED_unanswered"}
@@ -297,7 +297,7 @@ def test_a_plain_ack_that_both_skews_and_links_for_updates_fails() -> None:
 
 def test_a_variant_that_never_ran_fails_its_log_check() -> None:
     # A readable log with nothing for the variant: it never dialled in, so no log check of it
-    # can pass (a "no update-only line" that could not have failed is no evidence, rule 7).
+    # can pass (a "no update-only line" that could not have failed is no evidence, evidence rule 7).
     results, logs = _good()
     del logs[UO_WRONG]
     assert "an_update_only_ack_with_a_WRONG_proof_never_links_for_updates" in _failed(results, logs)

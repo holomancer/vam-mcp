@@ -14,8 +14,6 @@ dist/
 build/
 
 # Node
-node_modules/
-*.tsbuildinfo
 
 # OS / editor
 .DS_Store

@@ -7,7 +7,7 @@
 Give your AI assistant of choice full control over VaM.
 
 ## How to install
-`Replace C:\VaM with your own VaM folder. If its path has a space in it, put each path in single quotes and & first in PowerShell, like & 'D:\My Games\VaM\vam-mcp\python\python.exe' 'D:\My Games\VaM\vam-mcp\boot.py' doctor.`
+Replace `C:\VaM` with your own VaM folder. If its path has a space in it, put each path in single quotes and `&` first in PowerShell, like `& 'D:\My Games\VaM\vam-mcp\python\python.exe' 'D:\My Games\VaM\vam-mcp\boot.py' doctor`.
 
 <details>
 <summary>Let your agent install VaM MCP</summary>
@@ -91,7 +91,7 @@ Type `/mcp` in Gemini CLI to see it. Gemini only starts it in a folder you've tr
 </details>
 
 ## What it is
-VaM MCP gives your AI agents 81 tools to control VaM with (85 with VPB). The MCP server itself doesn't contain an agent, so on its own it does nothing. Think of it as an API for every part of VaM, from scenes, looks and poses to lights, the camera, VaM's own menus, your plugins and the Hub, with some extra non-agentic smarts built in. It can take screenshots too, so your agent can look at what it did instead of asking you. You'll still have to teach your agent how to do a good job. I'm working on some skills for that as well, but they'll come later.
+VaM MCP gives your AI agents 81 tools to control VaM with (85 with VPB). The MCP server itself doesn't contain an agent, so on its own it does nothing. Think of it as an API for every part of VaM, from scenes, looks and poses to lights, the camera, VaM's own menus, your plugins and the Hub, with some extra non-agentic smarts built in. It can take screenshots too, so your agent can look at what it did instead of asking you. You'll still have to teach your agent how to do a good job.
 
 VaM MCP has two parts: an MCP server that runs on your PC and speaks MCP, the standard your AI app uses to call outside tools, and a BepInEx plugin inside VaM that the server talks to, so it can read and control VaM directly.
 
@@ -108,14 +108,6 @@ VaM MCP has two parts: an MCP server that runs on your PC and speaks MCP, the st
 <summary>Benchmark VaM on your PC and test the performance fixes</summary>
 
 *"Baseline VaM on my PC with MacGruber's Benchmark. Load it from its package, take my session plugins out for that run only, because the benchmark won't start with them, and record every frame time alongside it, not just the average FPS, so hitches show up. Then test the CPU Performance Patch and each of my BepInEx plugins one at a time against that baseline. Swap DLLs only with VaM closed and keep backups. Tell me what actually helps and what doesn't."*
-
-</details>
-
-<details>
-<summary>Set up possession for a scene</summary>
-
-*"Set up Possession Manager in this scene so the tracker on my fleshlight drives her hips, and make that profile the scene's default. Use the plugin's own screens, check each link lands on the right controller, then reload the scene and confirm the default gets picked."*
-Needs my Possession Manager plugin.
 
 </details>
 

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 """Render the VaM MCP logo: two lines of plain type, white on black, as square PNGs.
 
 usage: python branding/icon-gen/gen_logo.py   (writes branding/logo_<size>.png)

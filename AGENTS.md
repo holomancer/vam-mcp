@@ -27,6 +27,11 @@ hold for them too.
 - Never name a file, record or tool that a reader of the repo cannot get, or what one person has installed.
 - Looks, scenes, packages and creators in tests and examples are made up. Real ones do not appear. A
   public plugin is named only where the text is about that plugin.
+- An image follows the same rules as text, is made by a committed script and shows no private page
+  (the README's Hub ticket is there on purpose).
+- A recording gets made-up times, process ids, paths and packages.
+- No default path or count that comes from one PC.
+- "Rule N" names its list, as in "evidence rule 2".
 - A plan, a design note, a backlog or a list of findings does not belong in the repo. Put it in a
   GitHub issue, in the pull request, or in `AGENTS.local.md`, which git ignores.
 
@@ -207,9 +212,9 @@ python scripts/build_plugin.py --check                                 # compile
 .venv/Scripts/python.exe scripts/reflection_names.py --vam-root <VaM>  # reflected names still exist
 ```
 
-`stub_freshness` reads the VaM in `VAM_MCP_VAM_ROOT` with the repo's own reader
-(`scripts/reflection_names_tool`), so it needs a .NET SDK too. Without VaM or an SDK it reports SKIPPED;
-when the reader fails, it exits 2, CANNOT GRADE. It grades the stand-in with the SDK
+`stub_freshness` reads the VaM in `VAM_MCP_VAM_ROOT`, else the one it detects, with the repo's own
+reader (`scripts/reflection_names_tool`), so it needs a .NET SDK too. Without VaM or an SDK it reports
+SKIPPED; when the reader fails, or it cannot pick one VaM, it exits 2, CANNOT GRADE. It grades the stand-in with the SDK
 `bepinex/refs/stand-in.json` names, against the stock VaM it was recorded from. On a patched install it
 needs the stock files (`VAM_MCP_STOCK_DIR`, or the patcher's `.bak` beside them), or it exits 2 as well
 ([bepinex/refs/README.md](bepinex/refs/README.md)).

@@ -76,11 +76,11 @@ def test_contributing_says_the_sign_off_is_checked_by_the_maintainer() -> None:
 def test_the_development_and_support_docs_agree_on_which_claude_desktop_route_was_tested() -> None:
     # The .mcpb extension was tested; the hand-written config entry was not.
     support = _flat("docs/SUPPORT.md")
-    assert "The `.mcpb` extension, Windows, 2026-12-04" in support
+    assert "The `.mcpb` extension, Windows:" in support
     assert "`claude_desktop_config.json` entry has not been checked" in support
     readme = _flat("docs/DEVELOPMENT.md")
     section = readme.split("For **Claude Desktop**", 1)[1][:1500]
-    assert "tested on a fresh VaM install on 2026-12-04" in section
+    assert "tested on a fresh VaM install;" in section
     assert "`claude_desktop_config.json` entry below is untested" in section
 
 
