@@ -26,13 +26,11 @@ from vam_mcp.auth import (
     HandshakeResult,
     HandshakeVerifier,
     build_hub_ack,
-    check_http_origin,
     generate_nonce,
     generate_token,
     prove_token,
     provision,
     read_bridge_info,
-    verify_handshake,
     verify_proof,
     write_bridge_info,
 )
@@ -85,12 +83,20 @@ def test_verify_proof_rejects_wrong_token_challenge_or_proof() -> None:
     assert not verify_proof(tok, challenge, "")
 
 
-# --- stateless handshake crypto (verify_handshake) ------------------------------------------------
+# --- handshake crypto -----------------------------------------------------------------------------
+
+
+def _verify_once(
+    payload: Mapping[str, object], *, expected_token: str, expected_protocol: str
+) -> HandshakeResult:
+    """One frame through a fresh verifier that offers no update-only link."""
+    verifier = HandshakeVerifier(expected_token, expected_protocol, clock=lambda: NOW)
+    return verifier.verify(payload)
 
 
 def test_handshake_proof_path_authenticates() -> None:
     tok = generate_token()
-    res = verify_handshake(_proof_handshake(tok), expected_token=tok, expected_protocol=PROTOCOL)
+    res = _verify_once(_proof_handshake(tok), expected_token=tok, expected_protocol=PROTOCOL)
     assert res.ok and res.role == "vam" and res.reason is None
 
 
@@ -98,7 +104,7 @@ def test_handshake_refuses_a_direct_token() -> None:
     # Token on the wire, no replay resistance: never a credential.
     tok = generate_token()
     payload = {"protocol": PROTOCOL, "role": "vam", "token": tok}
-    assert not verify_handshake(payload, expected_token=tok, expected_protocol=PROTOCOL).ok
+    assert not _verify_once(payload, expected_token=tok, expected_protocol=PROTOCOL).ok
 
 
 def test_handshake_rejects_forged_proof() -> None:
@@ -111,27 +117,27 @@ def test_handshake_rejects_forged_proof() -> None:
         "ts": ts,
         "proof": prove_token(generate_token(), f"{nonce}.{ts}"),
     }
-    assert not verify_handshake(payload, expected_token=tok, expected_protocol=PROTOCOL).ok
+    assert not _verify_once(payload, expected_token=tok, expected_protocol=PROTOCOL).ok
 
 
 def test_handshake_fails_closed_when_hub_token_not_provisioned() -> None:
     # A proof made with the empty token: what an unprovisioned hub would otherwise accept.
-    res = verify_handshake(_proof_handshake(""), expected_token="", expected_protocol=PROTOCOL)
+    res = _verify_once(_proof_handshake(""), expected_token="", expected_protocol=PROTOCOL)
     assert not res.ok and res.reason == "hub token not provisioned"
 
 
 def test_handshake_rejects_protocol_and_role_mismatch() -> None:
     tok = generate_token()
-    assert not verify_handshake(
+    assert not _verify_once(
         _proof_handshake(tok, protocol="999"), expected_token=tok, expected_protocol=PROTOCOL
     ).ok
     bad_role = {**_proof_handshake(tok), "role": "attacker"}
-    assert not verify_handshake(bad_role, expected_token=tok, expected_protocol=PROTOCOL).ok
+    assert not _verify_once(bad_role, expected_token=tok, expected_protocol=PROTOCOL).ok
 
 
 def test_handshake_rejects_missing_credential() -> None:
     tok = generate_token()
-    res = verify_handshake(
+    res = _verify_once(
         {"protocol": PROTOCOL, "role": "vam"}, expected_token=tok, expected_protocol=PROTOCOL
     )
     assert not res.ok
@@ -147,7 +153,7 @@ def test_handshake_never_raises_on_hostile_payload() -> None:
         {"protocol": PROTOCOL, "role": "vam", "nonce": 5, "ts": "1", "proof": "x"},
         {"protocol": PROTOCOL, "role": "vam", "nonce": "n", "proof": "x"},  # ts missing -> mistyped
     ):
-        res = verify_handshake(payload, expected_token=tok, expected_protocol=PROTOCOL)
+        res = _verify_once(payload, expected_token=tok, expected_protocol=PROTOCOL)
         assert not res.ok
 
 
@@ -281,11 +287,10 @@ def test_a_protocol_equal_peer_is_never_update_only() -> None:
     assert res.ok and res.update_only is False
 
 
-def test_the_stateless_check_alone_never_opens_an_update_only_link() -> None:
-    # Without freshness and the single-use nonce a proof is replayable: only the verifier, which
-    # has both, may say update-only. The stateless check says what 1.1 said.
+def test_a_verifier_that_offers_no_update_link_refuses_another_protocol() -> None:
+    # What 1.1 said to the same frame.
     tok = generate_token()
-    res = verify_handshake(
+    res = _verify_once(
         _proof_handshake(tok, protocol=OTHER), expected_token=tok, expected_protocol=PROTOCOL
     )
     assert not res.ok and res.reason == "protocol mismatch" and res.update_only is False
@@ -295,14 +300,14 @@ def test_the_stateless_check_alone_never_opens_an_update_only_link() -> None:
     "change",
     [{"role": "hub"}, {"proof": "00" * 32}, {"proof": None, "nonce": None, "ts": None}],
 )
-def test_the_stateless_check_tells_another_protocol_protocol_mismatch_whatever_else_failed(
+def test_without_the_offer_another_protocol_is_a_mismatch_whatever_else_failed(
     change: dict[str, object],
 ) -> None:
     # What 1.1 said to the same frame: it checked the protocol first.
     tok = generate_token()
     frame = {**_proof_handshake(tok, protocol=OTHER), **change}
     frame = {k: v for k, v in frame.items() if v is not None}
-    res = verify_handshake(frame, expected_token=tok, expected_protocol=PROTOCOL)
+    res = _verify_once(frame, expected_token=tok, expected_protocol=PROTOCOL)
     assert not res.ok and res.reason == "protocol mismatch" and res.update_only is False
 
 
@@ -423,57 +428,6 @@ def test_hub_ack_lets_the_plugin_authenticate_the_hub() -> None:
     assert ack["role"] == "hub" and ack["protocol"] == PROTOCOL
     assert verify_proof(tok, client_nonce, ack["proof"])
     assert not verify_proof(generate_token(), client_nonce, ack["proof"])
-
-
-# --- Origin/Host allowlist (DNS-rebinding defense) ------------------------------------------------
-
-
-def test_origin_allows_loopback_host_with_present_loopback_origin() -> None:
-    for host in ("127.0.0.1:8760", "localhost:8760", "[::1]:8760"):
-        assert check_http_origin({"Host": host, "Origin": "http://localhost:8760"}, port=8760).ok, (
-            host
-        )
-
-
-def test_origin_rejects_foreign_or_missing_host() -> None:
-    o = "http://localhost:8760"
-    assert not check_http_origin({"Origin": o}, port=8760).ok  # missing Host
-    assert not check_http_origin({"Host": "evil.com:8760", "Origin": o}, port=8760).ok
-    assert not check_http_origin({"Host": "192.168.1.5:8760", "Origin": o}, port=8760).ok
-    assert not check_http_origin({"Host": "127.0.0.1:9999", "Origin": o}, port=8760).ok  # port
-
-
-def test_origin_null_or_absent_is_refused_by_default() -> None:
-    assert not check_http_origin({"Host": "127.0.0.1:8760", "Origin": "null"}, port=8760).ok
-    assert not check_http_origin({"Host": "127.0.0.1:8760"}, port=8760).ok  # absent Origin
-    # A foreign present Origin is always refused.
-    assert not check_http_origin(
-        {"Host": "127.0.0.1:8760", "Origin": "http://evil.com"}, port=8760
-    ).ok
-
-
-def test_absent_origin_allowed_only_when_token_gated() -> None:
-    # Non-browser MCP clients omit Origin; allowed only under allow_no_origin (caller checks token).
-    assert check_http_origin({"Host": "127.0.0.1:8760"}, port=8760, allow_no_origin=True).ok
-    # null (opaque) is refused even under allow_no_origin -- it is a browser signal, not absence.
-    assert not check_http_origin(
-        {"Host": "127.0.0.1:8760", "Origin": "null"}, port=8760, allow_no_origin=True
-    ).ok
-
-
-def test_origin_headers_are_case_insensitive() -> None:
-    assert check_http_origin(
-        {"host": "127.0.0.1:8760", "ORIGIN": "http://127.0.0.1:8760"}, port=8760
-    ).ok
-
-
-def test_authority_parser_rejects_malformed_forms() -> None:
-    o = "http://localhost:8760"
-    # bracketed IPv6 with trailing garbage must not slip through as a wildcard-port loopback.
-    assert not check_http_origin({"Host": "[::1]evil", "Origin": o}, port=8760).ok
-    assert not check_http_origin({"Host": "[::1]@evil.com", "Origin": o}, port=8760).ok
-    # bare trailing colon (empty port) is not a wildcard.
-    assert not check_http_origin({"Host": "127.0.0.1:", "Origin": o}, port=8760).ok
 
 
 # --- bridge-info provisioning (zero-copy-paste channel) -------------------------------------------

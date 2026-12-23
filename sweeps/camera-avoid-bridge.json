@@ -221,7 +221,7 @@
     {
       "name": "an ignored surface under the camera need not span the aim",
       "file": "bepinex/CameraOps.cs",
-      "find": "                if (d < rise && !SpansAim(aim, top, AtomOf(found[i].Value), aim.y + d, subjects))\n                    continue;",
+      "find": "                if (d < rise && !SpansAim(aim, top, AtomOf(found[i].Value), aim.y + d))\n                    continue;",
       "replace": "",
       "within": "CeilingOver"
     },

@@ -1,4 +1,4 @@
-"""Hub install guardrail: the declared-size check, the optional scan hook and the install ledger.
+"""Hub install guardrail: the declared-size check, the optional scan hook.
 
 There is no hash verification: the Hub API publishes no hash, so requiring one would refuse every
 real install. The scan hook is OPTIONAL and defaults to off -- VaM scans nothing, and this project
@@ -11,7 +11,6 @@ from vam_mcp.errors import ErrorCategory
 from vam_mcp.install_guard import (
     InstallDecision,
     InstallDenial,
-    InstallLedger,
     InstallRequest,
     authorize_install,
 )
@@ -76,21 +75,3 @@ def test_a_response_with_NO_declared_size_fails_closed() -> None:
     no_size = InstallRequest("Pkg.1", "src", 0)
     d = authorize_install(no_size, actual_size=0)
     assert d.denial is InstallDenial.NO_PROVENANCE
-
-
-# --- the install ledger ------------------------------------------------------------------------
-
-
-def test_a_freshly_installed_package_is_recorded_with_its_enabled_flag_unset() -> None:
-    ledger = InstallLedger()
-    ledger.record_installed("Creator.Package.1")
-    assert ledger.is_installed("Creator.Package.1")
-    assert not ledger.is_enabled("Creator.Package.1")  # unset until enable() is called
-    assert ledger.enable("Creator.Package.1")
-    assert ledger.is_enabled("Creator.Package.1")
-
-
-def test_enabling_a_never_installed_package_is_refused() -> None:
-    ledger = InstallLedger()
-    assert not ledger.enable("Ghost.Pkg.1")
-    assert not ledger.is_enabled("Ghost.Pkg.1")

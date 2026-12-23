@@ -463,13 +463,6 @@ static class StubGen
                     break;
             }
         }
-        // The base class's constructor needs nothing here (this block has no effect): Ctors gives every
-        // non-static class one to chain to.
-        if (!t.IsInterface && !t.IsValueType && t.BaseType != null)
-        {
-            TypeDefinition b = SafeResolve(t.BaseType);
-            if (b != null && !IsSelf(b) && _need.ContainsKey(b)) { }
-        }
     }
 
     internal const string ExtensionAttribute = "System.Runtime.CompilerServices.ExtensionAttribute";
@@ -493,7 +486,6 @@ static class StubGen
     {
         readonly string _asm;
         public readonly HashSet<string> Deps = new HashSet<string>(StringComparer.Ordinal);
-        readonly StringBuilder _o = new StringBuilder();
 
         public Writer(string asm) { _asm = asm; }
 

@@ -749,7 +749,7 @@ namespace VamMcp
             {
                 float d = found[i].Key;
                 if (d >= nearest) continue;
-                if (d < rise && !SpansAim(aim, top, AtomOf(found[i].Value), aim.y + d, subjects))
+                if (d < rise && !SpansAim(aim, top, AtomOf(found[i].Value), aim.y + d))
                     continue;
                 nearest = d;
                 best = found[i].Value;
@@ -763,7 +763,7 @@ namespace VamMcp
         }
 
         // Does `owner` stand over the aim within CeilingSpanM of height `y`?
-        bool SpansAim(Vector3 aim, float top, Atom owner, float y, List<Atom> subjects)
+        bool SpansAim(Vector3 aim, float top, Atom owner, float y)
         {
             if (owner == null) return false;
             int n;
@@ -1230,9 +1230,9 @@ namespace VamMcp
             string mode = (args["mode"].Value ?? "place").ToLowerInvariant();
             // A view-set capture places the camera over several frames. Any other
             // move in between would be saved under the next angle's label and then overridden, so
-            // it is refused; a `reset` -- which the hub sends when it stops waiting (timeout, hard
-            // stop) -- STOPS the capture, which restores the rig offset, then the view, then
-            // the UI. Reading the pose is harmless and allowed.
+            // it is refused; a `reset` -- which the hub sends when it stops waiting (a timeout) --
+            // STOPS the capture, which restores the rig offset, then the view, then the UI. Reading
+            // the pose is harmless and allowed.
             if (_viewSetCapturing && mode != "get" && CaptureLaneStuck()) ReclaimCaptureLane();
             if (_viewSetCapturing && mode != "get")
             {

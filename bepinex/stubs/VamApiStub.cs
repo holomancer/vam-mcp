@@ -3279,7 +3279,7 @@ public class JSONStorable : UnityEngine.MonoBehaviour
     /// <summary>
     /// Frame at which the catalog stops LISTING its bool params, while any reference already handed
     /// out keeps answering. This models a failure VaM has: the op activates through the
-    /// bool param, and afterwards content-status finds no param for the item at all.
+    /// bool param, and afterwards the catalog lists no param for the item at all.
     /// </summary>
     public int Stub_BoolParamsVanishAtFrame;
 
@@ -4431,7 +4431,7 @@ public class SuperController : UnityEngine.MonoBehaviour
     }
 
     // VaM's own animation freeze -- the lever that makes a capture deterministic enough for a
-    // golden comparison. The setter and the property are SEPARATE members in the real API, and
+    // comparison of two captures. The setter and the property are SEPARATE members in the real API, and
     // the op reads the property back rather than trusting the call, so the stub models both.
     //
     // `freezeAnimation` is NOT a field read -- it is an AGGREGATE, and modelling it as a plain
@@ -5273,7 +5273,7 @@ public class DAZCharacterSelector : JSONStorable
             merged.AddRange(Stub_PendingClothing);
             // A rebuild surfaces BOTH halves. Real VaM creates the catalog entry and the per-item
             // toggle in the same InitClothingItems pass, and the two are read by different callers:
-            // wear_item resolves through the catalog, content-status answers out of
+            // wear_item resolves through the catalog, its worn check answers out of
             // GetBoolParamNames. Modelling only the catalog would fail a test for a reason that
             // does not exist in VaM -- the stub would be missing the coupling, not the plugin.
             for (int i = 0; i < Stub_PendingClothing.Count; i++)
@@ -5837,18 +5837,6 @@ namespace MVR.FileManagement
         public static int Stub_EntryDelayFrames = Stub_DefaultEntryDelayFrames;
         public const int Stub_DefaultEntryDelayFrames = 2;
 
-        /// <summary>
-        /// Make UnregisterPackage a NO-OP, so the "it did not actually take" branch is reachable.
-        /// </summary>
-        /// <remarks>
-        /// A SEAM: the op verifies its own unregister by re-reading the index, and a stub whose
-        /// unregister always succeeds makes that check untestable -- the branch exists but nothing
-        /// can enter it. A stub kinder than reality hides exactly the failure the check is for.
-        /// Real causes: VaM holding the package through another reference, or a VPB hook
-        /// re-registering it.
-        /// </remarks>
-        public static bool Stub_UnregisterIsNoOp;
-
         public static void Stub_Reset()
         {
             Stub_ByUid.Clear();
@@ -5859,7 +5847,6 @@ namespace MVR.FileManagement
             Stub_RefreshCount = 0;
             Stub_EntriesArriveAtFrame = 0;
             Stub_EntryDelayFrames = Stub_DefaultEntryDelayFrames;
-            Stub_UnregisterIsNoOp = false;
             PackageFolder = "AddonPackages";
         }
 
@@ -5977,7 +5964,6 @@ namespace MVR.FileManagement
         public static void UnregisterPackage(VarPackage package)
         {
             if (package == null || package.Uid == null) return;
-            if (Stub_UnregisterIsNoOp) return;
             Stub_ByUid.Remove(package.Uid);
         }
 

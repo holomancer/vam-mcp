@@ -29,7 +29,7 @@ from importlib import resources
 from typing import Any
 
 from vam_mcp.models import PermissionClass, ToolDeclaration
-from vam_mcp.untrusted_text import CONTROL_RE, INJECTION_TOKENS, neutralize
+from vam_mcp.untrusted_text import neutralize
 
 #: Explicit marker key a manifest MUST carry - a tool set is only enumerated from a real manifest,
 #: never inferred from arbitrary plugin config params.
@@ -49,11 +49,6 @@ MAX_SCHEMA_NODES = 1000  # anti-DoS: reject a schema with more nodes than this
 MAX_SCHEMA_DEPTH = 64
 
 _NAME_RE = re.compile(r"^[A-Za-z0-9_-]+$")  # local tool name charset
-_CONTROL_RE = CONTROL_RE  # SHARED -- see untrusted_text
-
-#: Imperative / meta / cross-tool / safety-referencing tokens -> FLAG (quarantine), not reject. The
-#: text stays as untrusted DATA with a provenance flag; the boundary is default-destructive.
-_INJECTION_TOKENS: tuple[str, ...] = INJECTION_TOKENS  # SHARED -- see untrusted_text
 
 
 class ManifestError(ValueError):
@@ -179,22 +174,6 @@ def _parse_permission(raw_value: Any) -> PermissionClass:
     if perm is PermissionClass.UNSAFE:
         return PermissionClass.DESTRUCTIVE  # a plugin may NOT claim the core-only unsafe class
     return perm
-
-
-def declaration_is_flagged(declaration: ToolDeclaration) -> bool:
-    """Does this declaration's TEXT trip the injection heuristic?
-
-    Exposed so the WIRE path can derive the flags itself. `parse_manifest` computes them while
-    parsing raw JSON, but a provider that arrives as an already-parsed event never went through
-    that -- and the flags must NEVER be read off the wire, because a plugin could then send an
-    empty list and clear its own quarantine. Same stance as `kind` (the registry forces PLUGIN)
-    and the stall's provider id (hub-derived, never plugin-named).
-    """
-    _, title_flag = _sanitize_text(declaration.title, MAX_TEXT_LEN)
-    _, desc_flag = _sanitize_text(declaration.description, MAX_TEXT_LEN)
-    _, in_flag = _walk_schema(declaration.input_schema)
-    _, out_flag = _walk_schema(declaration.output_schema)
-    return title_flag or desc_flag or in_flag or out_flag
 
 
 #: At most this many flagged schema strings are shown per tool in the approval listing.

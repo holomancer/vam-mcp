@@ -1,21 +1,15 @@
-"""Live acceptance harness: golden diffs green, black frame auto-fails, drift fails, 20/20."""
+"""Live acceptance harness: a black frame auto-fails, and so does bad framing."""
 
 from __future__ import annotations
 
 import pytest
 
 from vam_mcp.acceptance import (
-    DEFAULT_REQUIRED_STREAK,
     CheckResult,
-    FlakinessTracker,
-    MockDriftGuard,
     black_frame_guard,
-    capture_evidence_guard,
+    capture_gate,
     gate_failed,
-    golden_check,
-    image_difference,
     luminance_stats,
-    vision_soft_gate,
 )
 
 LIT = [120.0] * 100  # a normally-lit frame
@@ -45,31 +39,6 @@ def test_no_pixels_is_never_evidence_of_a_render() -> None:
     assert not r.passed and "no pixels" in r.reason
 
 
-# --- capture evidence guard: blankFrame must have teeth, not just a doc string --------------------
-
-
-def test_a_blank_frame_capture_refuses_to_be_graded() -> None:
-    # The op returns ok=true (the file WAS written), so nothing upstream fails. This guard is the
-    # thing that stops a flat image being read as a valid observation of the scene.
-    r = capture_evidence_guard({"path": "Saves/x.jpg", "blankFrame": True})
-    assert not r.passed and "NO EVIDENCE" in r.reason
-
-
-def test_blank_frame_is_read_from_vam_string_booleans() -> None:
-    # VaM's SimpleJSON emits quoted booleans, where a naive truth test reads "false" as True.
-    assert not capture_evidence_guard({"blankFrame": "true"}).passed
-    assert capture_evidence_guard({"blankFrame": "false"}).passed
-
-
-def test_a_normal_capture_passes_the_evidence_guard() -> None:
-    assert capture_evidence_guard({"path": "Saves/x.jpg", "blankFrame": False}).passed
-
-
-def test_a_missing_content_block_fails_closed() -> None:
-    # No report is not evidence of a good capture.
-    assert not capture_evidence_guard(None).passed
-
-
 def test_a_frame_with_no_bright_pixels_fails_on_peak() -> None:
     # Mean is fine but nothing is actually bright -> nothing rendered.
     mostly_mid = [20.0] * 100
@@ -82,154 +51,22 @@ def test_luminance_stats_are_reported() -> None:
     assert s.samples == 3 and s.peak == 200.0 and s.mean == pytest.approx(100.0)
 
 
-# --- golden diff ----------------------------------------------------------------------------------
+# --- the gate ------------------------------------------------------------------------------------
 
 
-def test_identical_frames_match_the_golden() -> None:
-    r = golden_check(LIT, LIT)
-    assert r.passed and r.score == pytest.approx(0.0)
-
-
-def test_a_small_change_stays_within_tolerance() -> None:
-    slightly = [121.0] * 100  # ~0.4% of the 255 range
-    assert golden_check(slightly, LIT).passed
-
-
-def test_a_large_change_fails_the_golden() -> None:
-    r = golden_check([250.0] * 100, LIT)
-    assert not r.passed and "tolerance" in r.reason
-
-
-def test_a_black_frame_cannot_pass_by_matching_a_black_golden() -> None:
-    # Without the black guard running FIRST, black-vs-black would score a perfect match.
-    r = golden_check(BLACK, BLACK)
-    assert not r.passed and "black" in r.reason
-
-
-def test_a_size_mismatch_is_a_harness_error_not_a_score() -> None:
-    with pytest.raises(ValueError):
-        image_difference([1.0, 2.0], [1.0])
-    r = golden_check(LIT, [120.0] * 50)
-    assert not r.passed and "mismatch" in r.reason
-
-
-def test_image_difference_is_normalized() -> None:
-    assert image_difference([0.0], [255.0]) == pytest.approx(1.0)
-    assert image_difference([], []) == 0.0
-
-
-# --- vision soft-gate (flag, never block) ---------------------------------------------------------
-
-
-def test_the_vision_gate_flags_but_does_not_block() -> None:
-    flagged = vision_soft_gate(True, "looks wrong")
-    assert not flagged.passed and flagged.blocking is False
-    # A flagged advisory alone must NOT fail the gate.
-    assert not gate_failed([flagged])
-
-
-def test_a_blocking_failure_does_fail_the_gate() -> None:
-    assert gate_failed([black_frame_guard(BLACK), vision_soft_gate(False)])
+def test_one_failure_among_passes_fails_the_gate() -> None:
+    assert gate_failed([CheckResult(True), black_frame_guard(BLACK)])
 
 
 def test_a_clean_set_passes_the_gate() -> None:
-    assert not gate_failed(
-        [black_frame_guard(LIT), golden_check(LIT, LIT), vision_soft_gate(False)]
-    )
-
-
-# --- mock drift -----------------------------------------------------------------------------------
-
-
-def test_mock_drift_fails_on_a_changed_response() -> None:
-    g = MockDriftGuard({"get_param": "0.5", "ping": "ready"})
-    r = g.check({"get_param": "0.9", "ping": "ready"})
-    assert not r.passed and "changed" in r.reason
-
-
-def test_mock_drift_fails_on_a_missing_or_new_key() -> None:
-    g = MockDriftGuard({"a": 1, "b": 2})
-    assert not g.check({"a": 1}).passed  # missing
-    assert not g.check({"a": 1, "b": 2, "c": 3}).passed  # new op appeared live
-
-
-def test_a_matching_mock_passes() -> None:
-    g = MockDriftGuard({"a": 1, "b": 2})
-    assert g.check({"a": 1, "b": 2}).passed
-
-
-# --- flakiness N/N --------------------------------------------------------------------------------
-
-
-def test_twenty_of_twenty_passes() -> None:
-    t = FlakinessTracker()
-    for _ in range(DEFAULT_REQUIRED_STREAK):
-        t.record(True)
-    r = t.result()
-    assert r.passed and t.streak == DEFAULT_REQUIRED_STREAK
-
-
-def test_a_single_failure_breaks_the_streak_and_fails() -> None:
-    t = FlakinessTracker(required=5)
-    for i in range(5):
-        t.record(i != 2)  # one failure in the middle
-    for _ in range(5):
-        t.record(True)  # even a later clean streak cannot erase it
-    r = t.result()
-    assert not r.passed and t.failures == 1
-
-
-def test_an_incomplete_run_set_fails() -> None:
-    t = FlakinessTracker(required=20)
-    for _ in range(19):
-        t.record(True)
-    r = t.result()
-    assert not r.passed and "only 19/20" in r.reason
-
-
-def test_check_result_defaults_to_blocking() -> None:
-    assert CheckResult(True).blocking is True
-
-
-# --- settle-then-reverify (read-back is NOT proof) ------------------------------------------------
-
-
-def test_a_write_that_holds_after_settle_is_applied() -> None:
-    from vam_mcp.acceptance import verify_write
-
-    v = verify_write(0.42, 0.42, 0.42)
-    assert v.applied and not v.reverted
-
-
-def test_a_write_that_reads_back_then_reverts_is_reported_as_reverted() -> None:
-    # The immediate read-back matched exactly, then physics (or a paused AnimationPattern still
-    # holding the controller) pulled it back.
-    from vam_mcp.acceptance import verify_write
-
-    v = verify_write(0.42, 0.42, 0.10)
-    assert not v.applied and v.reverted
-    assert "REVERTED" in v.reason
-
-
-def test_a_write_that_never_took_is_neither_applied_nor_reverted() -> None:
-    from vam_mcp.acceptance import verify_write
-
-    v = verify_write(0.42, 0.10, 0.10)
-    assert not v.applied and not v.reverted
-
-
-def test_verify_write_handles_non_numeric_values() -> None:
-    from vam_mcp.acceptance import verify_write
-
-    assert verify_write("on", "on", "on").applied
-    assert verify_write("on", "on", "off").reverted
+    assert not gate_failed([black_frame_guard(LIT)])
 
 
 # --- harness realism -------------------------------------------------------------------------
 
 
 class TestSubjectInFrame:
-    """A golden over an unframed shot is a vacuous measurement that can PASS."""
+    """A verdict on an unframed shot is a vacuous measurement."""
 
     def test_a_missing_framing_report_FAILS_CLOSED(self) -> None:
         from vam_mcp.acceptance import subject_in_frame_guard
@@ -258,7 +95,7 @@ class TestSubjectInFrame:
 
 
 class TestPhotobombers:
-    """Furniture that renders in frame turns a golden diff into a false-alarm generator."""
+    """Furniture that renders in frame changes the pixels without the subject changing."""
 
     def test_a_VISIBLE_photobomber_is_named(self) -> None:
         from vam_mcp.acceptance import photobomber_guard
@@ -353,54 +190,30 @@ class TestSlowTierMembership:
         assert "op_class=OpClass.SLOW" in source
 
 
-class TestGoldenCaptureGate:
-    """The composition: framing is settled BEFORE any pixel is compared."""
+class TestCaptureGate:
+    """The composition: a shot is graded only when its framing and its pixels both pass."""
 
     GOOD_FRAMING = {"visibleKeyPoints": "6", "allVisible": "true"}
     CLEAN_ATOMS = [{"id": "Girl", "type": "Person"}]
 
-    def test_an_UNFRAMED_shot_fails_even_when_the_pixels_MATCH_the_golden(self) -> None:
-        # The trap this exists for: two identically mis-framed shots agree perfectly, so a golden
-        # diff alone reports a clean run. Same pixels both sides, and it must still fail.
-        from vam_mcp.acceptance import gate_failed, golden_capture_gate
-
-        pixels = [120.0] * 64
-        results = golden_capture_gate(
-            pixels,
+    def test_an_UNFRAMED_shot_fails_even_when_the_frame_is_lit(self) -> None:
+        results = capture_gate(
+            LIT,
             framing={"visibleKeyPoints": "0", "allVisible": "false"},
             atoms=self.CLEAN_ATOMS,
-            golden=pixels,
         )
         assert gate_failed(results)
 
-    def test_a_PHOTOBOMBED_shot_fails_even_when_the_pixels_match(self) -> None:
-        from vam_mcp.acceptance import gate_failed, golden_capture_gate
-
-        pixels = [120.0] * 64
-        results = golden_capture_gate(
-            pixels,
+    def test_a_PHOTOBOMBED_shot_fails(self) -> None:
+        results = capture_gate(
+            LIT,
             framing=self.GOOD_FRAMING,
             atoms=[*self.CLEAN_ATOMS, {"id": "P1", "type": "AnimationPattern"}],
-            golden=pixels,
         )
         assert gate_failed(results)
 
     def test_a_GOOD_capture_passes_every_guard(self) -> None:
         # The direction that keeps the gate usable: if it could never pass, it would be turned off.
-        from vam_mcp.acceptance import gate_failed, golden_capture_gate
-
-        pixels = [120.0] * 64
-        results = golden_capture_gate(
-            pixels, framing=self.GOOD_FRAMING, atoms=self.CLEAN_ATOMS, golden=pixels
-        )
+        results = capture_gate(LIT, framing=self.GOOD_FRAMING, atoms=self.CLEAN_ATOMS)
         assert not gate_failed(results)
-        assert len(results) == 4  # subject, photobomb, black, golden
-
-    def test_the_golden_comparison_is_OPTIONAL(self) -> None:
-        # A live capture with no stored golden still gets its framing and black-frame guards.
-        from vam_mcp.acceptance import golden_capture_gate
-
-        results = golden_capture_gate(
-            [120.0] * 64, framing=self.GOOD_FRAMING, atoms=self.CLEAN_ATOMS
-        )
-        assert len(results) == 3
+        assert len(results) == 3  # subject, photobomb, black

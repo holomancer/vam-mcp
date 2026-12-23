@@ -203,7 +203,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void THE_CONTENT_STATUS_OP_FINDS_A_LATEST_ITEM_WORN_UNDER_AN_OLDER_VERSION()
+        public void THE_CHECK_FINDS_A_LATEST_ITEM_WORN_UNDER_AN_OLDER_VERSION()
         {
             using (var w = new VamWorld())
             {
@@ -216,22 +216,10 @@ namespace VamMcp.Tests
                 geo.Stub_AddItemToggle(v1, false);
                 geo.Stub_BoolParams["clothing:" + V1Item].val = true;
 
-                var row = new JSONClass();
-                row["atom"] = "Person";
-                row["item"] = Latest;
-                row["kind"] = "clothing";
-                var items = new JSONArray();
-                items.Add(row);
-                var args = new JSONClass();
-                args["items"] = items;
-                var payload = new JSONClass();
-                payload["tool"] = "content-status";
-                payload["arguments"] = args;
-                JSONNode r = w.Bridge.T_Dispatch(payload, "sp-cs")["content"]["results"][0];
+                JSONNode check = Check(w, Latest);
 
-                Assert.Equal("true", r["found"].Value, true);
-                Assert.Equal("true", r["active"].Value, true);
-                Assert.Equal("clothing:" + V1Item, r["param"].Value);
+                Assert.Equal(1, check["present"].AsInt);
+                Assert.Equal(0, check["missing"].Count);
             }
         }
 
@@ -279,11 +267,13 @@ namespace VamMcp.Tests
             }
         }
 
-        [Fact]
-        public void CONTENT_STATUS_RESOLVES_THROUGH_THE_SAME_RESOLVER()
+        [Theory]
+        [InlineData(Group + ".2:" + Declared)]  // no item at this path
+        [InlineData(V2Item)]                     // catalogued, but not worn
+        public void THE_CHECK_TAKES_NO_STAND_IN_AND_READS_THE_ITEMS_OWN_STATE(string declared)
         {
-            // content-status asks FindDynamicItem. A substring match would take an empty id, or a
-            // short uid inside the wanted path, for a hit.
+            // A substring match would take an empty id, or a short uid inside the wanted path, for
+            // a hit; "catalogued" is not "on".
             using (var w = new VamWorld())
             {
                 Install(false);
@@ -293,28 +283,10 @@ namespace VamMcp.Tests
                 geo.Stub_AddItemToggle(builtin, false);
                 geo.Stub_BoolParams["clothing:Mask"].val = true;
 
-                var row = new JSONClass();
-                row["atom"] = "Person";
-                row["item"] = Group + ".2:" + Declared;
-                row["kind"] = "clothing";
-                var exact = new JSONClass();
-                exact["atom"] = "Person";
-                exact["item"] = V2Item;
-                exact["kind"] = "clothing";
-                var items = new JSONArray();
-                items.Add(row);
-                items.Add(exact);
-                var args = new JSONClass();
-                args["items"] = items;
-                var payload = new JSONClass();
-                payload["tool"] = "content-status";
-                payload["arguments"] = args;
-                JSONNode results = w.Bridge.T_Dispatch(payload, "sp-cs2")["content"]["results"];
+                JSONNode check = Check(w, declared);
 
-                Assert.Equal("false", results[0]["found"].Value, true);
-                // The item's OWN state, not "catalogued = on": v2's item is there but not worn.
-                Assert.Equal("true", results[1]["found"].Value, true);
-                Assert.Equal("false", results[1]["active"].Value, true);
+                Assert.Equal(0, check["present"].AsInt);
+                Assert.Equal(1, check["missing"].Count);
             }
         }
     }

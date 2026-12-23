@@ -219,8 +219,6 @@ MODES: dict[str, dict[str, str]] = {
         "merge_tags": "merge_tags",
     },
 }
-#: The irreversible tool, client-gated (router.CLIENT_GATED_TOOLS).
-TAG_DELETE_TOOL = "vam_adapter_vpb_tag_delete"
 _PREFIX = "vam_adapter_vpb_"
 #: VPB's own per-load timings, read HUB-side from its log (an opt-in read -- core never parses
 #: VPB's log). Not a bridge op: the router serves it.

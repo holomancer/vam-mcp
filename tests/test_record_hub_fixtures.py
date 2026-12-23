@@ -54,7 +54,7 @@ def test_a_page_keeps_only_what_the_reader_reads(name: str) -> None:
 def test_stripping_again_changes_nothing(name: str) -> None:
     entry = rec.index()[name]
     body = rec.body(name)
-    again, _what = recorder.stored(name, body, int(entry["status"]), entry["finalUrl"])
+    again, _what = recorder.stored(name, body, entry["finalUrl"])
     assert again == body
 
 

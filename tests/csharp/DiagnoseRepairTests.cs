@@ -469,7 +469,7 @@ namespace VamMcp.Tests
                 MVR.FileManagement.FileManager.Stub_ScannedPaths.Add("AddonPackages/A.var");
                 MVR.FileManagement.FileManager.Stub_Install("A", "AddonPackages/A.var", true, 4);
 
-                JSONNode r = w.Bridge.T_RefreshPackagesOp(new JSONClass());
+                JSONNode r = w.Bridge.T_RefreshPackagesOp();
 
                 Assert.True(r["ok"].AsBool, r.ToString(""));
                 Assert.Equal(1, MVR.FileManagement.FileManager.Stub_RefreshCount);  // ONCE, batched
@@ -491,7 +491,7 @@ namespace VamMcp.Tests
                 // Mounted from OUTSIDE the scanned directory, like a VPB on-demand package.
                 MVR.FileManagement.FileManager.Stub_Install("B", "AllPackages/B.var", true, 4);
 
-                JSONNode c = w.Bridge.T_RefreshPackagesOp(new JSONClass())["content"];
+                JSONNode c = w.Bridge.T_RefreshPackagesOp()["content"];
 
                 Assert.Equal(2, c["packagesBefore"].AsInt);
                 Assert.Equal(1, c["packagesAfter"].AsInt);

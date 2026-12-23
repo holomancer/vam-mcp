@@ -522,16 +522,16 @@ async def test_a_disk_failure_is_an_internal_error_not_the_callers(
 
 
 @pytest.mark.asyncio
-async def test_nothing_is_written_while_the_human_STOP_is_on(tmp_path: Path) -> None:
-    # The copy happens inside the queued work, so a stop refuses it before any write.
+async def test_nothing_is_written_when_the_queue_refuses_the_call(tmp_path: Path) -> None:
+    # The copy happens inside the queued work, so a refusal there comes before any write.
     vam = _vam(tmp_path)
     disp, transport, queue = _dispatcher(vam)
-    queue.hard_stop()
+    await queue.aclose()
     try:
         res = await _import(disp, {"file": str(_source(tmp_path, "moan_01.wav", WAV))})
     finally:
         await queue.aclose()
-    assert not res.ok and res.category == ErrorCategory.HARD_STOP_ACTIVE.value
+    assert not res.ok and res.category == ErrorCategory.VAM_NOT_CONNECTED.value
     assert not _audio_dir(vam).exists()
     assert _frames(transport) == []
 

@@ -316,8 +316,8 @@ namespace VamMcp
 
         // ---- freeze VaM's animation so a capture is deterministic ----------------------
         //
-        // A golden diff needs two captures of an untouched scene to be the SAME, and they are not:
-        // with a Person in an unchanged scene the diff is about 0.029 against a 0.02 tolerance, all
+        // Comparing two captures of an untouched scene needs them to be the SAME, and they are not:
+        // with a Person in an unchanged scene the mean difference is about 0.029 (of 1), all
         // of it on SUBJECT pixels (background mean |diff| 0.0028) -- the Person breathes, blinks,
         // and its hair sims. No tolerance constant fixes a moving subject.
         //
@@ -828,7 +828,7 @@ namespace VamMcp
         /// storables that do not exist here -- silently ignoring them would load somewhere other
         /// than where the caller asked.
         /// </summary>
-        static bool TryResolveSessionPresetTarget(SuperController sc, JSONNode args, string op,
+        static bool TryResolveSessionPresetTarget(SuperController sc, JSONNode args,
             out JSONStorable manager, out JSONNode err)
         {
             manager = null;
@@ -866,7 +866,7 @@ namespace VamMcp
 
             JSONStorable sessionManager;
             JSONNode scopeErr;
-            bool session = TryResolveSessionPresetTarget(sc, args, "apply_preset",
+            bool session = TryResolveSessionPresetTarget(sc, args,
                                                          out sessionManager, out scopeErr);
             if (scopeErr != null) return scopeErr;
 
@@ -1111,7 +1111,7 @@ namespace VamMcp
             // preset manager -- same modal-free store, same VaM-chosen folder.
             JSONStorable sessionManager;
             JSONNode scopeErr;
-            bool session = TryResolveSessionPresetTarget(sc, args, "save_look",
+            bool session = TryResolveSessionPresetTarget(sc, args,
                                                          out sessionManager, out scopeErr);
             if (scopeErr != null) return scopeErr;
 

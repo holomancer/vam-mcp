@@ -62,7 +62,7 @@ namespace VamMcp
             var sc = SuperController.singleton;
             if (sc == null) return Err("indeterminate", "SuperController not ready");
 
-            JSONNode nonFinite = NonFiniteArg(args, "watch", "tolerance");
+            JSONNode nonFinite = NonFiniteArg(args, "tolerance");
             if (nonFinite != null) return nonFinite;
             float tolerance = args["tolerance"] != null && args["tolerance"].Value != ""
                 ? args["tolerance"].AsFloat : 0f;

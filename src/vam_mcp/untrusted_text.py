@@ -13,7 +13,7 @@ content ref, a `storable_json` blob fed back to a restore):
   exactly what the agent later reads), instruction-like text flagged;
 * IDENTIFIER (names, ids, labels, refs, paths, values read back): returned VERBATIM, never capped;
   flagged -- with a visible escaped copy -- when it holds hidden or instruction-like content;
-* DOCUMENT (a whole storable's JSON): flagged only, never changed.
+* a whole document (a storable's JSON): flagged only, never changed.
 
 The kinds live in TOOL_TEXT, keyed to the PUBLISHED tool list (a test fails for a tool without a
 row). There is no "no external text" row: EVERY tool passes some bridge text through (even
@@ -140,7 +140,6 @@ def neutralize(value: Any, max_len: int) -> tuple[str, bool]:
 class Kind(StrEnum):
     PROSE = "prose"
     IDENTIFIER = "identifier"
-    DOCUMENT = "document"
 
 
 @dataclass(frozen=True)

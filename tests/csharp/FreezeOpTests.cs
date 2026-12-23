@@ -1,8 +1,8 @@
 // The `freeze` op: VaM's own freeze-animation setter, with the state read back.
 //
-// A golden diff compares two captures of an untouched scene, so the scene has to actually BE
+// Comparing two captures means something only if the scene between them is actually
 // untouched. A live Person is not: it breathes and sways, and two captures of an unchanged scene
-// differ by more than the diff's tolerance, all of it on the Person's own pixels.
+// differ visibly, all of it on the Person's own pixels.
 using SimpleJSON;
 using Xunit;
 

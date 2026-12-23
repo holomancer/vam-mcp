@@ -26,14 +26,22 @@ from vam_mcp.updater import (
     RateLimited,
     ReleaseAsset,
     Response,
+    UpdateCheck,
     UpdateError,
-    check_for_update,
+    check_release,
     download_verified,
     fetch_latest,
     is_newer,
     parse_version,
     release_fetch,
 )
+
+
+def check_for_update(*, current: str, fetch: Any) -> UpdateCheck:
+    """The latest release, compared with ``current``."""
+    release = fetch_latest(fetch)
+    assert release is not None
+    return check_release(current, release)
 
 
 def _dll(size: int = 64 * 1024, *, plugin_version: str | None = None) -> bytes:

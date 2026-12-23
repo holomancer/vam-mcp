@@ -24,14 +24,21 @@ from vam_mcp.plugin_update import (
     PluginApply,
     PluginUpdateError,
     apply_staged,
+    download_plugin,
     rollback_plugin,
-    stage_plugin,
+    stage_download,
 )
 from vam_mcp.updater import ASSET_NAME, PLUGIN_GUID, PLUGIN_NAME, Release, ReleaseAsset, Response
 from vam_mcp.vam_process import ProcessOps
 
 ME = Requester("test:me", os.getpid(), label="test")
 URL = "https://github.com/holomancer/vam-mcp/releases/download/v1.1.0/VamMcpBridge.dll"
+
+
+def stage_plugin(vam_root: Path, release: Release, fetch: Any) -> PluginApply:
+    """Download the release's DLL and stage it, unless there is nothing to stage."""
+    got = download_plugin(vam_root, release, fetch)
+    return got if isinstance(got, PluginApply) else stage_download(vam_root, got)
 
 
 def _ser(s: str) -> bytes:

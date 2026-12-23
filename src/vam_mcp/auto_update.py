@@ -35,11 +35,10 @@ WHO WRITES, AND UNDER WHICH LOCK: every change is a read, change, write, made un
 lock (`update_apply._one_at_a_time`, the same file and the same in-process lock), so two never
 interleave. Two ways in, and which to use:
 
-* :func:`update_state` (and :func:`note_rollback` / :func:`forget_rollback` as they default):
-  for a caller NOT holding the lock, such as the auto-update pass recording its result after
-  `update_apply.apply` returned. It takes the lock itself, waiting up to ``wait``, and raises
-  `update_apply.UpdateBusy` when it is still held then.
-* :func:`update_state_held` (and ``held=True``): ONLY for a caller already inside the lock, such as
+* :func:`update_state`: for a caller NOT holding the lock, such as the auto-update pass recording
+  its result after `update_apply.apply` returned. It takes the lock itself, waiting up to ``wait``,
+  and raises `update_apply.UpdateBusy` when it is still held then.
+* :func:`update_state_held`: ONLY for a caller already inside the lock, such as
   `update_apply.apply` and `rollback`. The in-process lock is not re-entrant: taking it again
   there would wait and then fail busy.
 
@@ -488,22 +487,6 @@ def with_rollbacks(
     return replace(state, rolled_back_from=tuple(kept[-MAX_ROLLED_BACK:]), damaged="")
 
 
-def note_rollback(
-    path: Path, from_version: str, *, held: bool = False, wait: float | None = None
-) -> None:
-    """A rollback left ``from_version``: auto-update never applies it again. ``held``: the caller
-    holds the update lock (module docstring)."""
-    _change(path, lambda s: with_rollbacks(s, note=(from_version,)), held=held, wait=wait)
-
-
-def forget_rollback(
-    path: Path, version: str, *, held: bool = False, wait: float | None = None
-) -> None:
-    """A person or agent chose ``version`` on purpose: auto-update may apply it again. Nothing is
-    written when it was not listed. ``held`` as for :func:`note_rollback`."""
-    _change(path, lambda s: with_rollbacks(s, forget=(version,)), held=held, wait=wait)
-
-
 def note_plugin_installed(path: Path, version: str, *, now: float) -> bool:
     """The plugin applier installed the staged plugin
     ``version``, so a record that says auto-update STAGED that version now says APPLIED, dated
@@ -531,13 +514,6 @@ def note_plugin_installed(path: Path, version: str, *, now: float) -> bool:
 
     update_state_held(path, change)
     return bool(changed)
-
-
-def _change(path: Path, fn: Change, *, held: bool, wait: float | None) -> None:
-    if held:
-        update_state_held(path, fn)
-    else:
-        update_state(path, fn, wait=wait)
 
 
 # -- the pass ------------------------------------------------------------------------------------

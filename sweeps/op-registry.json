@@ -192,27 +192,6 @@
       "within": "Op"
     },
     {
-      "name": "package_status runs unregister_package's handler",
-      "file": "bepinex/OpRegistry.cs",
-      "find": "(b, a, id) => b.PackageStatusOp(a)),",
-      "replace": "(b, a, id) => b.UnregisterPackageOp(a)),",
-      "within": "Op"
-    },
-    {
-      "name": "unregister_package runs package_status's handler",
-      "file": "bepinex/OpRegistry.cs",
-      "find": "(b, a, id) => b.UnregisterPackageOp(a)),",
-      "replace": "(b, a, id) => b.PackageStatusOp(a)),",
-      "within": "Op"
-    },
-    {
-      "name": "content-status runs find_morphs' handler",
-      "file": "bepinex/OpRegistry.cs",
-      "find": "(b, a, id) => b.ContentStatus(a)),",
-      "replace": "(b, a, id) => b.FindMorphsOp(a)),",
-      "within": "Op"
-    },
-    {
       "name": "op names are matched case-insensitively",
       "file": "bepinex/OpRegistry.cs",
       "find": "new Dictionary<string, Op>(StringComparer.Ordinal);",

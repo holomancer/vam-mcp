@@ -192,9 +192,8 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void THE_CONTENT_STATUS_OP_FINDS_A_LATEST_ITEM()
+        public void THE_CHECK_FINDS_A_LATEST_ITEM()
         {
-            // content-status resolves through the same FindDynamicItem as the check and wear.
             using (var w = new VamWorld())
             {
                 InstallBoth();
@@ -203,20 +202,9 @@ namespace VamMcp.Tests
                 geo.clothingItems = new[] { eyes };
                 geo.Stub_AddItemToggle(eyes, false);
 
-                var row = new JSONClass();
-                row["atom"] = "Person";
-                row["item"] = Latest;
-                row["kind"] = "clothing";
-                var items = new JSONArray();
-                items.Add(row);
-                var args = new JSONClass();
-                args["items"] = items;
-                var payload = new JSONClass();
-                payload["tool"] = "content-status";
-                payload["arguments"] = args;
-                JSONNode reply = w.Bridge.T_Dispatch(payload, "cs-1");
+                JSONNode check = Check(w, Latest);
 
-                Assert.Equal("true", reply["content"]["results"][0]["found"].Value, true);
+                Assert.Equal(1, check["present"].AsInt);
             }
         }
 

@@ -332,24 +332,9 @@ namespace VamMcp
             return RemoveAllWornOp(args);
         }
 
-        internal JSONNode T_RefreshPackagesOp(JSONNode args)
+        internal JSONNode T_RefreshPackagesOp()
         {
-            return RefreshPackagesOp(args);
-        }
-
-        internal JSONNode T_PackageStatusOp(JSONNode args)
-        {
-            return PackageStatusOp(args);
-        }
-
-        internal JSONNode T_UnregisterPackageOp(JSONNode args)
-        {
-            return UnregisterPackageOp(args);
-        }
-
-        internal string T_LastUnregisterResult
-        {
-            get { return _lastUnregisterResult; }
+            return RefreshPackagesOp();
         }
 
         internal JSONNode T_DiagnoseSceneOp(JSONNode args)
@@ -367,9 +352,9 @@ namespace VamMcp
             return ListPluginsOp(args);
         }
 
-        internal JSONNode T_Manifests(JSONNode args)
+        internal JSONNode T_Manifests()
         {
-            return Manifests(args);
+            return Manifests();
         }
 
         /// <summary>ReportStall itself, for a stall of `elapsed` ms on that host.</summary>
@@ -398,9 +383,9 @@ namespace VamMcp
             _inFlightKey = null;
         }
 
-        internal JSONNode T_PluginUnquarantine(JSONNode args)
+        internal JSONNode T_PluginUnquarantine()
         {
-            return PluginUnquarantineOp(args);
+            return PluginUnquarantineOp();
         }
 
         /// <summary>What ReportStall does to a host, without staging a real stall.</summary>

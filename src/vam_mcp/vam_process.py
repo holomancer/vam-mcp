@@ -399,7 +399,7 @@ def launch_vam(
         if busy:
             raise VamProcessError(f"not launching: {busy}")
         # EVIDENCE BEFORE RELAUNCH: VaM truncates -logFile on start, destroying the last crash's
-        # stacktrace (supervisor.py's load-bearing rule).
+        # stacktrace, so it is copied aside first.
         try:
             if log_path.is_file():
                 ops.copy(log_path, log_path.with_name(log_path.name + ".prev"))

@@ -27,7 +27,6 @@ class ErrorCategory(StrEnum):
     ITEM_MISSING = "item_missing"  # pre-refresh; retriable after a VPB force-refresh
     READBACK_MISMATCH = "readback_mismatch"
     PERMISSION_DENIED = "permission_denied"
-    HARD_STOP_ACTIVE = "hard_stop_active"
     UN_SERIALIZABLE_STORABLE = "un_serializable_storable"
     SANDBOX_BLOCKED = "sandbox_blocked"
     MAIN_THREAD_MARSHAL_FAILED = "main_thread_marshal_failed"

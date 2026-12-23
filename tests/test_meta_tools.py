@@ -9,10 +9,8 @@ from vam_mcp.meta_tools import (
     MetaToolError,
     health,
     invoke,
-    invoke_permission,
     list_capabilities,
     list_tools,
-    refresh_tools,
 )
 from vam_mcp.models import PermissionClass, ProviderKind, ToolDeclaration
 from vam_mcp.registry import ProviderRegistry
@@ -64,7 +62,7 @@ def test_list_capabilities_keyword_filters_by_provider() -> None:
     assert [c.provider_id for c in caps] == ["acme"]
 
 
-# --- list_tools / refresh_tools ----------------------------------------------------------------
+# --- list_tools ----------------------------------------------------------------
 
 
 def test_list_tools_returns_all_with_resolved_permission() -> None:
@@ -86,11 +84,6 @@ def test_list_tools_filters_by_keyword_over_name_title_description() -> None:
     assert list_tools(_registry_with_core_and_plugin(), keyword="get_param")[0].name.endswith(
         "get_param"
     )
-
-
-def test_refresh_tools_snapshots_the_whole_catalog() -> None:
-    reg = _registry_with_core_and_plugin()
-    assert len(refresh_tools(reg)) == 3
 
 
 # --- invoke (generic dispatch, no laundering) --------------------------------------------------
@@ -151,13 +144,6 @@ async def test_invoke_propagates_a_transport_error() -> None:
     transport.disconnect()  # link down -> transport.call raises VamUnavailable
     with pytest.raises(VamUnavailable):
         await invoke(reg, transport, "vam_plugin_acme_go", {}, authorize=_allow)
-
-
-def test_invoke_permission_is_the_targets_floored_class() -> None:
-    reg = _registry_with_core_and_plugin()
-    # a plugin tool that self-declared read is enforced as destructive, never laundered
-    assert invoke_permission(reg, "vam_plugin_acme_go") is PermissionClass.DESTRUCTIVE
-    assert invoke_permission(reg, "vam_core_get_param") is PermissionClass.READ
 
 
 async def test_invoke_hands_the_guardrail_the_targets_floored_class() -> None:
@@ -250,9 +236,8 @@ async def test_a_tool_added_after_the_initial_list_is_reachable_without_list_cha
 
     # A plugin registers LATER, and no list_changed is sent.
     reg.apply_event(PluginManifestRegistered("acme", (_decl("go", description="d"),)))
-    # refresh_tools / list_tools re-snapshot from the live registry -> the new tool is listed...
+    # list_tools re-snapshot from the live registry -> the new tool is listed...
     assert "vam_plugin_acme_go" in {t.name for t in list_tools(reg)}
-    assert "vam_plugin_acme_go" in {t.name for t in refresh_tools(reg)}
     # ...and invocable through the generic dispatch, with its floored class enforced.
     transport = MockVamTransport()
     transport.set_response("vam_plugin_acme_go", content="ran")

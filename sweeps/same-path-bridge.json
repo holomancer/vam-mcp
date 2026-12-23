@@ -1,5 +1,5 @@
 {
-  "why": "A declared item is matched only at its own path inside the package. Worn under ANY version of its package at that path, it is present. When nothing is worn, another version is a candidate only for a '.latest' or '.minN' address (never below N) or for a concrete one whose package is missing or disabled. The name fallback, the file-list check and content-status never take a different path, a mount says which version satisfied it, and a refusal for a moved path names the versions that still hold it.",
+  "why": "A declared item is matched only at its own path inside the package. Worn under ANY version of its package at that path, it is present. When nothing is worn, another version is a candidate only for a '.latest' or '.minN' address (never below N) or for a concrete one whose package is missing or disabled. The name fallback, the file-list check and the content check never take a different path, a mount says which version satisfied it, and a refusal for a moved path names the versions that still hold it.",
   "command": [
     "dotnet",
     "test",
@@ -80,13 +80,6 @@
       "find": "                            if (!string.IsNullOrEmpty(fp)) content[\"resolvedPackage\"] = fp;\n",
       "replace": "",
       "within": "MountCoreCo"
-    },
-    {
-      "name": "content-status calls every catalogued item active",
-      "file": "bepinex/VamMcpBridge.cs",
-      "find": "                    bool on = ItemObjectActive(di);\n",
-      "replace": "                    bool on = true;\n",
-      "within": "ContentStatus"
     }
   ]
 }

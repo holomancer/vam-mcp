@@ -3,7 +3,7 @@
 // that row that opens the screen at any time) and when the status badge shows
 // (StatusBadgeSettingTests). The rest are bound but hidden: the link token is a secret, the port
 // has to match the hub, bridge.enabled is read only when VaM starts, a wrong tuning value can hang
-// or quarantine things, and testing.allowUnregisterPackage breaks VaM's package index on purpose.
+// or quarantine things.
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using BepInEx.Configuration;
@@ -45,7 +45,7 @@ namespace VamMcp.Tests
                 // port, and support reads the file).
                 foreach (string key in new[] { "bridge.enabled", "bridge.port", "bridge.token",
                     "bridge.heartbeatMs", "bridge.maxOpsPerFrame", "bridge.stallMs",
-                    "testing.allowUnregisterPackage", SetupKey, BadgeKey })
+                    SetupKey, BadgeKey })
                     Assert.True(bound.ContainsKey(key), key + " is not bound");
                 foreach (var kv in bound)
                 {

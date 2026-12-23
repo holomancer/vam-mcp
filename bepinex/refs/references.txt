@@ -1438,7 +1438,6 @@ memberref method valuetype [mscorlib]System.Boolean valuetype [mscorlib]System.S
 memberref method valuetype [mscorlib]System.Boolean valuetype [mscorlib]System.Single::IsNaN(valuetype [mscorlib]System.Single)
 memberref method valuetype [mscorlib]System.Boolean valuetype [mscorlib]System.Single::IsPositiveInfinity(valuetype [mscorlib]System.Single)
 memberref method valuetype [mscorlib]System.Boolean valuetype [mscorlib]System.Single::TryParse([mscorlib]System.String,valuetype [mscorlib]System.Globalization.NumberStyles,[mscorlib]System.IFormatProvider,valuetype [mscorlib]System.Single&)
-memberref method valuetype [mscorlib]System.Boolean valuetype [mscorlib]System.Single::TryParse([mscorlib]System.String,valuetype [mscorlib]System.Single&)
 memberref method valuetype [mscorlib]System.Byte[] [UnityEngine.ImageConversionModule]UnityEngine.ImageConversion::EncodeToJPG([UnityEngine.CoreModule]UnityEngine.Texture2D,valuetype [mscorlib]System.Int32)
 memberref method valuetype [mscorlib]System.Byte[] [UnityEngine.ImageConversionModule]UnityEngine.ImageConversion::EncodeToPNG([UnityEngine.CoreModule]UnityEngine.Texture2D)
 memberref method valuetype [mscorlib]System.Char valuetype [mscorlib]System.Char::ToLowerInvariant(valuetype [mscorlib]System.Char)

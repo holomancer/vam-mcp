@@ -29,7 +29,6 @@ _ERR_CALL = re.compile(r'\bErr\(\s*"([a-z_]+)"')
 #: Categories the HUB produces, so the plugin never needs to send them. Check `src/` for the
 #: producer before adding one.
 _HUB_ONLY: dict[str, str] = {
-    "hard_stop_active": "the hub owns the stop controller",
     "rate_limited": "hub-side fairness, applied before anything reaches the wire",
     "serial_queue_timeout": "the hub's queue, which the plugin cannot observe",
     "vam_not_connected": "by definition unreachable from inside VaM",

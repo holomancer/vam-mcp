@@ -38,23 +38,6 @@ namespace VamMcp
         ConfigEntry<int> cHeartbeatMs;
         ConfigEntry<int> cMaxOpsPerFrame;
         ConfigEntry<int> cStallMs;
-        ConfigEntry<bool> cAllowUnregisterPackage;
-
-        /// <summary>
-        /// Is the delayed-fire `unregister_package` TEST FIXTURE scheduled?
-        /// </summary>
-        /// <remarks>
-        /// Default FALSE and never an MCP tool. It breaks VaM's package index on purpose, to stage
-        /// the mid-hold catalog drop `wear_item`'s retry exists for.
-        /// <para>
-        /// A PLAIN FIELD MIRRORING THE CONFIG, not the ConfigEntry itself. BepInEx's real
-        /// <c>ConfigEntry&lt;T&gt;</c> has no public one-argument constructor -- only our stub
-        /// does -- so a property that built one would compile in tests and fail to build for VaM.
-        /// The consequence to know: the value is read ONCE at Awake, so editing the config file
-        /// needs a VaM restart to take effect.
-        /// </para>
-        /// </remarks>
-        internal bool AllowUnregisterPackage { get; set; }
 
         volatile bool _running;
         Thread _thread;
@@ -157,13 +140,6 @@ namespace VamMcp
                 "How often (ms) the link checks that the server is still there. Leave as is.")));
             cMaxOpsPerFrame = BindRetrying(() => Config.Bind("bridge", "maxOpsPerFrame", 8, HiddenSetting(
                 "How many requests are handled per frame (at least 1). Leave as is.")));
-            // Its own section, because "testing" is what it is: a fixture that deliberately breaks
-            // VaM's package index so `wear_item`'s drop-retry can be exercised. Off unless
-            // an operator turns it on, and never reachable as an MCP tool.
-            cAllowUnregisterPackage = BindRetrying(() => Config.Bind("testing", "allowUnregisterPackage", false,
-                HiddenSetting("Developer test switch. Leave it off: it removes a package from VaM's "
-                + "index on purpose and can break the open scene.")));
-            AllowUnregisterPackage = cAllowUnregisterPackage.Value;
             // A stall cannot be interrupted, only reported.
             cStallMs = BindRetrying(() => Config.Bind("bridge", "stallMs", 10000, HiddenSetting(
                 "A plugin tool that holds VaM up for longer than this (ms) is reported as a stall, and "
@@ -938,13 +914,6 @@ namespace VamMcp
                 // it from the JSON string "true": both count. The proof above, over our nonce, is
                 // what makes that safe.
                 return payload["updateOnly"].Value == "true" ? AckKind.UpdateOnly : AckKind.Invalid;
-            }
-
-            /// <summary>True only for an ack that proves token knowledge over OUR nonce, on OUR
-            /// protocol: the attached link.</summary>
-            internal bool AckIsValid(JSONNode payload)
-            {
-                return ReadAck(payload) == AckKind.Linked;
             }
 
             internal FrameAction Judge(Frame frame)
@@ -1765,7 +1734,7 @@ namespace VamMcp
         //
         // VERIFIED BY EFFECT: package counts before and after, plus VaM's own
         // `lastPackageRefreshTime`. "Refresh() did not throw" is not evidence a rescan happened.
-        JSONNode RefreshPackagesOp(JSONNode args)
+        JSONNode RefreshPackagesOp()
         {
             var content = new JSONClass();
             int before = 0;
@@ -1837,7 +1806,7 @@ namespace VamMcp
             // than an empty missing list -- the distinction between "nothing wrong" and "could not
             // look" is the whole point.
             ParsedScene parsed = ParseScene(raw);
-            VerifySceneContent(sc, scene, parsed, content);
+            VerifySceneContent(sc, parsed, content);
 
             content["plugins"] = StalledPlugins(sc);
             JSONArray notLoaded;
@@ -2094,7 +2063,7 @@ namespace VamMcp
             catch (Exception) { }
             ParsedScene parsed = ParseScene(raw);   // once, for every check below
 
-            VerifySceneContent(sc, scene, parsed, content);
+            VerifySceneContent(sc, parsed, content);
             if (!content["contentCheck"]["checked"].AsBool)
             {
                 // CANNOT-CHECK IS NOT NOTHING-TO-FIX. Repairing blind would mean re-mounting
@@ -2115,7 +2084,7 @@ namespace VamMcp
             // RE-VERIFY. The recovery reports what it ATTEMPTED; only a fresh check reports what is
             // actually rendering now, which is the difference between a repair and a report.
             var after = new JSONClass();
-            VerifySceneContent(sc, scene, parsed, after);
+            VerifySceneContent(sc, parsed, after);
             content["contentCheckAfter"] = after["contentCheck"];
             int missingAfter = after["contentCheck"]["missing"].Count;
             content["missingAfter"].AsInt = missingAfter;
@@ -2823,7 +2792,7 @@ namespace VamMcp
             JSONNode result;
             try
             {
-                result = SaveSceneHooked(sc, opName, rel, full, existed, beforeErrors);
+                result = SaveSceneHooked(sc, rel, full, existed, beforeErrors);
             }
             finally
             {
@@ -2873,7 +2842,7 @@ namespace VamMcp
         }
 
         /// <summary>The save itself, between the hooks: before-save hooks, serialize, write.</summary>
-        static JSONNode SaveSceneHooked(SuperController sc, string opName, string rel, string full,
+        static JSONNode SaveSceneHooked(SuperController sc, string rel, string full,
                                         bool existed, List<string> beforeErrors)
         {
             beforeErrors.AddRange(InvokeEachSceneHook(sc.onBeforeSceneSaveHandlers));
@@ -3347,7 +3316,7 @@ namespace VamMcp
             // "missing" for content still on its way in, which is the false alarm that trains a
             // caller to ignore the field.
             LoadPhase(rec, "verify");
-            if (ready && !isNew) VerifySceneContent(sc, scene, sceneJson, content);
+            if (ready && !isNew) VerifySceneContent(sc, sceneJson, content);
             // RECOVER ONLY THE GAPS the check found. Re-mounting everything would be slower and
             // would touch content that arrived fine; the whole point of verifying first is to know
             // which items actually need help.
@@ -3419,10 +3388,10 @@ namespace VamMcp
             return p;
         }
 
-        void VerifySceneContent(SuperController sc, string scenePath, string raw,
+        void VerifySceneContent(SuperController sc, string raw,
                                 JSONClass content)
         {
-            VerifySceneContent(sc, scenePath, ParseScene(raw), content);
+            VerifySceneContent(sc, ParseScene(raw), content);
         }
 
         // Did the scene's content actually ARRIVE?
@@ -3438,7 +3407,7 @@ namespace VamMcp
         //
         // READ-ONLY. This reports; it does not recover. Recovery is separate, and
         // conflating them would mean a verification step that mutates the scene it is judging.
-        void VerifySceneContent(SuperController sc, string scenePath, ParsedScene parsed,
+        void VerifySceneContent(SuperController sc, ParsedScene parsed,
                                 JSONClass content)
         {
             var report = new JSONClass();
@@ -3510,7 +3479,7 @@ namespace VamMcp
                     // CATALOGUED IS NOT WORN, and conflating them would let a scene report HEALTHY
                     // while a declared item is not on the Person (after a fetch and a refresh the
                     // package can be resolved, enabled and usable, `missing` EMPTY and repair with
-                    // nothing to do, while `content-status` says the item is INACTIVE). A check of
+                    // nothing to do, while the item is INACTIVE). A check of
                     // `FindDynamicItem(...) != null` is catalog MEMBERSHIP, so once a refresh
                     // repopulates the catalog the gap becomes invisible to both diagnose and
                     // repair.
@@ -3886,7 +3855,7 @@ namespace VamMcp
         // (which IS the JSONStorable carrying the ABI members). That is the authoritative list and
         // is independent of UI state. The id-sweep is kept as a SECOND pass so a non-plugin host
         // can still publish, and so this op never finds LESS than the id-sweep alone.
-        JSONNode Manifests(JSONNode args)
+        JSONNode Manifests()
         {
             var sc = SuperController.singleton;
             if (sc == null) return Err("indeterminate", "SuperController not ready");
@@ -4236,7 +4205,7 @@ namespace VamMcp
         // Clear EVERY quarantine -- what a VaM restart does, minus the restart. Published only
         // through the hub's client-gated vam_trust_plugin, so the client can ask the user first. Says which
         // hosts were cleared and how long each had blocked.
-        JSONNode PluginUnquarantineOp(JSONNode args)
+        JSONNode PluginUnquarantineOp()
         {
             var cleared = new JSONArray();
             lock (_quarantineLock)
@@ -5175,68 +5144,6 @@ namespace VamMcp
             var st = atom.GetStorableByID(storableId);
             if (st == null) { err = "no storable '" + storableId + "' on atom '" + atom.uid + "'"; }
             return st;
-        }
-
-        // READ-ONLY batch check of whether the intended clothing/hair actually RENDERED. A bridge
-        // scene Load does not force the coalesced package refresh a launch does, so ENABLED content can
-        // register late and SILENTLY DROP (hair logs nothing at all).
-        JSONNode ContentStatus(JSONNode args)
-        {
-            // Resolved through FindDynamicItem, the one
-            // resolver the content check, wear and recovery use, so this op can never take a
-            // stand-in (a substring of the wanted path, an empty id, another relative path) that
-            // they would refuse. `active` is the item's own state, as the content check reads it.
-            var sc = SuperController.singleton;
-            if (sc == null) return Err("indeterminate", "SuperController not ready");
-            JSONNode items = args["items"];
-            var results = new JSONArray();
-            int missing = 0;
-            for (int i = 0; i < items.Count; i++)
-            {
-                JSONNode it = items[i];
-                string atomUid = it["atom"].Value;
-                string kind = (it["kind"].Value ?? "clothing").ToLowerInvariant();
-                var row = new JSONClass();
-                row["atom"] = atomUid;
-                row["item"] = it["item"].Value;
-                row["kind"] = kind;
-
-                var atom = sc.GetAtomByUid(atomUid);
-                DAZCharacterSelector dcs = null;
-                try { dcs = atom != null ? atom.GetStorableByID("geometry") as DAZCharacterSelector : null; }
-                catch (Exception) { }
-                if (dcs == null)
-                {
-                    row["found"].AsBool = false;
-                    row["active"].AsBool = false;
-                    row["reason"] = atom == null ? "no atom" : "no geometry storable";
-                    missing++;
-                    results.Add(row);
-                    continue;
-                }
-                DAZDynamicItem di = FindDynamicItem(dcs, kind == "hair", it["item"].Value ?? "");
-                if (di == null)
-                {
-                    row["found"].AsBool = false;
-                    row["active"].AsBool = false;
-                    row["reason"] = "not in the Person's catalog (package may not be installed)";
-                    missing++;
-                }
-                else
-                {
-                    bool on = ItemObjectActive(di);
-                    row["found"].AsBool = true;
-                    row["active"].AsBool = on;
-                    row["param"] = (kind == "hair" ? "hair:" : "clothing:") + di.uid;
-                    if (!on) missing++;
-                }
-                results.Add(row);
-            }
-            var content = new JSONClass();
-            content["results"] = results;
-            content["missing"].AsInt = missing;
-            content["checked"].AsInt = items.Count;
-            return Ok(content);
         }
 
         // --- result helpers (mirror map_op_result: {ok, content} | {ok:false, error, category}) --

@@ -451,11 +451,6 @@ class ContentIndex:
     #: ContentLibrary.ensure because, unlike a .var, a loose scene changes all the time.
     loose: tuple[ContentItem, ...] = ()
 
-    def all_items(self) -> Iterator[ContentItem]:
-        for pkg in self.packages.values():
-            yield from pkg.items
-        yield from self.loose
-
     def find(
         self,
         *,

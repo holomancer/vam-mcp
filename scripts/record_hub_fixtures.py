@@ -566,7 +566,7 @@ def landed_tab(final_url: str) -> str:
     return path.rsplit("/", 1)[-1] if path.endswith(("/reviews", "/updates")) else ""
 
 
-def stored(name: str, body: bytes, status: int, final: str) -> tuple[bytes, str]:
+def stored(name: str, body: bytes, final: str) -> tuple[bytes, str]:
     """What is stored for one answer, and a word saying what that is."""
     if name == GATE:
         return GATE_STAND_IN, "stand-in"
@@ -578,7 +578,7 @@ def stored(name: str, body: bytes, status: int, final: str) -> tuple[bytes, str]
 
 
 def _write(name: str, body: bytes, entry: dict[str, Any], index: dict[str, Any]) -> None:
-    data, what = stored(name, body, int(entry["status"]), str(entry["finalUrl"]))
+    data, what = stored(name, body, str(entry["finalUrl"]))
     (OUT / f"{name}.gz").write_bytes(gzip.compress(data, mtime=0))
     entry.update(bytes=len(data), stored=what)
     index[name] = entry
@@ -608,7 +608,7 @@ def record(real: Mapping[str, str]) -> None:
         if name != GATE:
             got = read(re.sub(r"\d+", lambda m: real.get(m[0], m[0]), url))
             entry |= {"status": got.status, "finalUrl": got.url}
-            text = stored(name, got.body, got.status, got.url)[0].decode("utf-8")
+            text = stored(name, got.body, got.url)[0].decode("utf-8")
             names |= fetched_names(got.body.decode("utf-8"))
             ids |= resource_ids(text, got.url)
         entry["recorded"] = datetime.now(UTC).strftime("%Y-%m-%d")

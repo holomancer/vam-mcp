@@ -32,12 +32,9 @@ async def test_the_hubs_gated_server_has_none() -> None:
     assert _otel(build_gated_server(app.router)) == []
 
 
-def test_the_degraded_and_skeleton_servers_have_none_either() -> None:
+def test_the_degraded_server_has_none_either() -> None:
     # The degraded server runs in production (it reports why the hub is down, log paths included),
     # so it must not carry the middleware either.
-    from vam_mcp.registry import ProviderRegistry
-    from vam_mcp.server import build_server
     from vam_mcp.shared_hub import build_degraded_server
 
     assert _otel(build_degraded_server("the hub could not start")) == []
-    assert _otel(build_server(ProviderRegistry(), MockVamTransport())) == []

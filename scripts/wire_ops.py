@@ -56,10 +56,8 @@ def _literal_ops_in_source() -> set[str]:
         for node in ast.walk(tree):
             if isinstance(node, ast.Call):
                 func = node.func
-                # `transport.call("op", ...)` and a passed-in `call("op", ...)` (content_verify).
-                is_call = (isinstance(func, ast.Attribute) and func.attr == "call") or (
-                    isinstance(func, ast.Name) and func.id == "call"
-                )
+                # `transport.call("op", ...)`.
+                is_call = isinstance(func, ast.Attribute) and func.attr == "call"
                 if is_call and node.args and isinstance(node.args[0], ast.Constant):
                     if isinstance(node.args[0].value, str):
                         found.add(node.args[0].value)

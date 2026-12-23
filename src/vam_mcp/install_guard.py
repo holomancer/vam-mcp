@@ -12,8 +12,8 @@
   and that is reported plainly (dependencies the Hub marks as paid are skipped earlier, in
   `hub_dependencies`);
 * **install is not trust** - installing a package grants its plugins' tools nothing: they stay off
-  until the user approves the plugin (`trust.TrustStore`). :class:`InstallLedger` only records what
-  this hub installed; nothing reads its enabled flag, so it does not keep a package inactive in VaM.
+  until the user approves the plugin (`trust.TrustStore`). It does not keep a package inactive in
+  VaM.
 
 **NO HASH VERIFICATION, by design.** The Hub API publishes no hash: a ``findPackages``
 response carries only ``downloadUrl, file_size, filename, licenseType, package_id, resource_id,
@@ -29,7 +29,7 @@ against its own ``FileSize`` property, no hash, no scan. Its only guard is ``IsS
 which constrains WHERE bytes land, not WHAT they are. Being stricter than the platform on hash and
 scan would not make users safer; it would route them to VaM's own downloader, which checks nothing.
 
-Pure policy + an in-memory ledger; the actual network fetch / file write is `hub_install`'s job.
+Pure policy; the actual network fetch / file write is `hub_install`'s job.
 """
 
 from __future__ import annotations
@@ -112,28 +112,3 @@ def authorize_install(
     if scan is not None and not scan():
         return _deny(InstallDenial.SCAN_FAILED, "the artifact failed the caller-supplied scan")
     return InstallDecision(True, reason=f"{request.package_id!r} passed the install checks")
-
-
-class InstallLedger:
-    """Records installed packages, with an enabled flag that nothing in the hub reads."""
-
-    def __init__(self) -> None:
-        self._installed: set[str] = set()
-        self._enabled: set[str] = set()
-
-    def record_installed(self, package_id: str) -> None:
-        """Mark a package installed, its enabled flag unset."""
-        self._installed.add(package_id)
-
-    def enable(self, package_id: str) -> bool:
-        """Explicitly enable an installed package. Returns False if it was never installed."""
-        if package_id not in self._installed:
-            return False
-        self._enabled.add(package_id)
-        return True
-
-    def is_installed(self, package_id: str) -> bool:
-        return package_id in self._installed
-
-    def is_enabled(self, package_id: str) -> bool:
-        return package_id in self._enabled

@@ -257,19 +257,13 @@ class PluginDownload:
     sha256: str
 
 
-def stage_plugin(vam_root: Path, release: Release, fetch: Fetch) -> PluginApply:
-    """Download the release's DLL, verified, and stage it for the next time VaM is closed.
-
-    Stages nothing when no plugin is installed (`vam-mcp configure` installs one), when the
-    installed one's version cannot be read or compared, or when the release is not newer.
-    """
-    got = download_plugin(vam_root, release, fetch)
-    return got if isinstance(got, PluginApply) else stage_download(vam_root, got)
-
-
 def download_plugin(vam_root: Path, release: Release, fetch: Fetch) -> PluginDownload | PluginApply:
     """The release's DLL, downloaded and verified but written nowhere; or, when nothing is to be
-    staged (see :func:`stage_plugin`), the "unchanged" answer saying why. `vam_mcp_update`
+    staged, the "unchanged" answer saying why. Nothing is staged when no plugin is installed
+    (`vam-mcp configure` installs one), when the installed one's version cannot be read or
+    compared, or when the release is not newer.
+
+    `vam_mcp_update`
     downloads both halves before it switches either (update_apply.apply)."""
     version = plain_version(release.version)
     if version is None:

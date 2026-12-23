@@ -1462,14 +1462,6 @@ namespace VamMcp
         /// GameObject and the root canvas (enough for a plugin's value Texts).</summary>
         internal const int UiHierarchyAncestors = 4;
 
-        /// <summary>The row's place -- the root canvas (the TOPMOST ancestor carrying a
-        /// Canvas), up to <see cref="UiHierarchyAncestors"/> nearest NAMED ancestors below it, then
-        /// the row's own GameObject NAME (never its label), joined with '/'. A name shared with a
-        /// sibling gets '#' + its sibling index (`Row(Clone)#3`), so cloned rows never collide.
-        /// Unnamed ancestors are skipped; named ones left out between the canvas and the four are
-        /// marked "..."; with no canvas the named ancestors stand alone.</summary>
-        internal static string UiHierarchy(Component c) { return new UiPlaces().Shown(c); }
-
         /// <summary>The places of one `ui tree` call, computed once each: a parent's child-name
         /// counts are read ONCE, not once per row (an N-row grid would otherwise cost O(N^2)
         /// native name reads on the main thread), and a row's place is not recomputed for its row
@@ -1482,6 +1474,12 @@ namespace VamMcp
                 new Dictionary<Transform, Dictionary<string, int>>();
             readonly Dictionary<Component, string[]> _places = new Dictionary<Component, string[]>();
 
+            /// <summary>The row's place -- the root canvas (the TOPMOST ancestor carrying a
+            /// Canvas), up to <see cref="UiHierarchyAncestors"/> nearest NAMED ancestors below it,
+            /// then the row's own GameObject NAME (never its label), joined with '/'. A name shared
+            /// with a sibling gets '#' + its sibling index (`Row(Clone)#3`), so cloned rows never
+            /// collide. Unnamed ancestors are skipped; named ones left out between the canvas and
+            /// the four are marked "..."; with no canvas the named ancestors stand alone.</summary>
             public string Shown(Component c) { return Of(c)[0]; }
             public string Full(Component c) { return Of(c)[1]; }
 

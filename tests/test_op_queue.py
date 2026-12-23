@@ -9,7 +9,6 @@ import pytest
 
 from vam_mcp.errors import ErrorCategory, OpClass
 from vam_mcp.op_queue import OpQueueError, SerialOpQueue
-from vam_mcp.stop import StopState
 
 
 async def _settle() -> None:
@@ -163,6 +162,24 @@ async def test_handler_error_propagates_and_lane_survives() -> None:
     await q.aclose()
 
 
+async def test_an_op_that_cancels_itself_fails_alone_and_the_lane_survives() -> None:
+    q = SerialOpQueue(per_client_cap=1)
+    q.start()
+
+    async def cancelled() -> None:
+        raise asyncio.CancelledError
+
+    with pytest.raises(OpQueueError) as exc:
+        await asyncio.wait_for(q.submit("c", OpClass.MUTATE, cancelled), 5)
+    assert exc.value.category is ErrorCategory.INTERNAL
+    # Its place is free again and the worker still drains: the cap of 1 admits the next op.
+    order: list[str] = []
+    assert (
+        await asyncio.wait_for(q.submit("c", OpClass.READ, _recorder(order, "next")), 5) == "next"
+    )
+    await q.aclose()
+
+
 async def test_capacity_is_released_after_completion() -> None:
     # After ops complete, depth/per-client counts reset so fresh submits are admitted.
     q = SerialOpQueue(max_depth=2, per_client_cap=1)
@@ -261,109 +278,3 @@ async def test_submit_after_close_is_rejected() -> None:
     with pytest.raises(OpQueueError) as exc:
         await q.submit("c", OpClass.READ, _recorder([], "x"))
     assert exc.value.category is ErrorCategory.VAM_NOT_CONNECTED
-
-
-# --- a hard human stop preempts the serial queue -----------------------------------------------
-
-
-async def test_hard_stop_preempts_in_flight_and_queued() -> None:
-    q = SerialOpQueue()
-    q.start()
-    lane = _Lane()
-    in_flight = asyncio.create_task(q.submit("gate", OpClass.READ, lane.work))
-    await lane.started.wait()
-    queued = asyncio.create_task(q.submit("c", OpClass.READ, _recorder([], "never")))
-    await _settle()
-    q.hard_stop()  # human STOP: both the running op AND the queued op are cancelled
-    for task in (in_flight, queued):
-        with pytest.raises(OpQueueError) as exc:
-            await asyncio.wait_for(task, 1.0)
-        assert exc.value.category is ErrorCategory.HARD_STOP_ACTIVE
-    assert q.stop_state is StopState.HUMAN_STOPPED
-    await q.aclose()
-
-
-async def test_submit_is_rejected_while_hard_stopped() -> None:
-    q = SerialOpQueue()
-    q.start()
-    q.hard_stop()
-    with pytest.raises(OpQueueError) as exc:
-        await q.submit("c", OpClass.READ, _recorder([], "x"))
-    assert exc.value.category is ErrorCategory.HARD_STOP_ACTIVE
-    await q.aclose()
-
-
-async def test_agent_resume_cannot_clear_a_human_stop_on_the_queue() -> None:
-    q = SerialOpQueue()
-    q.start()
-    q.hard_stop()
-    assert q.agent_resume() is False  # the agent CANNOT lift a human stop
-    with pytest.raises(OpQueueError):
-        await q.submit("c", OpClass.READ, _recorder([], "x"))  # still stopped
-    q.clear_hard_stop()  # only a human clears it
-    order: list[str] = []
-    assert await q.submit("c", OpClass.READ, _recorder(order, "ok")) == "ok"  # lane resumed
-    assert order == ["ok"]
-    await q.aclose()
-
-
-async def test_agent_pause_gates_the_lane_and_agent_can_resume() -> None:
-    q = SerialOpQueue()
-    q.start()
-    q.agent_pause()
-    assert q.stop_state is StopState.AGENT_PAUSED
-    with pytest.raises(OpQueueError) as exc:
-        await q.submit("c", OpClass.READ, _recorder([], "x"))
-    assert exc.value.category is ErrorCategory.HARD_STOP_ACTIVE
-    assert q.agent_resume() is True  # the agent MAY clear its own pause
-    assert await q.submit("c", OpClass.READ, _recorder([], "ok")) == "ok"
-    await q.aclose()
-
-
-async def test_hard_stop_releases_capacity_so_resume_admits_a_full_batch() -> None:
-    # After preempting an in-flight + queued op, depth/inflight must return to zero so the lane
-    # admits max_depth ops again once a human clears the stop.
-    q = SerialOpQueue(max_depth=3, per_client_cap=3)
-    q.start()
-    lane = _Lane()
-    in_flight = asyncio.create_task(q.submit("gate", OpClass.READ, lane.work))
-    await lane.started.wait()
-    queued = [
-        asyncio.create_task(q.submit("c", OpClass.READ, _recorder([], f"q{i}"))) for i in range(2)
-    ]
-    await _settle()
-    q.hard_stop()
-    for task in (in_flight, *queued):
-        with pytest.raises(OpQueueError):
-            await asyncio.wait_for(task, 1.0)
-    q.clear_hard_stop()
-    order: list[str] = []
-    # capacity fully released -> a fresh max_depth batch is admitted and served
-    await asyncio.gather(
-        *(q.submit("c", OpClass.READ, _recorder(order, f"n{i}")) for i in range(3))
-    )
-    assert len(order) == 3
-    await q.aclose()
-
-
-async def test_agent_pause_preempts_a_running_op() -> None:
-    # agent_pause must preempt an in-flight op too (not only gate new submits).
-    q = SerialOpQueue()
-    q.start()
-    lane = _Lane()
-    in_flight = asyncio.create_task(q.submit("gate", OpClass.READ, lane.work))
-    await lane.started.wait()
-    q.agent_pause()
-    with pytest.raises(OpQueueError) as exc:
-        await asyncio.wait_for(in_flight, 1.0)
-    assert exc.value.category is ErrorCategory.HARD_STOP_ACTIVE
-    await q.aclose()
-
-
-async def test_double_hard_stop_and_aclose_while_stopped_are_safe() -> None:
-    q = SerialOpQueue()
-    q.start()
-    q.hard_stop()
-    q.hard_stop()  # idempotent
-    assert q.stop_state is StopState.HUMAN_STOPPED
-    await q.aclose()  # closing a hard-stopped queue must not hang or error

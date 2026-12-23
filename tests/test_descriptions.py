@@ -14,7 +14,6 @@ since they say WHEN most literally.
 from __future__ import annotations
 
 import re
-from typing import cast
 
 import pytest
 
@@ -152,9 +151,7 @@ def test_the_single_reads_point_at_the_tool_that_does_the_job() -> None:
 def test_the_instructions_name_watchs_hold_mode() -> None:
     # The instructions are loaded at session start, before any tool search: an agent that never
     # searches still learns a write can be checked to the drawn frame.
-    from vam_mcp.router import HubRouter
     from vam_mcp.server import build_instructions
 
-    # `build_instructions` does not read the router, so None will do.
-    text = build_instructions(cast("HubRouter", None))
+    text = build_instructions()
     assert re.search(r"vam_core_watch \([^)]*\bhold\b", text)

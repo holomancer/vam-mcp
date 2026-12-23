@@ -221,12 +221,12 @@ namespace VamMcp
         /// <summary>The window/rate/clock arguments every sampler shares (sample, engagement window):
         /// seconds (capped at the 20 s lane limit), hz (capped at 90), clock real|sim. Returns an
         /// error, or null with the outs set.</summary>
-        static JSONNode ParseSamplingArgs(JSONNode args, string opName, out float seconds, out bool capped,
+        static JSONNode ParseSamplingArgs(JSONNode args, out float seconds, out bool capped,
                                           out float hz, out bool simClock)
         {
             seconds = hz = 0f;
             capped = simClock = false;
-            JSONNode nonFinite = NonFiniteArg(args, opName, "seconds", "hz");
+            JSONNode nonFinite = NonFiniteArg(args, "seconds", "hz");
             if (nonFinite != null) return nonFinite;
             seconds = args["seconds"] != null && args["seconds"].Value != ""
                 ? args["seconds"].AsFloat : DefaultSampleSeconds;
@@ -255,7 +255,7 @@ namespace VamMcp
         /// ends the loop (`elapsed >= NaN` is never true) -- the sampler would hold the serial lane
         /// forever. Any GIVEN argument among `keys` that is not a finite number is a bad request,
         /// refused before a coroutine starts.</summary>
-        static JSONNode NonFiniteArg(JSONNode args, string opName, params string[] keys)
+        static JSONNode NonFiniteArg(JSONNode args, params string[] keys)
         {
             foreach (string k in keys)
             {
@@ -350,9 +350,9 @@ namespace VamMcp
 
             float seconds, hz;
             bool capped, simClock;
-            JSONNode argError = ParseSamplingArgs(args, "sample", out seconds, out capped, out hz, out simClock);
+            JSONNode argError = ParseSamplingArgs(args, out seconds, out capped, out hz, out simClock);
             if (argError != null) return argError;
-            argError = NonFiniteArg(args, "sample", "tolerance", "settleWindow", "noiseFloor", "value");
+            argError = NonFiniteArg(args, "tolerance", "settleWindow", "noiseFloor", "value");
             if (argError != null) return argError;
 
             float tolerance = args["tolerance"] != null && args["tolerance"].Value != ""

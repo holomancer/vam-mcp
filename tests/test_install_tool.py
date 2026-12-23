@@ -292,19 +292,6 @@ class TestTheLegitimateCaseActuallyWORKS:
         assert len(opener.calls) == 3
         assert "action=getResourceDetail" in opener.calls[2]
 
-    async def test_the_install_is_recorded_with_the_enabled_flag_unset(
-        self, tmp_path: Path
-    ) -> None:
-        # The ledger records what this hub installed; nothing reads its enabled flag. Installing a
-        # package grants its plugins' tools nothing: they stay off until the user approves them.
-        disp, queue, _opener, _transport = _make(tmp_path)
-        try:
-            await _install(disp)
-        finally:
-            await queue.aclose()
-        assert disp.install_ledger.is_installed(PACKAGE)
-        assert not disp.install_ledger.is_enabled(PACKAGE)
-
     async def test_an_UNKNOWN_package_is_a_typed_NOT_FOUND_and_NOT_retriable(
         self, tmp_path: Path
     ) -> None:

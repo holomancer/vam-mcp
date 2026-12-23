@@ -29,9 +29,7 @@ compiler rejects ``System.Reflection`` *specifically*, but ``System.Diagnostics.
 (seen working in a shipped third-party plugin). So an opted-in plugin can spawn a process or reach
 the network, and NOTHING in the runtime stops it. The per-plugin **opt-in + the destructive floor
 are the only real boundaries** (the serial queue's timeout bounds only how long the hub waits) --
-never reason as though "it's only an MVRScript" implies safety. :func:`scan_plugin_risk` lists
-those capabilities from source text; nothing in the approval flow calls it, so approving a plugin
-does not show them.
+never reason as though "it's only an MVRScript" implies safety.
 
 Pure logic + in-memory store (the daemon persists it); first-party (CORE/ADAPTER) is always trusted.
 """
@@ -40,7 +38,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import re
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from typing import Any
@@ -53,36 +50,11 @@ class TrustError(RuntimeError):
     """A trust-store operation that must fail CLOSED (e.g. an unacknowledged injection flag)."""
 
 
-#: Capabilities a third-party MVRScript CAN reach despite the sandbox, which blocks only
-#: Reflection.
-_RISK_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
-    (
-        "process",
-        re.compile(r"\bProcess\s*\.\s*Start\b|\bnew\s+Process\b|System\s*\.\s*Diagnostics"),
-    ),
-    (
-        "network",
-        re.compile(r"\bUnityWebRequest\b|\bWebClient\b|\bHttpClient\b|System\s*\.\s*Net\b"),
-    ),
-    (
-        "filesystem",
-        re.compile(r"\bFile\s*\.\s*(Write|Delete|Move|Copy)\b|\bDirectory\s*\.\s*Delete\b"),
-    ),
-)
-_LINE_COMMENT = re.compile(r"^\s*//")
-
-
-def var_content_hash(data: bytes | str) -> str:
-    """Hash a ``.var``'s content to key trust to the exact version (any change -> a new key)."""
-    raw = data.encode("utf-8") if isinstance(data, str) else data
-    return hashlib.sha256(raw).hexdigest()
-
-
 def declarations_content_hash(declarations: Iterable[Any]) -> str:
     """Hash the tools a provider ADVERTISES, so any change to them lapses its opt-in.
 
-    WHAT THIS IS AND IS NOT, because the difference matters. `var_content_hash` hashes a `.var`'s
-    bytes; no grant uses it. The hub never sees those bytes: a plugin arrives as a manifest over the
+    WHAT THIS IS AND IS NOT, because the difference matters. It is not a hash of the `.var`'s
+    bytes. The hub never sees those bytes: a plugin arrives as a manifest over the
     wire, so the only content it can honestly hash is the DECLARATIONS it was shown. That still
     delivers the property the opt-in depends on -- "any plugin UPDATE (new or changed tools -> a
     different hash) lapses the opt-in and RE-PROMPTS" -- but it binds the grant to the ADVERTISED
@@ -396,23 +368,6 @@ class TrustStore:
         if not content_hash:  # an empty/absent hash is never a valid grant
             return False
         return self._opted.get(provider_id) == content_hash
-
-
-def scan_plugin_risk(source: str) -> list[str]:
-    """Capabilities this third-party plugin source can reach (sorted, de-duplicated).
-
-    A listing, not enforcement, and not shown during approval. An empty list means "no risky pattern
-    matched", NOT "this plugin is safe" -- a determined plugin can obfuscate, and the sandbox does
-    not contain any of these anyway.
-    """
-    found: set[str] = set()
-    for line in source.splitlines():
-        if _LINE_COMMENT.match(line):
-            continue  # a mention inside a comment is documentation, not a call
-        for name, pattern in _RISK_PATTERNS:
-            if pattern.search(line):
-                found.add(name)
-    return sorted(found)
 
 
 def authorize_provider(

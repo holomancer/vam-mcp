@@ -29,7 +29,6 @@ namespace VamMcp
         //   enabled         read only when VaM starts, so unticking it in F1 does nothing
         //   heartbeatMs, maxOpsPerFrame, stallMs   developer tuning; wrong values hang or
         //                   quarantine things
-        //   allowUnregisterPackage   a test fixture that breaks VaM's package index on purpose
         internal static ConfigDescription HiddenSetting(string text)
         {
             return new ConfigDescription(text, null, new ConfigurationManagerAttributes { Browsable = false });

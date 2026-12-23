@@ -316,232 +316,6 @@ namespace VamMcp
             return uid != null && _knownVarPaths.TryGetValue(uid, out path) ? path : null;
         }
 
-        // ---- DELAYED-FIRE package unregister (TEST FIXTURE, flag-gated) -----------------
-        //
-        // WHAT IT IS FOR. `wear_item` holds an item for a few seconds and RETRIES if the catalog
-        // drops it mid-hold. A real drop noticed and recovered inside one call is hard to
-        // observe, because spontaneous drops are rare. An untested rescue path is a rescue path
-        // that may not work, and this fixture stages the failure.
-        //
-        // WHY DELAYED-FIRE IS THE WHOLE DESIGN. The op queue holds the single VaM lane for the
-        // duration of an op (one worker, `asyncio.wait_for(waiter.work())`), so a second hub op
-        // CANNOT interleave with `wear_item`'s hold. That is correct and stays. The unregister
-        // therefore does not come from the hub at all: this op ACKS IMMEDIATELY and the plugin's own
-        // coroutine drops the package `afterSec` later, while `wear_item` is mid-hold. The serial
-        // lane is untouched.
-        //
-        // GATED OFF BY DEFAULT, AND NEVER AN MCP TOOL. It is reachable
-        // only from a driver over the bridge, and only when the operator sets
-        // `testing.allowUnregisterPackage = true` in the BepInEx config. It BREAKS VaM's package
-        // index on purpose; nothing an agent is handed should be able to do that.
-        //
-        // IT ADDS NO NEW POWER: this file already calls FileManager.UnregisterPackage in
-        // RebuildPackageEntries, and both it and GetPackage are PUBLIC VaM API -- no
-        // reflection, so no source_lint exemption.
-        //
-        // IT IS NOT A MEMORY FEATURE AND MUST NEVER BE SOLD AS ONE. UnregisterPackage's IL is pure
-        // index bookkeeping: it removes the package from packagesByUid/packagesByPath/
-        // enabledPackages and its group, then walks FileEntries removing each from the three
-        // file-entry dictionaries. No stream disposal, no Resources.UnloadUnusedAssets, nothing
-        // touching Unity assets. It frees FileEntry objects and dictionary slots -- a few hundred KB
-        // even for a 1517-file package -- against 8K skin textures at ~256MB each. Publishing it as
-        // a tool would invite an agent to reach for it expecting memory relief, get none, and break
-        // a live scene still using the package.
-        JSONNode UnregisterPackageOp(JSONNode args)
-        {
-            if (!AllowUnregisterPackage)
-                return Err("permission_denied",
-                    "this op is a TEST FIXTURE and is disabled. It breaks VaM's package "
-                    + "index on purpose. Set testing.allowUnregisterPackage=true in the BepInEx "
-                    + "config to enable it; it is never exposed as an MCP tool.");
-
-            string uid = args != null && args["package"] != null ? args["package"].Value : null;
-            if (string.IsNullOrEmpty(uid))
-                return Err("bad_request", "name a 'package'");
-
-            float afterSec = 0f;
-            if (args != null && args["afterSec"] != null)
-            {
-                float parsed;
-                if (float.TryParse(args["afterSec"].Value, out parsed)) afterSec = parsed;
-            }
-            if (afterSec < 0f) afterSec = 0f;
-            if (afterSec > UnregisterMaxDelaySec) afterSec = UnregisterMaxDelaySec;
-
-            // ACK NOW. The caller is about to issue the op this is meant to interfere with, so
-            // blocking here would defeat the entire point.
-            var content = new JSONClass();
-            content["package"] = uid;
-            content["afterSec"].AsFloat = afterSec;
-            content["scheduled"].AsBool = true;
-            string atomUid = args != null && args["atom"] != null ? args["atom"].Value : null;
-            content["atom"] = atomUid ?? "";
-            content["scheduledMeans"] =
-                "The drop fires from the PLUGIN's own coroutine, not from the hub, so it can land "
-                + "while a serial op is mid-flight. It also REBUILDS the Person catalogs, because "
-                + "unregistering alone leaves an already-applied item active and the drop invisible "
-                + "to wear_item's hold. Read the effect with package_status. Omit 'atom' to rebuild "
-                + "every Person.";
-            StartCoroutine(UnregisterAfterCo(uid, afterSec, atomUid));
-            return Ok(content);
-        }
-
-        //: Refuses to sit on a scheduled drop forever. A fixture that can wait for ten minutes
-        //: is a fixture that fires during unrelated work and looks like a spontaneous VaM fault.
-        const float UnregisterMaxDelaySec = 30f;
-
-        //: Set by the last delayed unregister to run, so a driver (and the unit tier) can confirm
-        //: the drop actually happened rather than inferring it from the ack.
-        internal string _lastUnregisterResult;
-
-        /// <summary>
-        /// Rebuild the dynamic-item catalogs so an index change becomes visible to the catalog.
-        /// </summary>
-        /// <remarks>
-        /// Scoped to one atom when <paramref name="only"/> is set, because a fixture that rebuilds
-        /// every Person in the scene does more than the test asked and makes the result harder to
-        /// attribute. Returns how many were rebuilt so the caller can report it rather than assume.
-        /// </remarks>
-        int ResyncAfterUnregister(string only)
-        {
-            var sc = SuperController.singleton;
-            if (sc == null) return 0;
-            int n = 0;
-            var failures = new List<string>();
-            foreach (Atom a in sc.GetAtoms())
-            {
-                if (a == null || a.type != "Person") continue;
-                if (!string.IsNullOrEmpty(only) && a.uid != only) continue;
-                DAZCharacterSelector dcs = null;
-                try { dcs = a.GetStorableByID("geometry") as DAZCharacterSelector; }
-                catch (Exception) { }
-                if (dcs == null) continue;
-                ResyncPerson(a, dcs, failures);
-                n++;
-            }
-            return n;
-        }
-
-        IEnumerator UnregisterAfterCo(string uid, float afterSec, string atomUid)
-        {
-            float t0 = Time.realtimeSinceStartup;
-            while (Time.realtimeSinceStartup - t0 < afterSec)
-                yield return null;
-
-            string result;
-            try
-            {
-                VarPackage vp = GetPackageSafe(uid);
-                if (vp == null)
-                {
-                    result = "not-registered";
-                }
-                else
-                {
-                    FileManager.UnregisterPackage(vp);
-                    // VERIFY BY EFFECT: an unregister that did not take is worse than one that never
-                    // ran, because the test it is staging would then silently prove nothing.
-                    result = GetPackageSafe(uid) == null ? "unregistered" : "still-registered";
-                }
-            }
-            catch (Exception e)
-            {
-                result = "error: " + e.Message;
-            }
-
-            // AND PROPAGATE IT INTO THE LAYER THE TEST ACTUALLY WATCHES.
-            //
-            // Unregistering alone stages NOTHING: `package_status` shows `resolved` going true ->
-            // false across the wear, so the drop does fire mid-op, and `wear_item` still reports
-            // `droppedAfterApply=false`. The reason is a LAYER MISMATCH: the hold's re-verification
-            // watches the PERSON'S CATALOG (WornAccordingToCatalog / ItemObjectActive +
-            // sub-storables), while UnregisterPackage only removes the package from FileManager's
-            // INDEX. An item that is already applied stays active, so the hold keeps passing.
-            //
-            // Rebuilding the catalog is what makes the index change VISIBLE to the catalog -- the
-            // same reason MountPackageOp rebuilds it INSIDE its retry rather than after. Reusing
-            // ResyncPerson rather than hand-rolling a second rebuild keeps the two paths honest
-            // about the same failure modes.
-            int resynced = ResyncAfterUnregister(atomUid);
-            _lastUnregisterResult = uid + " -> " + result + " (catalogs resynced: " + resynced + ")";
-            Log("unregister_package " + _lastUnregisterResult);
-        }
-
-        // ---- does VaM RESOLVE this package? ---------------------------------------------
-        //
-        // WHY A COUNT IS THE WRONG QUESTION. Grading an install by the change in registered package
-        // count measures ZERO under VPB: far fewer packages are REGISTERED than .var files are
-        // present in AddonPackages, because VPB replaces VaM's
-        // eager registration with ON-DEMAND mounting ("[VPB OnDemand] Registering package on demand:
-        // req=... path=AddonPackages/....var"). So a plain Refresh() legitimately registers nothing
-        // new, and a "+1" expectation describes a VANILLA VaM rather than a defect in the install
-        // lane.
-        //
-        // "Does VaM resolve this uid?" is true under EITHER registration model, so it is the
-        // question to ask.
-        //
-        // THIS ADDS NO POWER: `GetPackageSafe` already calls FileManager.GetPackage internally for
-        // the mount-recovery path. This exposes that existing READ. It mutates nothing, which is why
-        // it needs no confirmation gate.
-        //
-        // REGISTERED IS NOT USABLE, AND THE REPLY SAYS BOTH. A package registered while DISABLED is
-        // registered-but-EMPTY -- FileEntries are built only while the VarPackage is Enabled at the
-        // instant of registration -- and that is precisely the silent failure this codebase already
-        // exists to catch. Reporting `resolved` alone would call that state a success.
-        JSONNode PackageStatusOp(JSONNode args)
-        {
-            var content = new JSONClass();
-            var rows = new JSONArray();
-
-            var uids = new List<string>();
-            JSONNode many = args != null ? args["packages"] : null;
-            JSONArray arr = many as JSONArray;
-            if (arr != null)
-            {
-                for (int i = 0; i < arr.Count; i++)
-                {
-                    string u = arr[i] != null ? arr[i].Value : null;
-                    if (!string.IsNullOrEmpty(u)) uids.Add(u);
-                }
-            }
-            string single = args != null && args["package"] != null ? args["package"].Value : null;
-            if (!string.IsNullOrEmpty(single)) uids.Add(single);
-
-            if (uids.Count == 0)
-                return Err("bad_request", "name a 'package' or 'packages'");
-
-            for (int i = 0; i < uids.Count; i++)
-            {
-                string uid = uids[i];
-                var row = new JSONClass();
-                row["package"] = uid;
-                VarPackage vp = GetPackageSafe(uid);
-                row["resolved"].AsBool = vp != null;
-                int entries = 0;
-                bool enabled = false;
-                string path = "";
-                if (vp != null)
-                {
-                    try { enabled = vp.Enabled; } catch (Exception) { }
-                    try { path = vp.Path ?? ""; } catch (Exception) { }
-                    try { entries = vp.FileEntries == null ? 0 : vp.FileEntries.Count; }
-                    catch (Exception) { }
-                }
-                row["enabled"].AsBool = enabled;
-                row["fileEntries"].AsInt = entries;
-                row["usable"].AsBool = vp != null && entries > 0;
-                row["path"] = path;
-                rows.Add(row);
-            }
-
-            content["packages"] = rows;
-            content["statusMeans"] =
-                "'resolved' is FileManager.GetPackage(uid) != null -- VaM knows the package. "
-                + "'usable' additionally requires file entries: a package registered while DISABLED "
-                + "resolves but is EMPTY, and applying content from it silently drops. Read-only.";
-            return Ok(content);
-        }
-
         // Every package VaM has registered; empty when VaM cannot say.
         static List<VarPackage> RegisteredPackages()
         {
@@ -1888,8 +1662,7 @@ namespace VamMcp
         // a self-fulfilling check.
         //
         // Instead it re-ENUMERATES the geometry's bool param names and requires a name for this
-        // item to EXIST there, then reads that name's value fresh. That is exactly the view
-        // `content-status` takes, and it agreed with the RENDER
+        // item to EXIST there, then reads that name's value fresh. That view agreed with the RENDER
         // while `di.active` + sub-storables did not -- including one run reporting
         // worn/complete/reverified=true against 45 changed pixels out of a million.
         static bool WornAccordingToCatalog(DAZCharacterSelector dcs, string paramKey)
@@ -2109,7 +1882,7 @@ namespace VamMcp
                             + "Causes, in order of likelihood: the item is for the OTHER GENDER (a "
                             + "Male item never appears on a Female Person and vice versa); the path "
                             + "inside the .var is wrong; the package is not installed.");
-                    FinishWear(content, failures, null, null);
+                    FinishWear(content, failures, null);
                     reply.Send(Ok(content));
                     yield break;
                 }
@@ -2248,7 +2021,7 @@ namespace VamMcp
                 {
                     content["worn"].AsBool = false;
                     content["status"] = "activation_failed";
-                    FinishWear(content, failures, di, null);
+                    FinishWear(content, failures, null);
                     reply.Send(Ok(content));
                     yield break;
                 }
@@ -2320,7 +2093,7 @@ namespace VamMcp
                     "the item is on the body; check 'complete'/'failures' for anything else that "
                     + "went wrong, and note CLOTH MAY STILL BE SETTLING -- use the screenshot "
                     + "'settle' argument before judging a render.";
-                FinishWear(content, failures, di, subs);
+                FinishWear(content, failures, subs);
                 reply.Send(Ok(content));
             }
             finally
@@ -2372,8 +2145,7 @@ namespace VamMcp
         }
 
         // Common tail: the recolour targets and the composite verdict.
-        static void FinishWear(JSONClass content, List<string> failures, DAZDynamicItem di,
-                               List<string> subs)
+        static void FinishWear(JSONClass content, List<string> failures, List<string> subs)
         {
             var arr = new JSONArray();
             var colourable = new JSONArray();

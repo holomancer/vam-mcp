@@ -24,7 +24,7 @@ namespace VamMcp.Tests
             "save_scene", "overwrite_scene", "save_look", "audio_info", "list_body_parts",
             "pose_snapshot", "joint_limits", "pose_apply", "motion", "sample", "pixel_probe",
             "markers", "mesh_delta", "offscreen_capture", "restore", "mount_package", "wear_item",
-            "content-status", "package_status", "unregister_package", "find_morphs", "engagement",
+            "find_morphs", "engagement",
             "manifests", "plugin-call", "batch", "ui",
             "audio_import",
             "file_exists",
@@ -39,7 +39,7 @@ namespace VamMcp.Tests
 
         static readonly string[] ExpectedBatchableOps = {
             "ping", "get_param", "set_param", "describe_atom", "list_atoms", "gpu_info",
-            "set_atom_state", "content-status", "find_morphs", "manifests", "get_state",
+            "set_atom_state", "find_morphs", "manifests", "get_state",
             "last_load", // a read, so batchable
             "list_body_parts", "audio_info", "worn_items", "diagnose_scene", "list_plugins",
             "vam_log", "pose_snapshot", "joint_limits",
@@ -188,8 +188,8 @@ namespace VamMcp.Tests
         [Fact]
         public void Each_op_reaches_the_handler_recorded_for_it()
         {
-            // An entry running ANOTHER op's handler (content-status -> FindMorphsOp, package_status
-            // <-> unregister_package) has the right name and batch flag. Most handlers answer empty
+            // An entry running ANOTHER op's handler (save_scene <-> overwrite_scene, say)
+            // has the right name and batch flag. Most handlers answer empty
             // arguments in their own words, so the reply says who answered. Re-record with
             // VAM_OP_EMPTY_RECORD=1.
             string file = System.IO.Path.Combine(

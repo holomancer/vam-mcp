@@ -66,7 +66,7 @@ class PluginManifestRegistered:
     provider_id: str
     declarations: tuple[ToolDeclaration, ...]
     #: Local names whose text tripped the injection heuristic. ALWAYS hub-derived -- see
-    #: `manifest.declaration_is_flagged`. Carried on the event so that `opt_in`'s acknowledgement
+    #: `manifest.parse_manifest`. Carried on the event so that `opt_in`'s acknowledgement
     #: requirement can fire: a flag that reaches no human gates nothing.
     quarantined: tuple[str, ...] = ()
     #: What a grant names: ONE SCRIPT (`Creator.Package:path#Class`, or `local:path#Class`), a

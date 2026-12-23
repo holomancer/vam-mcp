@@ -12,21 +12,12 @@ from vam_mcp.op_queue import OpQueueError, SerialOpQueue
 from vam_mcp.trust import (
     TrustStore,
     authorize_provider,
-    var_content_hash,
 )
 
 # The store only compares hashes. What the hub hashes is a plugin's declared tools
 # (declarations_content_hash, the last test below), not its .var.
-HASH_V1 = var_content_hash("acme-plugin-v1-bytes")
-HASH_V2 = var_content_hash("acme-plugin-v2-bytes")
-
-
-# --- content-hash keying -----------------------------------------------------------------------
-
-
-def test_content_hash_is_stable_and_change_sensitive() -> None:
-    assert var_content_hash("abc") == var_content_hash(b"abc")  # str/bytes agree
-    assert var_content_hash("abc") != var_content_hash("abc ")  # any change flips the key
+HASH_V1 = "1" * 64
+HASH_V2 = "2" * 64
 
 
 # --- opt-in store ------------------------------------------------------------------------------
@@ -136,34 +127,6 @@ async def _ok() -> str:
 
 
 # --- the MVRScript sandbox is NOT a containment boundary -----------------------------------------
-
-
-def test_risk_scan_surfaces_process_network_and_filesystem_reach() -> None:
-    # The sandbox blocks Reflection SPECIFICALLY; Process and System.Net compile and run fine, so a
-    # plugin can reach them. The scan only lists them: nothing in the approval flow calls it.
-    from vam_mcp.trust import scan_plugin_risk
-
-    src = """
-    using System.Net;
-    void Go() {
-        System.Diagnostics.Process.Start("cmd");
-        var r = UnityWebRequest.Get("http://example.com");
-        File.Delete(path);
-    }
-    """
-    assert scan_plugin_risk(src) == ["filesystem", "network", "process"]
-
-
-def test_risk_scan_ignores_commented_mentions() -> None:
-    from vam_mcp.trust import scan_plugin_risk
-
-    assert scan_plugin_risk("// we never call Process.Start here") == []
-
-
-def test_a_clean_plugin_scans_empty_but_that_is_not_a_safety_claim() -> None:
-    from vam_mcp.trust import scan_plugin_risk
-
-    assert scan_plugin_risk("float x = GetFloatParamValue('a');") == []
 
 
 # --- the hash covers tool NAMES and PERMISSIONS ------------------------------------------------

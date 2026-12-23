@@ -2,7 +2,7 @@
 """Live check of the whole stack: a real MCP client drives a running VaM through the safety gates.
 
 It covers the listed tools, a change confirmed by read-back and by screenshot, the refusals, the
-hard stop, the queue, and the preset and install tools. The stack under test:
+queue, and the preset and install tools. The stack under test:
 
     MCP client  ->  build_gated_server  ->  HubRouter  ->  CoreDispatcher (audio check ->
     deny-first policy -> serial op-queue)  ->  VamClient  ->  TCP  ->  in-VaM plugin  ->  VaM
@@ -33,23 +33,20 @@ from pathlib import Path
 from mcp.types import TextContent
 
 from vam_mcp.acceptance import (
-    DEFAULT_GOLDEN_TOLERANCE,
     PHOTOBOMB_ATOM_TYPES,
+    capture_gate,
     gate_failed,
-    golden_capture_gate,
 )
 from vam_mcp.commit_token import CommitTokenStore
 from vam_mcp.configure import resolve_vam_root
 from vam_mcp.core_tools import CoreDispatcher
 from vam_mcp.errors import _is_true
-from vam_mcp.golden import derive_golden_tolerance, load_baseline
 from vam_mcp.op_queue import SerialOpQueue
 from vam_mcp.paths import WriteScope
 from vam_mcp.policy import PolicyEngine
 from vam_mcp.registry import ProviderRegistry
 from vam_mcp.router import HubRouter
 from vam_mcp.server import CAPABILITIES_URI, build_gated_server
-from vam_mcp.stop import StopController
 from vam_mcp.testing.mcp_connect import connect
 from vam_mcp.tools.schema_parts import DESCRIBE_MAX_PAGE
 from vam_mcp.transport import TransportError
@@ -59,11 +56,6 @@ _FOUND = resolve_vam_root()
 VAM_ROOT = str(_FOUND.root or "<no VaM folder>")
 SHOT_DIR = os.path.join(VAM_ROOT, "Saves", "screenshots", "vam-mcp")
 ATOM, STORABLE, PARAM = "CoreControl", "GlobalLighting", "masterIntensity"
-#: The stored golden baseline, with the noise floor measured when it was captured.
-GOLDEN_PATH = os.path.join(VAM_ROOT, "Saves", "vammcp_golden", "safety_model_live.json")
-#: The composition THIS runner captures. A baseline carrying any other label is not its golden.
-GOLDEN_LABEL = "safety-model-baseline"
-SCENE_REL = "Saves/scene/MeshedVR/default.json"
 
 _result: dict[str, object] = {"ok": False, "criteria": []}
 
@@ -189,8 +181,7 @@ async def _run_acceptance(vam: object, ready_timeout: float, preset_path: str) -
     await asyncio.sleep(3.0)
 
     os.makedirs(SHOT_DIR, exist_ok=True)
-    stop = StopController()
-    queue = SerialOpQueue(stop=stop)
+    queue = SerialOpQueue()
     queue.start()
     policy = PolicyEngine()
     registry = ProviderRegistry()
@@ -364,51 +355,7 @@ async def _run_acceptance(vam: object, ready_timeout: float, preset_path: str) -
                     except ValueError:
                         framing = None
 
-            # Compare against a STORED baseline whose tolerance is DERIVED from the noise floor
-            # measured when it was taken. A golden is only a golden for its own composition:
-            # comparing against another shot's baseline gives false alarms, so a mismatched label is
-            # CANNOT-GRADE, never a comparison.
-            baseline = load_baseline(GOLDEN_PATH)
-            usable = baseline is not None and baseline.matches(label=GOLDEN_LABEL, scene=SCENE_REL)
-            tolerance = (
-                derive_golden_tolerance(baseline.floor_diffs) if usable and baseline else None
-            )
-            golden = baseline.samples if (usable and baseline and tolerance is not None) else None
-            # CANNOT-GRADE IS NOT FAILED. With no baseline for this composition the golden clause
-            # cannot be graded, and nothing is wrong. A baseline of ANOTHER composition is a stale
-            # file where this script reads, so it fails and somebody moves it.
-            _record(
-                "golden_baseline_matches_this_composition",
-                baseline is None or usable,
-                {
-                    "path": GOLDEN_PATH,
-                    "band": tolerance,
-                    "floorMax": baseline.floor_max if baseline else None,
-                    "storedLabel": baseline.label if baseline else None,
-                    "expectedLabel": GOLDEN_LABEL,
-                    "note": (
-                        (
-                            "the stored baseline is of a DIFFERENT composition "
-                            f"({baseline.label!r} != {GOLDEN_LABEL!r}) -- CANNOT-GRADE, and "
-                            "comparing anyway would be a false alarm"
-                        )
-                        if (baseline is not None and not usable)
-                        else (
-                            "no usable baseline for this composition -- CANNOT-GRADE for the "
-                            "golden clause, not a failure of the capture"
-                        )
-                    )
-                    if golden is None
-                    else "band derived from the floor stored with the baseline",
-                },
-            )
-            guards = golden_capture_gate(
-                samples,
-                framing=framing,
-                atoms=atoms,
-                golden=golden,
-                tolerance=tolerance if tolerance is not None else DEFAULT_GOLDEN_TOLERANCE,
-            )
+            guards = capture_gate(samples, framing=framing, atoms=atoms)
             for guard in guards:
                 _record(
                     "capture_" + guard.reason.split()[0].lower().strip(",:"),
@@ -447,22 +394,14 @@ async def _run_acceptance(vam: object, ready_timeout: float, preset_path: str) -
                 {"count": len(items), "error": _text(unfiltered)[:200] if not items else ""},
             )
 
-            # 8. HARD-STOP is live: a human stop refuses further ops through the whole stack.
-            stop.human_stop()
-            stopped = await client.call_tool(
-                "vam_core_get_param", {"atom": ATOM, "storable": STORABLE, "param": PARAM}
-            )
-            _record("hard_stop_live", bool(stopped.is_error), None)
-            stop.human_clear()
-
-            # 9. The QUEUE still serves after the stop clears, and we RESTORE the scene value.
+            # 8. RESTORE the scene value.
             restored = await client.call_tool(
                 "vam_core_set_param",
                 {"atom": ATOM, "storable": STORABLE, "param": PARAM, "value": before},
             )
-            _record("queue_recovers_after_stop", not restored.is_error, None)
+            _record("scene_value_restored", not restored.is_error, None)
 
-            # 10. `vam_core_apply_preset` through the published hub path: the argument check, the
+            # 9. `vam_core_apply_preset` through the published hub path: the argument check, the
             # queue and the path rules between a client and the op, which a call straight to the
             # bridge would skip.
             _record("apply_preset_is_published", "vam_core_apply_preset" in names, None)
@@ -534,7 +473,7 @@ async def _run_acceptance(vam: object, ready_timeout: float, preset_path: str) -
                 {"path": preset_path, "error": _text(good)[:200]},
             )
 
-            # 11. The install tool through the published surface: a real MCP client sees it LISTED,
+            # 10. The install tool through the published surface: a real MCP client sees it LISTED,
             # and it refuses a file that is no package or archive. A local file needs no network and
             # the refusal comes before anything is written, so this can never download or install.
             install_listed = {t.name for t in (await client.list_tools()).tools}
@@ -580,7 +519,7 @@ async def _run_acceptance(vam: object, ready_timeout: float, preset_path: str) -
                 },
             )
 
-            # 12. Turn the scene's own UI atoms back on: the script turned them off for the
+            # 11. Turn the scene's own UI atoms back on: the script turned them off for the
             # photobomb guard, and leaving them off would hand the user a scene missing its
             # controls. Each restore is independent, so one failure cannot strand the rest.
             back = 0

@@ -9,7 +9,6 @@ provider catalog stays reachable (progressive disclosure):
 * :func:`invoke` - generic dispatch to ANY published tool. It resolves the TARGET tool's floored
   permission and hands THAT to the guardrail, never ``vam_invoke``'s own class - so a default-
   ``destructive`` plugin tool can't be laundered down to ``mutate``.
-* :func:`refresh_tools` - re-snapshot the catalog (helps a client that missed ``list_changed``).
 * :func:`health` - the always-present status fallback: VaM connected? providers? queue
   depth? a capability level derived TRUTHFULLY from the live catalog, never a static claim.
 
@@ -138,16 +137,6 @@ def filter_tools(
         and _matches(keyword, t.name, t.title, t.description)
     ]
     return sorted(out, key=lambda t: t.name)
-
-
-def refresh_tools(registry: ProviderRegistry) -> list[ToolInfo]:
-    """Re-snapshot the whole catalog (for a client that cannot rely on ``list_changed``)."""
-    return sorted((_tool_info(t) for t in registry.list_tools()), key=lambda t: t.name)
-
-
-def invoke_permission(registry: ProviderRegistry, name: str) -> PermissionClass:
-    """The permission the guardrail must enforce for a ``vam_invoke`` of ``name`` (the target's)."""
-    return invoke_target_permission(_resolve(registry, name))
 
 
 async def invoke(

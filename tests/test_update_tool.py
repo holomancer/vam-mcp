@@ -25,7 +25,7 @@ from typing import Any
 import pytest
 
 from tests.bundle_rig import fake_app, make_bundle, tree
-from tests.test_plugin_update import FakeVaM, dll
+from tests.test_plugin_update import FakeVaM, dll, stage_plugin
 from tests.test_router import _router
 from vam_mcp import update_apply
 from vam_mcp.bundle import Bundle, find_bundle, read_current
@@ -1010,10 +1010,9 @@ async def test_the_runtime_wires_the_tool_with_this_hubs_install(
 
 
 def test_the_instructions_name_it_and_say_only_when_asked() -> None:
-    from tests.test_instructions import _router as plain_router
     from vam_mcp.server import build_instructions
 
-    text = build_instructions(plain_router())
+    text = build_instructions()
     line = next(ln for ln in text.splitlines() if "`update`" in ln)
     assert TOOL in line and "only when" in line
 
@@ -1132,7 +1131,7 @@ def test_the_hub_stop_and_configure_lines_in_a_bundle_name_the_bundles_command(
 ) -> None:
     # The shared hub's port-is-taken lines, the settings-mismatch note and the plugin update's "no
     # plugin is installed" must not say `vam-mcp ...`, a command the release zip does not ship.
-    from vam_mcp import plugin_update, shared_hub
+    from vam_mcp import shared_hub
 
     spelled = f"{in_the_bundle.python} {in_the_bundle.boot}"
     owner = shared_hub.PortOwner(4242, "python.exe")
@@ -1144,7 +1143,7 @@ def test_the_hub_stop_and_configure_lines_in_a_bundle_name_the_bundles_command(
     for line in lines:
         assert f"{spelled} hub stop" in line and "`vam-mcp hub stop`" not in line, line
     (vam_root / "BepInEx" / "plugins" / "VamMcpBridge.dll").unlink()
-    nothing = plugin_update.stage_plugin(vam_root, Release(version=NEW), _no_network)
+    nothing = stage_plugin(vam_root, Release(version=NEW), _no_network)
     assert f"{spelled} configure" in nothing.reason
     assert "`vam-mcp configure`" not in nothing.reason
 

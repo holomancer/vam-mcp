@@ -27,7 +27,7 @@ from typing import Any
 import pytest
 
 from tests.bundle_rig import fake_app, make_bundle, tree
-from tests.test_plugin_update import FakeVaM, dll
+from tests.test_plugin_update import FakeVaM, dll, stage_plugin
 from tests.test_update_check import _Fetch
 from tests.test_update_tool import (
     _HOLDER,
@@ -45,11 +45,10 @@ from vam_mcp.auth import WIRE_PROTOCOL
 from vam_mcp.auto_update import (
     AutoState,
     Last,
-    forget_rollback,
-    note_rollback,
     read_state,
     update_state,
     update_state_held,
+    with_rollbacks,
     write_state,
 )
 from vam_mcp.bundle import read_current
@@ -60,6 +59,27 @@ from vam_mcp.updater import Release
 
 NOW = 1_800_000_000.0
 NEW = "2.0.0"
+
+
+def _change(path: Path, fn: Any, *, held: bool, wait: float | None) -> None:
+    if held:
+        update_state_held(path, fn)
+    else:
+        update_state(path, fn, wait=wait)
+
+
+def note_rollback(
+    path: Path, version: str, *, held: bool = False, wait: float | None = None
+) -> None:
+    """Record a rollback away from ``version``, as `update_apply` does."""
+    _change(path, lambda s: with_rollbacks(s, note=(version,)), held=held, wait=wait)
+
+
+def forget_rollback(
+    path: Path, version: str, *, held: bool = False, wait: float | None = None
+) -> None:
+    """A person chose ``version`` on purpose."""
+    _change(path, lambda s: with_rollbacks(s, forget=(version,)), held=held, wait=wait)
 
 
 def _full() -> AutoState:
@@ -1704,7 +1724,7 @@ def test_the_applier_cannot_slip_in_while_the_pass_holds_the_lease(
         update_check.read_state(update_check.state_path(_env(tmp_path)))
     )
     assert release is not None
-    assert plugin_update.stage_plugin(vam_root, release, server).state == "staged"
+    assert stage_plugin(vam_root, release, server).state == "staged"
     lease_file = tmp_path / "coord" / "vam_lease.json"
     applier: list[Any] = []
     ticked: list[int] = []

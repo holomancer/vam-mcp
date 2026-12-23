@@ -679,7 +679,7 @@ def test_a_held_call_across_a_flip_and_a_restart_is_answered_by_the_new_version(
         assert session.health(2)["versions"]["hub"] == "1.0.0"
         assert _daemon_version(env, port) == "1.0.0"
 
-        point(rig, "2.0.0")  # what apply_hub's switch does
+        point(rig, "2.0.0")  # what install_hub's switch does
         _restart_and_wait_until_the_old_daemon_stops(env, port)
         # Sent while the proxy has no hub (the old one is stopping, the new one is starting):
         # held by the proxy, then answered by the daemon it spawns through boot.py.
