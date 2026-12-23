@@ -61,8 +61,11 @@ def test_the_dev_extra_it_installs_exists() -> None:
 
 
 def test_every_project_file_it_names_exists() -> None:
+    # A path under one of the repo's folders, or one with a file extension under any folder.
     folders = "|".join(re.escape(p.name) for p in ROOT.iterdir() if p.is_dir())
-    named = set(re.findall(rf"(?<![\w./-])(?:{folders})/[\w./-]*\w", _text(CONTRIBUTING)))
+    text = re.sub(r"https?://\S+", "", _text(CONTRIBUTING))
+    named = set(re.findall(rf"(?<![\w./-])(?:{folders})/[\w./-]*\w", text))
+    named |= set(re.findall(r"(?<![\w./-])[\w-][\w.-]*/[\w./-]*\.[a-z]{2,6}\b", text))
     assert {"bepinex/PluginCompileCheck.csproj", "scripts/build_plugin.py"} <= named
     assert [rel for rel in sorted(named) if not (ROOT / rel).exists()] == []
 

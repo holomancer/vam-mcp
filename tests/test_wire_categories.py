@@ -22,9 +22,9 @@ from vam_mcp.errors import RETRIABLE, ErrorCategory
 
 BEPINEX = Path(__file__).resolve().parent.parent / "bepinex"
 
-#: The plugin's failure helper: `Err("category", "message")`. Only a literal first argument is seen
-#: here. Some calls pass a variable, and a category sent only that way would go unnoticed.
-#: An Err(...) call's first argument: a literal, or an expression choosing between literals.
+#: The first argument of the plugin's failure helper, `Err("category", "message")`: a literal, or an
+#: expression choosing between literals. Some calls pass a variable, and a category sent only that
+#: way would go unnoticed.
 _ERR_CALL = re.compile(r"\bErr\(([^,;]*),")
 
 #: Categories the HUB produces, so the plugin never needs to send them. Check `src/` for the

@@ -1,18 +1,40 @@
 {
-  "why": "The camera's reply says when the hub put the user's view back.",
+  "why": "The camera's reply says whether the user's view came back, by the plugin's own reading.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",
     "pytest",
     "-q",
-    "tests/test_camera_vr_gate.py"
+    "tests/test_camera_vr_gate.py",
+    "tests/test_camera_fov.py"
   ],
   "mutations": [
     {
       "name": "a restored view is not said so",
       "file": "src/vam_mcp/core_tools.py",
-      "find": "            result.content[\"viewRestored\"] = True\n",
+      "find": "            result.content[\"viewRestored\"] = view_back\n",
       "replace": "            pass\n",
+      "within": "camera"
+    },
+    {
+      "name": "the reply always says the view came back",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            result.content[\"viewRestored\"] = view_back\n",
+      "replace": "            result.content[\"viewRestored\"] = True\n",
+      "within": "camera"
+    },
+    {
+      "name": "a reset deferred to a running capture reads as done",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": " and not _truthy(content.get(\"deferred\"))",
+      "replace": "",
+      "within": "_view_came_back"
+    },
+    {
+      "name": "the reason is dropped",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            view_back, why_not = _view_came_back(reset_reply)\n",
+      "replace": "            view_back, why_not = _view_came_back(reset_reply)[0], None\n",
       "within": "camera"
     }
   ]

@@ -1,0 +1,33 @@
+{
+  "why": "The view to put back is the one from before the first move. What VaM does to the camera's height after a move, or anything that moves the rig between two angles of a capture, is not the user's new view; a move the user makes is.",
+  "command": [
+    "dotnet",
+    "test",
+    "tests/csharp/",
+    "--filter",
+    "FullyQualifiedName~ViewSetCapture|FullyQualifiedName~CameraReset"
+  ],
+  "mutations": [
+    {
+      "name": "a rig moved between two angles reads as the user's",
+      "file": "bepinex/CameraOps.cs",
+      "find": "            if (!_rigLeftValid || _viewSetCapturing) return false;\n",
+      "replace": "            if (!_rigLeftValid) return false;\n",
+      "within": "UserTookOverTheRig"
+    },
+    {
+      "name": "a return to the user's height reads as the user flying",
+      "file": "bepinex/CameraOps.cs",
+      "find": "            moved.y = 0f;\n",
+      "replace": "",
+      "within": "UserTookOverTheRig"
+    },
+    {
+      "name": "a user who flies straight up is not noticed",
+      "file": "bepinex/CameraOps.cs",
+      "find": "            return moved.magnitude > RigTakenOverM\n                || Mathf.Abs(sc.MonitorCenterCamera.transform.position.y - _viewPos.y) > RigTakenOverM;\n",
+      "replace": "            return moved.magnitude > RigTakenOverM;\n",
+      "within": "UserTookOverTheRig"
+    }
+  ]
+}

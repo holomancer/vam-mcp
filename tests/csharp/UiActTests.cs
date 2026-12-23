@@ -980,7 +980,7 @@ namespace VamMcp.Tests
         [InlineData("Merge Load Scene")]
         public void EveryDestructivePatternWordRequiresConfirmation(string label)
         {
-            // Labels from across the pattern list, each with one destructive word.
+            // Labels from across the pattern list, each matching one destructive pattern.
             using (var w = new VamWorld())
             {
                 var b = UiTreeTests.StageButton(w, label);

@@ -150,7 +150,9 @@ namespace VamMcp
         // Where the bridge LEFT the navigation rig after its last move. A move with auto_reset=false
         // keeps the snapshot; if the rig is no longer where we left it, the user has flown the
         // camera since, and the old snapshot is not their view any more. The RIG is compared, not
-        // the camera: in VR head tracking moves the camera on its own.
+        // the camera: in VR head tracking moves the camera on its own. Only a straight up or down
+        // move of the rig is also judged by the camera's height (UserTookOverTheRig), so in VR a head
+        // that moved up or down meanwhile still makes that read as the user's.
         bool _rigLeftValid;
         Vector3 _rigLeftPos;
         Quaternion _rigLeftRot;

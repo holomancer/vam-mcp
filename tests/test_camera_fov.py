@@ -186,24 +186,38 @@ async def test_the_reply_says_whether_auto_reset_put_the_fov_back(
 
 
 @pytest.mark.parametrize(
-    ("reset", "expected"),
+    ("reset", "expected", "why"),
     [
-        (VamResponse(ok=True, content={"restored": "true", "driftMeters": "0"}), True),
+        (VamResponse(ok=True, content={"restored": "true", "driftMeters": "0"}), True, None),
         # A move that placed nothing leaves nothing to put back.
-        (VamResponse(ok=True, content={"restored": "false", "reason": "nothing to restore"}), True),
+        (
+            VamResponse(ok=True, content={"restored": "false", "reason": "nothing to restore"}),
+            True,
+            None,
+        ),
         (
             VamResponse(
                 ok=True,
                 content={"restored": "false", "driftMeters": "1.2", "reason": "1.2 m off"},
             ),
             False,
+            "1.2 m off",
         ),
-        (VamResponse(ok=False, category="timeout", error="no answer"), False),
-        (VamResponse(ok=True, content=None), False),
+        # Another call's capture was running: the view is not back yet.
+        (
+            VamResponse(
+                ok=True,
+                content={"restored": "false", "deferred": "true", "reason": "a capture runs"},
+            ),
+            False,
+            "a capture runs",
+        ),
+        (VamResponse(ok=False, category="timeout", error="no answer"), False, "no answer"),
+        (VamResponse(ok=True, content=None), False, None),
     ],
 )
 async def test_the_reply_says_whether_auto_reset_put_the_VIEW_back(
-    reset: VamResponse, expected: bool
+    reset: VamResponse, expected: bool, why: str | None
 ) -> None:
     t = MockVamTransport()
 
@@ -220,10 +234,7 @@ async def test_the_reply_says_whether_auto_reset_put_the_VIEW_back(
         res = await disp.camera("p", "c", {"mode": "orbit", "lookAt": LOOK})
         assert res.ok and isinstance(res.content, dict)
         assert res.content["viewRestored"] is expected
-        # A view that did not come back says why, when VaM gave a reason.
-        assert res.content.get("viewRestoreReason") == (
-            "1.2 m off" if isinstance(reset.content, dict) and not expected else None
-        )
+        assert res.content.get("viewRestoreReason") == why
     finally:
         await queue.aclose()
 

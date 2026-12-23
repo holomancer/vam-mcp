@@ -2222,12 +2222,16 @@ def _float_reply(content: Any) -> float | None:
 
 def _view_came_back(reset: VamResponse | None) -> tuple[bool, str | None]:
     """Whether the user has their view back after a reset, by the bridge's own reading, and the
-    bridge's reason when they do not. A reset with nothing to put back (no drift reading) leaves
-    the view where the user had it."""
-    content = reset.content if reset is not None and reset.ok else None
+    reason when they do not. A reset with nothing to put back (no drift reading) leaves the view
+    where the user had it; one deferred to a running capture has not happened yet."""
+    if reset is None or not reset.ok:
+        return False, (reset.error or None) if reset is not None else None
+    content = reset.content
     if not isinstance(content, dict) or "restored" not in content:
         return False, None
-    if _truthy(content["restored"]) or "driftMeters" not in content:
+    if _truthy(content["restored"]):
+        return True, None
+    if "driftMeters" not in content and not _truthy(content.get("deferred")):
         return True, None
     return False, str(content.get("reason") or "") or None
 
@@ -4549,9 +4553,11 @@ class CoreDispatcher:
                     )
         restored = reset.content if reset is not None and isinstance(reset.content, dict) else {}
         # By effect: the bridge says whether the view came back (drift under its bound).
-        view_back = bool(reset is not None and reset.ok) and _truthy(restored.get("restored"))
+        view_back, why_not = _view_came_back(reset)
         fov_back = _truthy(restored.get("fovRestored"))
         back = "the view was put back" if view_back else "the view did NOT come back"
+        if why_not:
+            back += f" ({why_not})"
         frame_report = framed.content if isinstance(framed.content, dict) else {}
         if saved is None:
             # A thumbnail without the head is worse than none.
@@ -4593,6 +4599,8 @@ class CoreDispatcher:
         if lighting is not None:
             content["lightingLift"] = lighting
         content["viewRestored"] = view_back
+        if why_not:
+            content["viewRestoreReason"] = why_not
         content["fovRestored"] = fov_back
         return VamResponse(ok=True, content=content)
 
