@@ -8,6 +8,8 @@ release.
 
 ## [Unreleased]
 
+## [1.2.2] - 2026-12-23
+
 ### Fixed
 
 - `vam_core_set_param` can set the morphs VaM hides from its morph list, and warns that VaM may reset them.
