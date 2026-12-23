@@ -192,27 +192,9 @@ def tool_tables(published: set[str]) -> dict[str, Any]:
 
 
 def _instructions() -> str:
-    from vam_mcp.core_tools import CoreDispatcher
-    from vam_mcp.models import ProviderKind
-    from vam_mcp.op_queue import SerialOpQueue
-    from vam_mcp.policy import PolicyEngine
-    from vam_mcp.registry import ProviderRegistry
-    from vam_mcp.router import HubRouter
     from vam_mcp.server import build_instructions
-    from vam_mcp.testing.mock_transport import MockVamTransport
-    from vam_mcp.trust import TrustStore
 
-    registry = ProviderRegistry()
-    registry.register("core", ProviderKind.CORE, [])
-    dispatcher = CoreDispatcher(
-        transport=MockVamTransport(),
-        queue=SerialOpQueue(),
-        policy=PolicyEngine(),
-        now=lambda: 1000.0,
-        registry=registry,
-        trust=TrustStore(),
-    )
-    return build_instructions(HubRouter(dispatcher, registry))
+    return build_instructions()
 
 
 def snapshot(defs: Sequence[ToolDefinition] | None = None) -> dict[str, Any]:

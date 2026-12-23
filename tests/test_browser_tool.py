@@ -8,7 +8,6 @@ from __future__ import annotations
 from typing import Any
 
 from tests.test_core_tools import _make, _run
-from tests.test_instructions import _router
 from vam_mcp.annotations import tool_annotations
 from vam_mcp.budget import MAX_CORE_PROVIDER_TOOLS
 from vam_mcp.router import CLIENT_GATED_TOOLS, GRANT_TOOLS, hub_tool_definitions
@@ -47,7 +46,7 @@ async def test_it_reaches_the_bridge_op() -> None:
 
 
 def test_the_instructions_name_it_among_the_client_gated_tools() -> None:
-    assert TOOL in build_instructions(_router())
+    assert TOOL in build_instructions()
 
 
 def test_it_is_published_within_the_core_budget() -> None:

@@ -10,7 +10,6 @@ from vam_mcp.commit_token import (
     CommitDenial,
     CommitTokenError,
     CommitTokenStore,
-    scene_state_hash,
 )
 
 PRINCIPAL = "agent-1"
@@ -108,12 +107,6 @@ def test_tokens_are_unique_and_unguessable() -> None:
 
 def test_default_ttl_is_short() -> None:
     assert 0 < DEFAULT_COMMIT_TTL <= MAX_COMMIT_TTL
-
-
-def test_scene_state_hash_is_stable_and_change_sensitive() -> None:
-    assert scene_state_hash("abc") == scene_state_hash("abc")
-    assert scene_state_hash("abc") == scene_state_hash(b"abc")  # str/bytes agree
-    assert scene_state_hash("abc") != scene_state_hash("abc ")  # any mutation flips it
 
 
 def test_expiry_boundary_denies_at_now() -> None:

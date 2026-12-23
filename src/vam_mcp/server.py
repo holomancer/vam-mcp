@@ -35,10 +35,8 @@ from vam_mcp.list_changed import ToolListAttachment
 from vam_mcp.models import ProviderKind
 from vam_mcp.output_types import coerce
 from vam_mcp.plugin_schema import publishable_output_schema
-from vam_mcp.registry import ProviderRegistry
 from vam_mcp.router import HubRouter, HubToolError, _scanned_error, is_read_call
 from vam_mcp.tools import merges
-from vam_mcp.transport import VamTransport
 from vam_mcp.untrusted_text import attach, clean_prose
 
 logger = logging.getLogger(__name__)
@@ -51,7 +49,7 @@ HEALTH_URI = "vam://hub/health"
 USAGE_GUIDE_PROMPT = "vam_usage_guide"
 
 
-def build_instructions(router: HubRouter) -> str:
+def build_instructions() -> str:
     """The usage guide, sent as the server's `instructions` on initialize.
 
     Generated, not hand-kept where the code can say it: the two-call list comes from the
@@ -414,52 +412,6 @@ def _as_text(content: Any) -> str:
     return json.dumps(content, default=str)
 
 
-def build_server(
-    registry: ProviderRegistry, transport: VamTransport, *, name: str = "vam-mcp"
-) -> Server[Any]:
-    """Build a low-level MCP ``Server`` for the registry's tools, routing calls to the transport."""
-
-    async def on_list_tools(
-        ctx: ServerRequestContext[Any], params: types.PaginatedRequestParams | None
-    ) -> types.ListToolsResult:
-        # Only client-facing fields emitted; permission/requires_polling stay hub-internal.
-        listed = registry.list_tools()
-        names = {tool.name for tool in listed}
-        return types.ListToolsResult(
-            tools=[
-                types.Tool(
-                    name=tool.name,
-                    title=tool.title,
-                    description=tool.description,
-                    input_schema=tool.input_schema or {"type": "object"},
-                    annotations=tool_annotations(tool, names),
-                )
-                for tool in listed
-            ]
-        )
-
-    async def on_call_tool(
-        ctx: ServerRequestContext[Any], params: types.CallToolRequestParams
-    ) -> types.CallToolResult:
-        name = params.name
-        response = await transport.call(name, dict(params.arguments or {}))
-        if not response.ok:
-            # Returned, not raised: SDK 2.x masks a raised error for modern clients.
-            return types.CallToolResult(
-                content=[
-                    types.TextContent(type="text", text=response.error or f"tool {name!r} failed")
-                ],
-                is_error=True,
-            )
-        return types.CallToolResult(
-            content=[types.TextContent(type="text", text=_as_text(response.content))]
-        )
-
-    return HubServer(
-        name, version=hub_version(), on_list_tools=on_list_tools, on_call_tool=on_call_tool
-    )
-
-
 def build_gated_server(
     router: HubRouter,
     *,
@@ -471,11 +423,10 @@ def build_gated_server(
 ) -> Server[Any]:
     """Build an MCP ``Server`` that routes every call through the SAFETY-GATED :class:`HubRouter`.
 
-    Unlike :func:`build_server` (which calls the transport directly, with no gates), this
-    dispatches each tool to its gated ``CoreDispatcher`` path; a guardrail denial (``HubToolError``)
-    surfaces to the client as a tool error. ``principal``/``client_id`` identify the session (the
-    daemon builds one server per attached proxy, so identity rides in this closure -- never in the
-    SDK's per-request session, which 2.x rebuilds per message).
+    Each tool is dispatched to its gated ``CoreDispatcher`` path; a guardrail denial
+    (``HubToolError``) surfaces to the client as a tool error. ``principal``/``client_id``
+    identify the session (the daemon builds one server per attached proxy, so identity rides in
+    this closure -- never in the SDK's per-request session, which 2.x rebuilds per message).
 
     This is the SDK 2.x low-level ``Server``: handlers are passed as ``on_*`` arguments that take
     ``(ctx, params)`` and return full result models.
@@ -732,7 +683,7 @@ def build_gated_server(
             messages=[
                 types.PromptMessage(
                     role="user",
-                    content=types.TextContent(type="text", text=build_instructions(router)),
+                    content=types.TextContent(type="text", text=build_instructions()),
                 )
             ],
         )
@@ -740,7 +691,7 @@ def build_gated_server(
     return HubServer(
         name,
         version=hub_version(),
-        instructions=build_instructions(router),
+        instructions=build_instructions(),
         on_list_tools=on_list_tools,
         on_call_tool=on_call_tool,
         on_list_resources=on_list_resources,

@@ -18,7 +18,7 @@ Pure/clock-injected (the caller passes ``now`` from a monotonic source and the s
 fully unit-testable with zero VaM. The token itself is a cryptographically-random unguessable id.
 
 Caller contract (the module cannot enforce these): the ``op`` string must encode the op AND its full
-target/params, or two distinct irreversible ops could share a token; and ``scene_state_hash`` closes
+target/params, or two distinct irreversible ops could share a token; and the scene hash closes
 the TOCTOU only over the bytes it is given, so the caller must hash all runtime state the op depends
 on. An A->B->A revert whose commit-time bytes equal the preview is intentionally still valid (the
 previewed effect holds). See :meth:`CommitTokenStore.redeem` for the synchronous-call requirement
@@ -27,7 +27,6 @@ the wiring must honor.
 
 from __future__ import annotations
 
-import hashlib
 import secrets
 from dataclasses import dataclass, field
 from enum import StrEnum
@@ -71,12 +70,6 @@ class CommitTokenError(RuntimeError):
         hint = _DENIAL_HINTS.get(reason)
         super().__init__(f"commit token refused: {reason.value}" + (f" ({hint})" if hint else ""))
         self.reason = reason
-
-
-def scene_state_hash(payload: str | bytes) -> str:
-    """A stable hash of scene state to bind a preview to; any mutation yields a different digest."""
-    data = payload.encode("utf-8") if isinstance(payload, str) else payload
-    return hashlib.sha256(data).hexdigest()
 
 
 @dataclass

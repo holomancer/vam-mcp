@@ -447,20 +447,6 @@
       "within": "plain_protocol"
     },
     {
-      "name": "the stateless check gives a peer on another protocol its real reason",
-      "file": "src/vam_mcp/auth.py",
-      "find": "    if not _protocol_equal(payload, expected_protocol):\n        return HandshakeResult(False, PROTOCOL_MISMATCH)\n    return res\n",
-      "replace": "    if res.ok and not _protocol_equal(payload, expected_protocol):\n        return HandshakeResult(False, PROTOCOL_MISMATCH)\n    return res\n",
-      "within": "verify_handshake"
-    },
-    {
-      "name": "the stateless check opens an update-only link",
-      "file": "src/vam_mcp/auth.py",
-      "find": "    if not _protocol_equal(payload, expected_protocol):\n        return HandshakeResult(False, PROTOCOL_MISMATCH)\n    return res\n",
-      "replace": "    if not _protocol_equal(payload, expected_protocol):\n        return HandshakeResult(res.ok, res.reason, res.role, update_only=res.ok)\n    return res\n",
-      "within": "verify_handshake"
-    },
-    {
       "name": "a protocol-equal ack carries the hub version",
       "file": "src/vam_mcp/auth.py",
       "find": "    if update_only:\n        if not hub_version:\n",

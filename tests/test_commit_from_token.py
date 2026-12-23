@@ -398,22 +398,7 @@ def test_a_lent_copy_cannot_change_what_the_token_holds() -> None:
 
 def test_the_server_instructions_tell_an_agent_what_a_commit_must_name() -> None:
     # The instructions are what every client reads before any tool.
-    from vam_mcp.commit_token import CommitTokenStore as _Store
-    from vam_mcp.models import ProviderKind
-    from vam_mcp.registry import ProviderRegistry
-    from vam_mcp.router import HubRouter
     from vam_mcp.server import build_instructions
 
-    queue = SerialOpQueue()
-    disp = CoreDispatcher(
-        transport=MockVamTransport(),
-        queue=queue,
-        policy=PolicyEngine(),
-        now=lambda: NOW,
-        commit_tokens=_Store(),
-        scene_hash=_hash,
-    )
-    registry = ProviderRegistry()
-    registry.register("core", ProviderKind.CORE, [])
-    text = build_instructions(HubRouter(disp, registry))
+    text = build_instructions()
     assert "names the target again" in text and "autoCheckpoint:false" in text

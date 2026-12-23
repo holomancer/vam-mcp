@@ -22,7 +22,6 @@ def no_window_kwargs() -> dict[str, Any]:
 
 #: OpenProcess's last error when a process IS there but may not be opened (System, a protected
 #: process, another user's).
-ERROR_ACCESS_DENIED = 5
 #: OpenProcess's last error when no process has the pid: the only failure that means "dead".
 ERROR_INVALID_PARAMETER = 87
 

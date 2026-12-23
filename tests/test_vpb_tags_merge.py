@@ -367,9 +367,8 @@ async def test_a_batch_carries_no_vpb_op_and_says_what_it_carries(rig: Any, name
 # -------------------------------------------------- the irreversible tool, gated by its own name
 def test_tag_delete_is_client_gated_so_its_own_name_carries_the_permission() -> None:
     from vam_mcp.router import CLIENT_GATED_TOOLS, GRANT_TOOLS
-    from vam_mcp.vpb_adapter import TAG_DELETE_TOOL, merged_names
+    from vam_mcp.vpb_adapter import merged_names
 
-    assert TAG_DELETE_TOOL == DELETE
     assert DELETE in CLIENT_GATED_TOOLS
     assert DELETE not in GRANT_TOOLS  # the development profile allows it
     assert EDIT not in CLIENT_GATED_TOOLS

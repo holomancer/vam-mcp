@@ -211,7 +211,7 @@ def read_source(
 
 
 @contextlib.contextmanager
-def read_bytes_source(data: bytes, name: str) -> Iterator[list[ArchiveEntry]]:
+def read_bytes_source(data: bytes) -> Iterator[list[ArchiveEntry]]:
     """The entries of a zip archive held in memory (a file fetched from the Hub)."""
     stream = io.BytesIO(data)
     _check_declared(stream, "the file")
@@ -714,7 +714,7 @@ def install_archive_bytes(
     into: str | None = None,
 ) -> LegacyOutcome:
     """:func:`install_archive` for an archive held in memory, named by ``name``."""
-    with read_bytes_source(data, name) as entries:
+    with read_bytes_source(data) as entries:
         plan = plan_install(entries, name=name, from_hub=from_hub, into=into)
         return place(
             plan,

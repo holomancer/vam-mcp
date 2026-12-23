@@ -692,7 +692,6 @@ class _Counter:
 
 async def _run(
     root: Path,
-    name: str,
     action: Callable[[Any], Awaitable[Any]],
     recorded: list[dict[str, Any]],
     *,
@@ -800,7 +799,7 @@ def run_probe(name: str, label: str, action: Any, *, strict: bool) -> dict[str, 
         # One installed package, so the hub's own content search and describe have something.
         (root / "AddonPackages").mkdir()
         (root / "AddonPackages" / "Probe.Pack.1.var").write_bytes(_VAR)
-        return asyncio.run(_run(root, name, action, recorded, strict=strict))
+        return asyncio.run(_run(root, action, recorded, strict=strict))
 
 
 def record() -> dict[str, dict[str, Any]]:

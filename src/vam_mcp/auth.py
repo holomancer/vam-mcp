@@ -3,7 +3,7 @@
 
 The token is the load-bearing local control; the loopback bind is defense in depth. This module is
 the PURE auth core: `net.py` runs it in the hub's accept loop, and the C# plugin does the other half
-of the handshake. :func:`check_http_origin` is for an HTTP surface; the hub serves none today.
+of the handshake.
 
 Handshake (the FIRST frame on every connection; mutual):
 
@@ -17,8 +17,7 @@ Handshake (the FIRST frame on every connection; mutual):
   replay-safe because the plugin picks the nonce).
 
 Everything is **fail-closed**: an unprovisioned (empty) hub token authenticates nothing, a hostile
-payload (missing/mistyped fields) is rejected without raising, a ``null`` or foreign Origin is
-always refused and an absent one unless the caller requires the token, and a malformed
+payload (missing/mistyped fields) is rejected without raising, and a malformed
 bridge-info file raises a typed :class:`AuthError`. Token provisioning is **zero-copy-paste**:
 the hub writes ``bridge_info.json`` to ``hub_store_dir`` (kept OUT of ``Saves/`` and given an
 owner-only ACL, so neither the scoped AI agent nor another local user can read or tamper with it)
@@ -39,7 +38,6 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlsplit
 
 from vam_mcp.paths import hub_store_dir
 from vam_mcp.procs import no_window_kwargs
@@ -58,11 +56,6 @@ BRIDGE_INFO_NAME = "bridge_info.json"
 #: Default allowed clock skew for the handshake timestamp (seconds). A captured proof frame is
 #: replay-blocked within this window by the single-use nonce cache, and expires past it.
 DEFAULT_MAX_AGE_S = 30.0
-
-#: Loopback hostnames accepted in the Host/Origin allowlist (DNS-rebinding defense). An attacker's
-#: page that rebinds a domain to 127.0.0.1 still sends its own domain in Host, so a non-loopback
-#: name is refused even though the socket is loopback-bound.
-_LOOPBACK_HOSTS: frozenset[str] = frozenset({"127.0.0.1", "localhost", "::1"})
 
 
 class AuthError(RuntimeError):
@@ -175,34 +168,13 @@ def _protocol_equal(payload: Mapping[str, object], expected_protocol: str) -> bo
     return isinstance(protocol, str) and protocol == expected_protocol
 
 
-def verify_handshake(
-    payload: Mapping[str, object],
-    *,
-    expected_token: str,
-    expected_protocol: str,
-    expected_role: str = "vam",
-) -> HandshakeResult:
-    """Verify the first-frame handshake crypto + fields, fail-closed. Never raises on hostile input.
-
-    This is the STATELESS check (role/credential/protocol). Replay resistance (fresh ``ts`` +
-    single-use ``nonce``) is layered on by :class:`HandshakeVerifier`, which the hub accept loop
-    uses. A success requires a provisioned hub token, a role match, the one credential (a ``proof``
-    over ``f"{nonce}.{ts}"``, token off-wire; a ``token`` in the payload is never read) and an
-    exact protocol match. Checked in that order, and a peer on another protocol is
-    told "protocol mismatch" whatever else failed, as 1.1 told it. Never update-only: without
-    freshness and the single-use nonce a proof is replayable, so only the verifier may say so.
-    """
-    if not expected_token:
-        return HandshakeResult(False, "hub token not provisioned")
-    res = _credential(payload, expected_token=expected_token, expected_role=expected_role)
-    if not _protocol_equal(payload, expected_protocol):
-        return HandshakeResult(False, PROTOCOL_MISMATCH)
-    return res
-
-
 @dataclass
 class HandshakeVerifier:
-    """Stateful hub-side handshake verifier: :func:`verify_handshake` + anti-replay.
+    """Hub-side verifier of the first frame, fail-closed; it never raises on hostile input.
+
+    A success requires a provisioned hub token, a role match, the one credential (a ``proof`` over
+    ``f"{nonce}.{ts}"``, token off-wire; a ``token`` in the payload is never read), freshness, a
+    single use and an exact protocol match.
 
     Every accepted frame must have a timestamp within ``max_age_s`` of the injected clock and a
     single-use ``nonce`` (a captured frame is rejected on replay, and the nonce cache is pruned by
@@ -308,98 +280,6 @@ def build_hub_ack(
         ack["updateOnly"] = True
         ack["hubVersion"] = hub_version
     return ack
-
-
-# --- Origin/Host check for an HTTP surface (the hub serves none today) ----------------------------
-
-
-@dataclass(frozen=True)
-class OriginResult:
-    ok: bool
-    reason: str | None = None
-
-
-def _split_authority(authority: str) -> tuple[str, str | None] | None:
-    """Split ``host[:port]`` (incl. bracketed IPv6) to ``(host, port|None)``; None if malformed.
-
-    Rejects trailing garbage after ``]`` and an empty port (a bare trailing ``:``) so neither can
-    slip past the loopback/port check as a wildcard.
-    """
-    authority = authority.strip()
-    if authority.startswith("["):
-        end = authority.find("]")
-        if end == -1:
-            return None
-        rest = authority[end + 1 :]
-        if rest == "":
-            return authority[1:end], None
-        if rest.startswith(":") and len(rest) > 1:
-            return authority[1:end], rest[1:]
-        return None  # trailing garbage after the bracket
-    if authority.count(":") == 1:
-        host, port = authority.split(":")
-        if port == "":
-            return None  # bare trailing colon, empty port
-        return host, port
-    if ":" in authority:  # bare IPv6 with multiple colons has no brackets -> reject
-        return None
-    return authority, None
-
-
-def _is_loopback_authority(authority: str, port: int) -> bool:
-    parsed = _split_authority(authority)
-    if parsed is None:
-        return False
-    host, host_port = parsed
-    if host.lower() not in _LOOPBACK_HOSTS:
-        return False
-    if host_port is not None and host_port != str(port):
-        return False
-    return True
-
-
-def _is_loopback_origin(origin: str, port: int) -> bool:
-    try:
-        parts = urlsplit(origin)
-        origin_port = parts.port
-    except ValueError:
-        return False
-    if parts.scheme not in {"http", "https"}:
-        return False
-    host = parts.hostname  # urlsplit lowercases + de-brackets IPv6
-    if host is None or host not in _LOOPBACK_HOSTS:
-        return False
-    if origin_port is not None and origin_port != port:
-        return False
-    return True
-
-
-def check_http_origin(
-    headers: Mapping[str, str], *, port: int, allow_no_origin: bool = False
-) -> OriginResult:
-    """Allow only a loopback Host and a loopback Origin. Header names are case-insensitive.
-
-    The Host header must name a loopback host on the hub's port. Because a browser request to
-    ``http://127.0.0.1:<port>`` ALWAYS carries a loopback Host, the real cross-site signal is the
-    Origin: a present Origin must be loopback, and an ABSENT or ``null`` Origin is REFUSED by
-    default (a sandboxed iframe / opaque origin emits ``null``). ``allow_no_origin`` re-permits an
-    absent Origin ONLY for a caller that separately requires the token (non-browser MCP clients) --
-    never gate a state-changing request on Host alone.
-    """
-    lower = {k.lower(): v for k, v in headers.items()}
-    host = lower.get("host")
-    if host is None:
-        return OriginResult(False, "missing Host header")
-    if not _is_loopback_authority(host, port):
-        return OriginResult(False, "foreign or mismatched Host")
-    origin = lower.get("origin")
-    if origin in (None, ""):
-        return OriginResult(True) if allow_no_origin else OriginResult(False, "missing Origin")
-    if origin == "null":
-        return OriginResult(False, "opaque/null Origin refused")
-    if not _is_loopback_origin(origin or "", port):
-        return OriginResult(False, "foreign Origin")
-    return OriginResult(True)
 
 
 # --- bridge-info provisioning (zero-copy-paste channel) -------------------------------------------

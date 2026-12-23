@@ -5,13 +5,23 @@ The tools/list_changed fan-out is tested in test_list_changed.py.
 
 from __future__ import annotations
 
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from typing import Any
+
+from mcp.server.lowlevel import Server
 from mcp.types import TextContent
 
+from vam_mcp.core_tools import CoreDispatcher
 from vam_mcp.models import PermissionClass, ProviderKind, ToolDeclaration
+from vam_mcp.op_queue import SerialOpQueue
+from vam_mcp.policy import PolicyEngine
 from vam_mcp.registry import ProviderRegistry
-from vam_mcp.server import build_server
+from vam_mcp.router import HubRouter
+from vam_mcp.server import build_gated_server
 from vam_mcp.testing import MockVamTransport
 from vam_mcp.testing.mcp_connect import connect
+from vam_mcp.transport import VamResponse
 
 
 def _decl(name: str = "get_param") -> ToolDeclaration:
@@ -24,31 +34,54 @@ def _decl(name: str = "get_param") -> ToolDeclaration:
     )
 
 
-async def test_client_lists_registry_tools_without_hub_internal_fields() -> None:
-    reg = ProviderRegistry()
-    reg.register("core", ProviderKind.CORE, [_decl("get_param")])
-    server = build_server(reg, MockVamTransport())
+@asynccontextmanager
+async def _served(transport: MockVamTransport, *names: str) -> AsyncIterator[Server[Any]]:
+    """The gated server over ``transport``, with the named core tools registered."""
+    registry = ProviderRegistry()
+    registry.register("core", ProviderKind.CORE, [_decl(n) for n in names])
+    queue = SerialOpQueue()
+    queue.start()
+    dispatcher = CoreDispatcher(
+        transport=transport,
+        queue=queue,
+        policy=PolicyEngine(),
+        now=lambda: 1000.0,
+        registry=registry,
+    )
+    try:
+        yield build_gated_server(HubRouter(dispatcher, registry))
+    finally:
+        await queue.aclose()
 
-    async with connect(server) as client:
+
+def _answering(response: VamResponse) -> MockVamTransport:
+    mock = MockVamTransport()
+
+    async def handler(_args: dict[str, object]) -> VamResponse:
+        return response
+
+    mock.on_call("get_param", handler)
+    return mock
+
+
+_ARGS = {"atom": "A", "storable": "S", "param": "p"}
+
+
+async def test_client_lists_registry_tools_without_hub_internal_fields() -> None:
+    async with _served(MockVamTransport(), "get_param") as server, connect(server) as client:
         result = await client.list_tools()
 
-    assert [t.name for t in result.tools] == ["vam_core_get_param"]
-    tool = result.tools[0]
-    assert tool.input_schema == {"type": "object"}
+    tool = next(t for t in result.tools if t.name == "vam_core_get_param")
+    assert tool.input_schema["type"] == "object"
     # permission / requires_polling are hub-internal - the emitted Tool has no such fields at all.
     assert not hasattr(tool, "permission")
     assert not hasattr(tool, "requires_polling")
 
 
 async def test_client_calls_tool_routed_to_transport() -> None:
-    reg = ProviderRegistry()
-    reg.register("core", ProviderKind.CORE, [_decl("ping")])
-    mock = MockVamTransport()
-    mock.set_response("vam_core_ping", content="pong")
-    server = build_server(reg, mock)
-
-    async with connect(server) as client:
-        result = await client.call_tool("vam_core_ping", {})
+    mock = _answering(VamResponse(ok=True, content="pong"))
+    async with _served(mock, "get_param") as server, connect(server) as client:
+        result = await client.call_tool("vam_core_get_param", _ARGS)
 
     assert not result.is_error
     block = result.content[0]
@@ -57,43 +90,8 @@ async def test_client_calls_tool_routed_to_transport() -> None:
 
 
 async def test_failed_transport_call_surfaces_as_tool_error() -> None:
-    reg = ProviderRegistry()
-    reg.register("core", ProviderKind.CORE, [_decl("boom")])
-    mock = MockVamTransport()
-    mock.set_response("vam_core_boom", content=None, ok=False)
-    server = build_server(reg, mock)
-
-    async with connect(server) as client:
-        result = await client.call_tool("vam_core_boom", {})
+    mock = _answering(VamResponse(ok=False, error="boom", category="internal"))
+    async with _served(mock, "get_param") as server, connect(server) as client:
+        result = await client.call_tool("vam_core_get_param", _ARGS)
 
     assert result.is_error
-
-
-async def test_output_schema_tool_lists_and_calls_without_error() -> None:
-    # A tool declaring output_schema must still list + call cleanly. This registry-only server
-    # answers with text alone, and a client rejects a result without structured content when the
-    # tool advertises an outputSchema, so the server does not advertise one.
-    reg = ProviderRegistry()
-    reg.register(
-        "core",
-        ProviderKind.CORE,
-        [
-            ToolDeclaration(
-                local_name="typed",
-                title="Typed",
-                description="d",
-                input_schema={"type": "object"},
-                output_schema={"type": "object"},
-            )
-        ],
-    )
-    mock = MockVamTransport()
-    mock.set_response("vam_core_typed", content="ok")
-    server = build_server(reg, mock)
-
-    async with connect(server) as client:
-        listed = await client.list_tools()
-        assert listed.tools[0].output_schema is None  # not advertised: the results are text alone
-        result = await client.call_tool("vam_core_typed", {})
-
-    assert not result.is_error

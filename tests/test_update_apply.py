@@ -12,18 +12,37 @@ import subprocess
 import zipfile
 from collections.abc import Callable, Iterator
 from pathlib import Path
+from typing import Any
 
 import pytest
 
 from tests.bundle_rig import Rig, fake_app, make_bundle, point, tree
 from vam_mcp import update_apply
 from vam_mcp.bundle import Bundle, find_bundle, read_current, set_current
-from vam_mcp.update_apply import ApplyError, HubApply, apply_hub, prune, rollback_hub, unpack_app
+from vam_mcp.update_apply import (
+    ApplyError,
+    HubApply,
+    TryOut,
+    download_hub,
+    install_hub,
+    prune,
+    rollback_hub,
+    unpack_app,
+)
 from vam_mcp.updater import Release, ReleaseAsset, Response
 
 NEW = "2.0.0"
 ASSET = f"vam-mcp-autoupdate-{NEW}.zip"
 URL = f"https://github.com/holomancer/vam-mcp/releases/download/v{NEW}/{ASSET}"
+
+
+def apply_hub(
+    bundle: Any, release: Any, fetch: Any, *, try_out: TryOut = update_apply.try_out
+) -> HubApply:
+    """The hub half of an apply: download, then install."""
+    download = download_hub(bundle, release, fetch)
+    assert bundle is not None
+    return install_hub(bundle, download, try_out=try_out)
 
 
 def app_zip(version: str = NEW, extra: dict[str, bytes] | None = None) -> bytes:

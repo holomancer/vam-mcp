@@ -497,14 +497,6 @@ def fetch_latest(
     return parse_release(response.body, etag=response.header("ETag").strip(), repo=repo)
 
 
-def check_for_update(*, current: str, fetch: Fetch, repo: str = DEFAULT_REPO) -> UpdateCheck:
-    """Ask GitHub for the latest release and compare it with ``current``."""
-    release = fetch_latest(fetch, repo=repo)
-    if release is None:  # a 304 needs an ETag, and none was sent
-        raise UpdateError("GitHub answered 304 to a request that sent no ETag")
-    return check_release(current, release)
-
-
 def check_release(current: str, release: Release) -> UpdateCheck:
     """Compare ``current`` (the installed plugin's version) with a release already fetched."""
     newer = is_newer(current, release.version)

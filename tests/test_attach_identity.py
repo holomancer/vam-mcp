@@ -40,7 +40,6 @@ from vam_mcp.auth import (
     generate_nonce,
     generate_token,
     prove_token,
-    verify_handshake,
 )
 from vam_mcp.core_tools import CoreDispatcher
 from vam_mcp.errors import is_retriable
@@ -82,14 +81,11 @@ def _proof(token: str, *, ts: str = str(NOW), nonce: str | None = None) -> dict[
 
 class TestTheLinkAcceptsOnlyAProof:
     def test_there_is_no_switch_that_accepts_a_plaintext_token(self) -> None:
-        assert "allow_direct_token" not in inspect.signature(verify_handshake).parameters
         assert "allow_direct_token" not in inspect.signature(HandshakeVerifier).parameters
 
     def test_a_token_alone_is_refused_however_right_it_is(self) -> None:
         tok = generate_token()
         payload = {"protocol": PROTOCOL, "role": "vam", "token": tok}
-        res = verify_handshake(payload, expected_token=tok, expected_protocol=PROTOCOL)
-        assert not res.ok and res.reason == "no valid credential (proof required)"
         verifier = HandshakeVerifier(tok, PROTOCOL, clock=lambda: NOW)
         assert verifier.verify(payload).reason == "no valid credential (proof required)"
 

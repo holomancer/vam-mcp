@@ -253,7 +253,7 @@ async def test_a_launch_reply_says_to_wait_next(rig: Any) -> None:
 
 
 def _stage_plugin_update(router: Any) -> tuple[Path, bytes, bytes]:
-    """A staged plugin update in the rig's VaM folder, as `plugin_update.stage_plugin` leaves it."""
+    """A staged plugin update in the rig's VaM folder, as `stage_download` leaves it."""
     import hashlib
 
     from tests.test_plugin_update import NEW, OLD

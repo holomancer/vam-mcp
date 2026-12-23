@@ -1976,7 +1976,9 @@ def test_a_version_auto_update_rolled_back_from_is_marked_in_the_news(tmp_path: 
     auto_update.note_pending(auto_path, ("99.0.0",))  # a rollback whose record is still pending
     marked = update_news(env, vam_root=root, hub="1.0.0", vam_starts=lambda: [], bundle=None)
     assert marked == UpdateNews("99.0.0", "available", rolled_back=True)
-    auto_update.note_rollback(auto_path, "98.0.0")  # folds the pending note in
+    auto_update.update_state(  # folds the pending note in
+        auto_path, lambda state: auto_update.with_rollbacks(state, note=("98.0.0",))
+    )
     assert set(auto_update.read_state(auto_path).rolled_back_from) == {"98.0.0", "99.0.0"}
     assert update_news(
         env, vam_root=root, hub="1.0.0", vam_starts=lambda: [], bundle=None

@@ -4996,8 +4996,6 @@ class CoreDispatcher:
         first: VamResponse,
         arguments: dict[str, Any],
         timeout: float | None,
-        *,
-        principal: str = "",
     ) -> VamResponse:
         """Re-poll a ``"pending"`` plugin result to completion.
 
@@ -5239,7 +5237,6 @@ class CoreDispatcher:
         label: str,
         timeout: float | None,
         poll_pending: bool = False,
-        package: str | None = None,
         audio_output_tool: bool = False,
     ) -> VamResponse:
         """The shared tail: audio chokepoint -> deny-first policy -> serial queue -> transport."""
@@ -5271,7 +5268,7 @@ class CoreDispatcher:
             first = await self.transport.call(wire_tool, arguments, timeout=deadline)
             if not poll_pending:
                 return first
-            return await self._drain_pending(first, arguments, timeout, principal=principal)
+            return await self._drain_pending(first, arguments, timeout)
 
         # The queue evicts on the SAME deadline, so the two bounds cannot disagree. A large caller
         # value defeating lane-DoS eviction is answered by the hard

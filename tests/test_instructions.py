@@ -22,7 +22,6 @@ from mcp.shared.memory import create_client_server_memory_streams
 from vam_mcp.core_tools import IRREVERSIBLE_OPS, CoreDispatcher
 from vam_mcp.models import ProviderKind
 from vam_mcp.op_queue import SerialOpQueue
-from vam_mcp.operator_config import build_policy
 from vam_mcp.policy import PolicyEngine
 from vam_mcp.registry import ProviderRegistry
 from vam_mcp.router import HubRouter, hub_tool_definitions
@@ -68,10 +67,10 @@ class TestTheGuideReachesTheAgent:
         assert "two-call" in text.lower()
 
     def test_it_fits_claude_codes_cap(self) -> None:
-        assert len(build_instructions(_router())) <= 4096
+        assert len(build_instructions()) <= 4096
 
     def test_discovery_and_two_call_rules_come_first(self) -> None:
-        head = build_instructions(_router())[:600].lower()
+        head = build_instructions()[:600].lower()
         assert "vam_health" in head
         assert "two-call" in head
 
@@ -83,20 +82,20 @@ class TestTheGuideStaysTrue:
         # The VPB adapter's tools are published whenever VPB is bound; rule 9 names its
         # client-gated delete.
         published = {d.name for d in hub_tool_definitions()} | vpb_adapter.merged_names()
-        named = set(re.findall(r"\bvam_[a-z_]+\b", build_instructions(_router())))
+        named = set(re.findall(r"\bvam_[a-z_]+\b", build_instructions()))
         named -= {"vam_usage_guide"}  # the prompt, not a tool
         assert named, "the reader found no tool names at all"
         assert named <= published, f"guide names tools that do not exist: {named - published}"
 
     def test_it_lists_every_two_call_op(self) -> None:
-        text = build_instructions(_router())
+        text = build_instructions()
         for name in IRREVERSIBLE_OPS:
             assert name in text, name
 
     def test_it_names_the_ONE_route_for_audio_output(self) -> None:
         # No block and no switch -- the guide says where mute/volume go, and that the client gates
         # it, so an agent does not try set_param first.
-        text = build_instructions(_router(build_policy({})))
+        text = build_instructions()
         assert "vam_core_audio_output" in text
         assert "blocked" not in text.lower()
 
@@ -104,7 +103,7 @@ class TestTheGuideStaysTrue:
         # The client is the gate, and vam_invoke reaches every tool -- so the guide must tell an
         # agent never to route a refused call around through it, and point at the page that says
         # what gates what.
-        text = build_instructions(_router())
+        text = build_instructions()
         rule = next((ln for ln in text.splitlines() if ln.startswith("9. PERMISSIONS")), "")
         # A full URL: a user who installed the package has no docs/ folder.
         assert "github.com/holomancer/vam-mcp/blob/main/docs/PERMISSIONS.md" in rule
@@ -112,7 +111,7 @@ class TestTheGuideStaysTrue:
 
     def test_the_instructions_say_tell_once_and_update_only_when_asked(self) -> None:
         # One line, so an agent neither nags nor updates on its own.
-        text = build_instructions(_router())
+        text = build_instructions()
         line = next(ln for ln in text.splitlines() if "`update`" in ln)
         assert "vam_health" in line and "once" in line and "only when" in line
 
@@ -122,9 +121,7 @@ class TestTheGuideStaysTrue:
         from vam_mcp.router import CLIENT_GATED_TOOLS
 
         rule = next(
-            ln
-            for ln in build_instructions(_router()).splitlines()
-            if ln.startswith("9. PERMISSIONS")
+            ln for ln in build_instructions().splitlines() if ln.startswith("9. PERMISSIONS")
         )
         listed = rule.split("vam_invoke refuses the tools a client gates by name:", 1)[1]
         assert set(re.findall(r"\bvam_[a-z_]+\b", listed)) == set(CLIENT_GATED_TOOLS)

@@ -470,15 +470,6 @@ class HubDownload:
     sha256: str
 
 
-def apply_hub(
-    bundle: Bundle | None, release: Release, fetch: Fetch, *, try_out: TryOut = try_out
-) -> HubApply:
-    """Update the bundle this hub runs from to ``release`` (see the module docstring)."""
-    if bundle is None:
-        raise _outside_bundle()
-    return install_hub(bundle, download_hub(bundle, release, fetch), try_out=try_out)
-
-
 def download_hub(bundle: Bundle | None, release: Release, fetch: Fetch) -> HubDownload:
     """Steps 1 to 4 of the module docstring: everything but writing the new version."""
     if bundle is None:
@@ -901,7 +892,7 @@ def apply(
 
     ``by_auto``: True only for auto-update, which calls :func:`apply_held` with it. Otherwise a
     person or agent asked for this version on purpose, so a rollback's record of it is dropped
-    once the apply has run (`auto_update.forget_rollback`): auto-update may apply it again.
+    once the apply has run (`auto_update.with_rollbacks`): auto-update may apply it again.
 
     ``wait``: how long to wait for the update lock (default :data:`BUSY_WAIT_S`);
     :class:`UpdateBusy` when it is still held."""
