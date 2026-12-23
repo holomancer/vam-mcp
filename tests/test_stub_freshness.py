@@ -382,6 +382,7 @@ def test_members_that_could_not_be_read_are_never_a_pass(
         raise RuntimeError("the reader did not build")
 
     _member_world(monkeypatch, tmp_path, broken)
+    monkeypatch.setattr(sf, "VAM_ROOT", tmp_path)
     monkeypatch.setattr(sf, "_stand_in_main", lambda: 0)
     assert sf.main() == 2
     out = capsys.readouterr().out

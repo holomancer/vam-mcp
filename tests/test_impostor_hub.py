@@ -22,6 +22,7 @@ from typing import Any
 import pytest
 
 from vam_mcp.auth import build_hub_ack, prove_token
+from vam_mcp.configure import Detection
 from vam_mcp.wire import Frame, FrameType, encode_frame
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -60,9 +61,11 @@ AFTER = "after_the_last_variant"
 
 @pytest.fixture(autouse=True)
 def _no_real_install(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    """No test reads the real VaM install: its plugins folder is a temporary one holding one
-    bridge DLL. A test that needs other copies writes its own folder."""
-    plugins = tmp_path / "install" / "BepInEx" / "plugins"
+    """No test needs or reads a real VaM install: its plugins folder is a temporary one holding
+    one bridge DLL. A test that needs other copies writes its own folder."""
+    install = tmp_path / "install"
+    monkeypatch.setattr(imp, "_FOUND", Detection(install, (install,), "made up"))
+    plugins = install / "BepInEx" / "plugins"
     plugins.mkdir(parents=True)
     (plugins / "VamMcpBridge.dll").write_bytes(b"the default bridge")
     monkeypatch.setattr(imp, "PLUGINS_DIR", plugins)

@@ -400,7 +400,7 @@ def test_a_stop_inside_the_client_task_group_exits_with_its_message_not_a_group(
 
     monkeypatch.setattr(smoke, "_live", stopping_live)
     with pytest.raises(SystemExit) as stop:
-        smoke.main(["--evidence", "unused.json"])
+        smoke.main(["--vam-root", "C:/VaM", "--evidence", "unused.json"])
     assert stop.type is SystemExit
     assert stop.value.code == message
 
@@ -416,7 +416,7 @@ def test_a_real_error_inside_the_task_group_is_not_swallowed(
 
     monkeypatch.setattr(smoke, "_live", failing_live)
     with pytest.raises(BaseExceptionGroup) as group:
-        smoke.main(["--evidence", "unused.json"])
+        smoke.main(["--vam-root", "C:/VaM", "--evidence", "unused.json"])
     leaf = group.value
     while isinstance(leaf, BaseExceptionGroup):
         leaf = leaf.exceptions[0]
