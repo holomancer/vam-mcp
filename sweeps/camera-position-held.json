@@ -1,0 +1,75 @@
+{
+  "why": "A camera left in place says whether it stayed there, by a read-back after the move, never from the move's own report.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "tests/test_camera_position_held.py"
+  ],
+  "mutations": [
+    {
+      "name": "the view is always reported as held",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        content[\"positionHeld\"] = off <= CAMERA_HELD_M\n",
+      "replace": "        content[\"positionHeld\"] = True\n",
+      "within": "_report_position_held"
+    },
+    {
+      "name": "a small move counts as held",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        content[\"positionHeld\"] = off <= CAMERA_HELD_M\n",
+      "replace": "        content[\"positionHeld\"] = off <= 0.5\n",
+      "within": "_report_position_held"
+    },
+    {
+      "name": "the live position is compared, not the canonical one",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "_camera_point(content, \"achievedCanonical\")",
+      "replace": "_camera_point(content, \"achieved\")",
+      "within": "_report_position_held"
+    },
+    {
+      "name": "a view in VR is read back",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        if moves and not restore and not vr_active and result.ok:\n",
+      "replace": "        if moves and not restore and result.ok:\n",
+      "within": "camera"
+    },
+    {
+      "name": "a restored view is read back",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        if moves and not restore and not vr_active and result.ok:\n",
+      "replace": "        if moves and not vr_active and result.ok:\n",
+      "within": "camera"
+    },
+    {
+      "name": "a failed read-back loses the move's reply",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        except (VamTimeout, VamUnavailable):\n            read = None\n",
+      "replace": "        except ZeroDivisionError:\n            read = None\n",
+      "within": "_report_position_held"
+    },
+    {
+      "name": "a position that is not a number is compared",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "    return (x, y, z) if all(math.isfinite(v) for v in (x, y, z)) else None\n",
+      "replace": "    return (x, y, z)\n",
+      "within": "_camera_point"
+    },
+    {
+      "name": "a captured view is told to capture again",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "                if _truthy(content.get(\"captured\"))\n",
+      "replace": "                if False\n",
+      "within": "_report_position_held"
+    },
+    {
+      "name": "a framed save does not warn",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        if frame_report.get(\"positionHeld\") is False:\n",
+      "replace": "        if False:\n",
+      "within": "_framed_look"
+    }
+  ]
+}

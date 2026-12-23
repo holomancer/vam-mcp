@@ -2220,6 +2220,25 @@ def _float_reply(content: Any) -> float | None:
     return value if math.isfinite(value) else None
 
 
+#: How long after a move the hub reads the camera's position back, and how far it may be off. A
+#: script that moves the navigation rig every frame has acted by then, even at a few frames a
+#: second.
+CAMERA_HELD_CHECK_S = 0.25
+CAMERA_HELD_M = 0.05
+
+
+def _camera_point(content: Any, key: str) -> tuple[float, float, float] | None:
+    """The position under `key` of a camera reply, or None when it is not three finite numbers."""
+    raw = content.get(key) if isinstance(content, dict) else None
+    if not isinstance(raw, dict):
+        return None
+    try:
+        x, y, z = (float(raw[axis]) for axis in ("x", "y", "z"))
+    except (KeyError, TypeError, ValueError):
+        return None
+    return (x, y, z) if all(math.isfinite(v) for v in (x, y, z)) else None
+
+
 def _view_came_back(reset: VamResponse | None) -> tuple[bool, str | None]:
     """Whether the user has their view back after a reset, by the bridge's own reading, and the
     reason when they do not. A reset with nothing to put back (no drift reading) leaves the view
@@ -4414,6 +4433,9 @@ class CoreDispatcher:
                 )
         if vr_state and result.ok and isinstance(result.content, dict):
             result.content["vrState"] = vr_state
+        # In VR the user's head moves the view, so only a desktop view can be expected to stay.
+        if moves and not restore and not vr_active and result.ok:
+            await self._report_position_held(result.content, timeout)
         if restore and result.ok and isinstance(result.content, dict):
             # 'achieved' / 'hudOffsetMeters' describe the view the op made,
             # which the restore just put back; say so, so they are not read as the live view.
@@ -4430,6 +4452,37 @@ class CoreDispatcher:
             if "dof" in arguments and isinstance(restored, dict) and "dofRestored" in restored:
                 result.content["dofRestored"] = _truthy(restored.get("dofRestored"))
         return _suggest_another_angle(_explain_self_blocking_subject(result, wire_args))
+
+    async def _report_position_held(self, content: Any, timeout: float | None) -> None:
+        """Say in a move's reply whether the camera is still where the move left it.
+
+        The bridge measures 'achieved' in the frame of the move. Another script (a plugin that
+        keeps the floor level, say) can move the navigation rig on the next one."""
+        placed = _camera_point(content, "achievedCanonical")
+        if placed is None:
+            return
+        await asyncio.sleep(CAMERA_HELD_CHECK_S)
+        try:
+            read = await self.transport.call("camera", {"mode": "get"}, timeout=timeout)
+        except (VamTimeout, VamUnavailable):
+            read = None
+        now = _camera_point(read.content, "positionCanonical") if read and read.ok else None
+        if read is None or now is None:
+            content["positionHeldReason"] = "the camera's position could not be read back"
+            return
+        off = math.dist(placed, now)
+        content["positionHeld"] = off <= CAMERA_HELD_M
+        if off > CAMERA_HELD_M:
+            content["positionNow"] = read.content["positionCanonical"]
+            content["positionHeldReason"] = (
+                f"the camera is now {off:.2f} m from where this call put it: a plugin, VaM or the "
+                "user moved it. "
+            ) + (
+                "The captured image shows the view as placed"
+                if _truthy(content.get("captured"))
+                else "To capture this view, repeat the call with 'path': the capture holds the "
+                "view while it is taken"
+            )
 
     async def save_look_framed(
         self,
@@ -4588,6 +4641,11 @@ class CoreDispatcher:
                 f"{frame_report.get('totalKeyPoints', '?')} key points"
                 + (f" (blocked by {blocker})" if blocker else "")
                 + ": the thumbnail may show an obstacle; the preset is saved"
+            )
+        if frame_report.get("positionHeld") is False:
+            warnings.append(
+                "the camera moved before the thumbnail was taken (a plugin, VaM or the user moved "
+                "it): the thumbnail may not show the framed view"
             )
         if _searched_behind(frame_report):
             warnings.append(

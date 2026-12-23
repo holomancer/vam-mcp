@@ -281,7 +281,9 @@ _CAMERA_SCHEMA: dict[str, Any] = {
                 "Positions in a reply: driftMeters and achievedCanonical (get: positionCanonical) "
                 "are at VaM's canonical view, which screenshots render from; while VaM's menu is "
                 "open the live view sits hudOffsetMeters away ('achieved' / 'position'). "
-                "viewRestored: whether the view was put back after the call."
+                "viewRestored: whether the view was put back after the call. "
+                "positionHeld (desktop, auto_reset=false): whether the camera was still there "
+                "a moment later."
             ),
         },
         "angles": {

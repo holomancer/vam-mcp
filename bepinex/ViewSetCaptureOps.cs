@@ -353,6 +353,27 @@ namespace VamMcp
             // puts the view back and so knows whether that worked.
             string stopped = null;
             JSONClass stoppedContent = null;
+            // Another script can move the rig in this same frame, after the placement and before the
+            // frame renders. Camera.onPreCull runs after every script's update, so the view is put
+            // back there, through the rig as a placement does.
+            Camera view = SuperController.singleton.MonitorCenterCamera;
+            Transform rig = SuperController.singleton.navigationRig;
+            bool held = false;
+            var heldAt = new Vector3();
+            var heldAim = new Quaternion();
+            Camera.CameraCallback hold = c =>
+            {
+                if (!held || c != view) return;
+                rig.position += heldAt - view.transform.position;
+                view.transform.rotation = heldAim;
+            };
+            Action holdThisView = () =>
+            {
+                heldAt = view.transform.position;
+                heldAim = view.transform.rotation;
+                held = true;
+            };
+            Camera.onPreCull += hold;
             try
             {
                 // The screenshot op's UI policy, unchanged: hide only when asked, restore only what
@@ -385,6 +406,7 @@ namespace VamMcp
                         yield break;
                     }
                     // The frame rendered from THIS placement -- the one the report describes.
+                    holdThisView();
                     yield return new WaitForEndOfFrame();
                     JSONClass mc = (JSONClass)moved["content"];
                     if (_viewSetAbort)
@@ -440,6 +462,7 @@ namespace VamMcp
                     if (!known) continue;
 
                     // The frame rendered from THIS placement -- the one the row just reported.
+                    holdThisView();
                     yield return new WaitForEndOfFrame();
                     if (_viewSetAbort) { aborted = true; break; }
                     if (kept.Count == 0) firstAt = Time.realtimeSinceStartup;
@@ -498,6 +521,7 @@ namespace VamMcp
             }
             finally
             {
+                Camera.onPreCull -= hold;
                 for (int i = 0; i < kept.Count; i++)
                     if (kept[i] != null) UnityEngine.Object.Destroy(kept[i]);
                 ClearSpecRules();

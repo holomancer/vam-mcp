@@ -1,0 +1,54 @@
+{
+  "why": "A capture shows the view it placed: the view is held in Camera.onPreCull, after every other script's update, for the captured frame only.",
+  "command": [
+    "dotnet",
+    "test",
+    "tests/csharp/",
+    "--filter",
+    "FullyQualifiedName~CaptureViewHold"
+  ],
+  "mutations": [
+    {
+      "name": "the position is not held",
+      "file": "bepinex/ViewSetCaptureOps.cs",
+      "find": "                rig.position += heldAt - view.transform.position;\n",
+      "replace": "",
+      "within": "ViewSetCaptureCo"
+    },
+    {
+      "name": "the aim is not held",
+      "file": "bepinex/ViewSetCaptureOps.cs",
+      "find": "                view.transform.rotation = heldAim;\n",
+      "replace": "",
+      "within": "ViewSetCaptureCo"
+    },
+    {
+      "name": "every camera's render moves the rig",
+      "file": "bepinex/ViewSetCaptureOps.cs",
+      "find": "                if (!held || c != view) return;\n",
+      "replace": "                if (!held) return;\n",
+      "within": "ViewSetCaptureCo"
+    },
+    {
+      "name": "a single move is not held",
+      "file": "bepinex/ViewSetCaptureOps.cs",
+      "find": "                    holdThisView();\n                    yield return new WaitForEndOfFrame();\n                    JSONClass mc",
+      "replace": "                    yield return new WaitForEndOfFrame();\n                    JSONClass mc",
+      "within": "ViewSetCaptureCo"
+    },
+    {
+      "name": "a view-set angle is not held",
+      "file": "bepinex/ViewSetCaptureOps.cs",
+      "find": "                    holdThisView();\n                    yield return new WaitForEndOfFrame();\n                    if (_viewSetAbort) { aborted",
+      "replace": "                    yield return new WaitForEndOfFrame();\n                    if (_viewSetAbort) { aborted",
+      "within": "ViewSetCaptureCo"
+    },
+    {
+      "name": "the view is never let go",
+      "file": "bepinex/ViewSetCaptureOps.cs",
+      "find": "                Camera.onPreCull -= hold;\n",
+      "replace": "",
+      "within": "ViewSetCaptureCo"
+    }
+  ]
+}
