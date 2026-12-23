@@ -14,6 +14,11 @@
 // and SKIPS a name already registered -- so a param name reaches exactly one morph, and this finds
 // it by REFERENCE (the registered control is the morph's own jsonFloat), never by name text.
 //
+// A MORPH WITHOUT A PARAM. The registry lists what the morph UI lists, which is only the morphs with
+// `visible` on (IL: GenerateDAZMorphsControlUI.ResyncMorphs). A hidden morph has its own control,
+// named by the display name, and no param; FloatParam reaches it by that name. Many hidden morphs are
+// driven: a formula of another morph, or a component on the Person, writes them every frame.
+//
 // Keep ASCII, Mono-2.0/.NET-3.5, C#5.
 using System;
 using System.Globalization;
@@ -93,6 +98,12 @@ namespace VamMcp
                 o["valueMeans"] = "the morph's CONTROL read back (VaM applies it to the mesh on the "
                     + "next frame): vam_core_mesh_delta or a capture shows the surface.";
                 string warn = MaleMorphWarning(dcs, morph);
+                if (!morph.visible)
+                    warn = (warn == null ? "" : warn + " ")
+                        + "VaM hides this morph from its morph list. It drives many of these itself "
+                        + "and puts its own value back on the next frame: vam_core_watch mode hold "
+                        + "says whether this one stays. The value is not saved with a scene or a "
+                        + "look, and loading one does not reset it.";
                 if (warn != null) o["warning"] = warn;
             }
             return Ok(o);
@@ -100,7 +111,49 @@ namespace VamMcp
 
         static string Num(float v) { return v.ToString("R", CultureInfo.InvariantCulture); }
 
-        /// <summary>The morph whose registered control IS this float, by reference. The bank walk
+        /// <summary>The float a name reaches on a storable: the registered param, else, on a
+        /// Person's `geometry`, the control of a hidden morph. Null when no float answers to it. Every
+        /// tool that takes a float param by name resolves it here, so they all reach the same
+        /// ones.</summary>
+        static JSONStorableFloat FloatParam(JSONStorable st, string param)
+        {
+            JSONStorableFloat f = st.GetFloatJSONParam(param);
+            if (f != null) return f;
+            var dcs = st as DAZCharacterSelector;
+            if (dcs == null || string.IsNullOrEmpty(param)) return null;
+            // A param of another kind keeps its name.
+            if (st.GetBoolJSONParam(param) != null || st.GetStringJSONParam(param) != null
+                || st.GetStringChooserJSONParam(param) != null || st.GetUrlJSONParam(param) != null
+                || st.GetColorJSONParam(param) != null || st.GetVector3JSONParam(param) != null)
+                return null;
+            DAZMorphBank[] banks;
+            try { banks = MorphBanks(dcs); }
+            catch (Exception) { return null; }
+            for (int b = 0; b < banks.Length; b++)
+            {
+                if (banks[b] == null || banks[b].morphs == null) continue;
+                foreach (DAZMorph m in banks[b].morphs)
+                    if (m != null && !m.visible && m.jsonFloat != null && m.jsonFloat.name == param)
+                        return m.jsonFloat;
+            }
+            return null;
+        }
+
+        /// <summary>The name that sets this morph and no other, or "" when there is none: it has no
+        /// control yet, or its control's name reaches another morph or param. It never asks VaM's
+        /// display-name lookup, which could load another package's morph of the same name.</summary>
+        static string MorphParamName(DAZCharacterSelector dcs, DAZMorph morph)
+        {
+            if (morph.jsonFloat == null) return "";
+            string name = morph.jsonFloat.name ?? "";
+            JSONStorableFloat reached = FloatParam(dcs, name);
+            // A visible morph no name reaches yet is a package morph VaM has just activated. VaM
+            // registers it when it next rebuilds its lists, and it answers to this name from then on.
+            if (reached == null && morph.visible) return name;
+            return ReferenceEquals(reached, morph.jsonFloat) ? name : "";
+        }
+
+        /// <summary>The morph whose control IS this float, by reference. The bank walk
         /// comes FIRST: GetMorphByDisplayName DEMAND-ACTIVATES what it finds (IL: Init ->
         /// _morphsByDisplayName -> DemandActivateMorph), so asking the wrong bank for a name would
         /// load an unrelated same-named package morph. Only a morph VaM has not added to

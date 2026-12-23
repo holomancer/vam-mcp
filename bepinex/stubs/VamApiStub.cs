@@ -3130,8 +3130,13 @@ public class JSONStorable : UnityEngine.MonoBehaviour
 
     public JSONStorableFloat GetFloatJSONParam(string paramName)
     {
+        // Real (IL): the name first, then the altName index.
         JSONStorableFloat f;
-        return paramName != null && Stub_FloatParams.TryGetValue(paramName, out f) ? f : null;
+        if (paramName == null) return null;
+        if (Stub_FloatParams.TryGetValue(paramName, out f)) return f;
+        foreach (JSONStorableFloat p in Stub_FloatParams.Values)
+            if (p != null && p.altName == paramName) return p;
+        return null;
     }
     // Backed by a real map so the unit tier can execute the activation path. VaM registers a
     // "clothing:<uid>" / "hair:<uid>" bool per catalog item and toggling it is how an item is worn;
@@ -4963,10 +4968,13 @@ public class DAZMorph
     public string resolvedRegionName { get; set; }
     public float morphValue { get; set; }
     public bool isPoseControl;
+    /// <summary>Off = VaM's morph UI does not list it, so ResyncMorphRegistry never registers its
+    /// control as a param and GetJSON never stores it (IL).</summary>
+    public bool visible = true;
     public float min;
     public float max;
-    /// <summary>The registered storable. NULL until VaM registers the float param -- which is why
-    /// the op reports `settable` rather than assuming a name will resolve.</summary>
+    /// <summary>The morph's own control, made by Init. NULL until then. Having one does not mean
+    /// `geometry` has a param for it.</summary>
     public JSONStorableFloat jsonFloat;
     public string packageUid;
 

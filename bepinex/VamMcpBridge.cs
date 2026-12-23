@@ -4747,7 +4747,7 @@ namespace VamMcp
             string param = args["param"].Value;
             JSONNode value = args["value"];
 
-            var f = st.GetFloatJSONParam(param);
+            var f = FloatParam(st, param);
             if (f != null) return SetFloatParam(st, param, f, value.AsFloat);
             var b = st.GetBoolJSONParam(param);
             if (b != null)

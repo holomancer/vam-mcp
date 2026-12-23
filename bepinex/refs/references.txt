@@ -126,6 +126,7 @@ memberref field valuetype [mscorlib]System.Boolean [Assembly-CSharp]Atom::destro
 memberref field valuetype [mscorlib]System.Boolean [Assembly-CSharp]DAZCharacter::isMale
 memberref field valuetype [mscorlib]System.Boolean [Assembly-CSharp]DAZDynamicItem::isDynamicRuntimeLoaded
 memberref field valuetype [mscorlib]System.Boolean [Assembly-CSharp]DAZMorph::isPoseControl
+memberref field valuetype [mscorlib]System.Boolean [Assembly-CSharp]DAZMorph::visible
 memberref field valuetype [mscorlib]System.Boolean [Assembly-CSharp]FreeControllerV3::stateCanBeModified
 memberref field valuetype [mscorlib]System.Boolean [Assembly-CSharp]SuperController::isOVR
 memberref field valuetype [mscorlib]System.Boolean [Assembly-CSharp]SuperController::isOpenVR

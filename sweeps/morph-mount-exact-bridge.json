@@ -53,7 +53,7 @@
     {
       "name": "the morph's paramName is not reported",
       "file": "bepinex/ContentOps.cs",
-      "find": "                        content[\"paramName\"] = outcome.Morph.jsonFloat != null\n                            ? (outcome.Morph.jsonFloat.name ?? \"\") : \"\";\n",
+      "find": "                        content[\"paramName\"] = MorphParamName(outcome.MorphOwner, outcome.Morph);\n",
       "replace": "",
       "within": "MountPackageCo"
     },

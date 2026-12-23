@@ -382,10 +382,10 @@ def records() -> list[ToolRecord]:
         title="Find morphs",
         description=(
             "Search a Person's morphs by name or region and get the 'paramName' to pass to "
-            "set_param on the 'geometry' storable -- taken from the registered param, not "
+            "set_param on the 'geometry' storable -- taken from the morph's own control, not "
             "guessed, so it resolves. Bounded: 'matched' is the full total; narrow the keyword "
             "or page with offset (resume at 'nextOffset', absent on the last page). Reports "
-            "builtIn vs packaged, and 'settable' false when a morph has no param yet."
+            "builtIn vs packaged, and 'settable' false when no name reaches the morph."
         ),
         input_schema={
             "type": "object",

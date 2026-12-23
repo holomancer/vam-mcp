@@ -35,6 +35,8 @@ namespace VamMcp
             public Vector3 StartPos, Axis;
             public JSONStorableFloat Param;
             public string StorableId, ParamName;
+            // The storable of a control that is no param (a hidden morph's), else null.
+            public JSONStorable Unregistered;
             public float StartVal;
             // The eased restore: runs on later ticks after a completed/stopped run.
             public bool Restoring, Restored;
@@ -182,13 +184,14 @@ namespace VamMcp
             else
             {
                 JSONStorable st = atom.GetStorableByID(args["storable"].Value);
-                JSONStorableFloat f = st == null ? null : st.GetFloatJSONParam(args["param"].Value);
+                JSONStorableFloat f = st == null ? null : FloatParam(st, args["param"].Value);
                 if (f == null)
                     return Err("not_found", "'" + args["storable"].Value + "/" + args["param"].Value
                         + "' on atom '" + atom.uid + "' is not a float param");
                 d.Param = f;
                 d.StorableId = args["storable"].Value;
                 d.ParamName = args["param"].Value;
+                if (st.GetFloatJSONParam(d.ParamName) == null) d.Unregistered = st;
                 d.StartVal = f.val;
                 d.Describe = atom.uid + "/" + args["storable"].Value + "/" + args["param"].Value;
             }
@@ -233,7 +236,11 @@ namespace VamMcp
             {
                 // A reloaded plugin serves a NEW param object; the one held is orphaned.
                 JSONStorable st = d.Atom.GetStorableByID(d.StorableId);
-                if (st == null || st.GetFloatJSONParam(d.ParamName) != d.Param) return "target-gone";
+                // A hidden morph's control is found by a walk over every morph, too slow for a tick.
+                // Hidden morphs are built in, so the control lives as long as its storable.
+                bool same = d.Unregistered != null ? st == d.Unregistered
+                    : st != null && st.GetFloatJSONParam(d.ParamName) == d.Param;
+                if (!same) return "target-gone";
             }
             if (d.Ctrl != null)
             {

@@ -8,6 +8,11 @@ release.
 
 ## [Unreleased]
 
+### Fixed
+
+- `vam_core_set_param` can set the morphs VaM hides from its morph list, and warns that VaM may reset them.
+- `vam_core_find_morphs` no longer calls a morph settable when its name would set a different morph.
+
 ## [1.2.1] - 2026-12-23
 
 ### Changed

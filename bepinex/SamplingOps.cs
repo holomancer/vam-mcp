@@ -204,7 +204,7 @@ namespace VamMcp
                     "atom '" + uid + "' has no storable '" + storableId + "'");
                 return null;
             }
-            JSONStorableFloat f = st.GetFloatJSONParam(paramName);
+            JSONStorableFloat f = FloatParam(st, paramName);
             if (f == null)
             {
                 error = Err("item_missing",

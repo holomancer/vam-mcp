@@ -1,0 +1,82 @@
+{
+  "why": "A morph whose control VaM never registered on geometry is reached by the name find_morphs gives, by every tool that takes a float param. A name that leads to another morph is not reported.",
+  "command": [
+    "dotnet",
+    "test",
+    "tests/csharp/",
+    "--filter",
+    "FullyQualifiedName~HiddenMorph"
+  ],
+  "mutations": [
+    {
+      "name": "a morph shadows a bool of its name",
+      "file": "bepinex/ParamRangeOps.cs",
+      "find": "            if (st.GetBoolJSONParam(param) != null || ",
+      "replace": "            if (",
+      "within": "FloatParam"
+    },
+    {
+      "name": "a name that reaches another morph is reported",
+      "file": "bepinex/ParamRangeOps.cs",
+      "find": "            return ReferenceEquals(reached, morph.jsonFloat) ? name : \"\";\n",
+      "replace": "            return name;\n",
+      "within": "MorphParamName"
+    },
+    {
+      "name": "a hidden morph is set without the warning",
+      "file": "bepinex/ParamRangeOps.cs",
+      "find": "                if (!morph.visible)\n",
+      "replace": "                if (false)\n",
+      "within": "SetFloatParam"
+    },
+    {
+      "name": "a visible morph gets the warning",
+      "file": "bepinex/ParamRangeOps.cs",
+      "find": "                if (!morph.visible)\n",
+      "replace": "                if (true)\n",
+      "within": "SetFloatParam"
+    },
+    {
+      "name": "motion loses a hidden morph at the first tick",
+      "file": "bepinex/MotionOps.cs",
+      "find": "                if (st.GetFloatJSONParam(d.ParamName) == null) d.Unregistered = st;\n",
+      "replace": "",
+      "within": "MotionStart"
+    },
+    {
+      "name": "motion drives a control of a replaced geometry",
+      "file": "bepinex/MotionOps.cs",
+      "find": "d.Unregistered != null ? st == d.Unregistered\n",
+      "replace": "d.Unregistered != null ? true\n",
+      "within": "MotionStopCause"
+    },
+    {
+      "name": "the sampler does not reach a hidden morph",
+      "file": "bepinex/SamplingOps.cs",
+      "find": "FloatParam(st, paramName)",
+      "replace": "st.GetFloatJSONParam(paramName)",
+      "within": "ResolveSource"
+    },
+    {
+      "name": "a hidden morph has no param",
+      "file": "bepinex/ParamRangeOps.cs",
+      "find": "                        return m.jsonFloat;\n",
+      "replace": "                        return null;\n",
+      "within": "FloatParam"
+    },
+    {
+      "name": "only the first bank is walked",
+      "file": "bepinex/ParamRangeOps.cs",
+      "find": "            for (int b = 0; b < banks.Length; b++)\n            {\n                if (banks[b] == null || banks[b].morphs == null) continue;\n                foreach (DAZMorph m in banks[b].morphs)\n                    if (m != null && !m.visible && m.jsonFloat != null && m.jsonFloat.name == param)\n",
+      "replace": "            for (int b = 0; b < 1; b++)\n            {\n                if (banks[b] == null || banks[b].morphs == null) continue;\n                foreach (DAZMorph m in banks[b].morphs)\n                    if (m != null && !m.visible && m.jsonFloat != null && m.jsonFloat.name == param)\n",
+      "within": "FloatParam"
+    },
+    {
+      "name": "an activated morph waiting for its param has no name",
+      "file": "bepinex/ParamRangeOps.cs",
+      "find": "            if (reached == null && morph.visible) return name;\n",
+      "replace": "",
+      "within": "MorphParamName"
+    }
+  ]
+}

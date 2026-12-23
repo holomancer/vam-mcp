@@ -148,7 +148,7 @@ namespace VamMcp
         /// "changed since" check share.</summary>
         static JSONNode ParamNow(JSONStorable st, string param)
         {
-            var f = st.GetFloatJSONParam(param);
+            var f = FloatParam(st, param);
             if (f != null) return FloatNode(f.val);
             var b = st.GetBoolJSONParam(param);
             if (b != null) return BoolNode(b.val);
@@ -174,7 +174,7 @@ namespace VamMcp
         {
             current = ParamNow(st, param);
             if (current == null) return false;
-            var f = st.GetFloatJSONParam(param);
+            var f = FloatParam(st, param);
             if (f != null)
             {
                 float e;
@@ -213,7 +213,7 @@ namespace VamMcp
             JSONNode morphUid = args["undoExpectMorph"];
             if (HasNode(morphUid))
             {
-                var f = st.GetFloatJSONParam(param);
+                var f = FloatParam(st, param);
                 var dcs = st as DAZCharacterSelector;
                 DAZMorph morph = f != null && dcs != null ? MorphOfControl(dcs, f) : null;
                 if (morph == null || (morph.uid ?? "") != morphUid.Value)
@@ -316,7 +316,7 @@ namespace VamMcp
             JSONNode rawMin = args["undoRestoreMin"], rawMax = args["undoRestoreMax"];
             if (!HasNode(rawMin) && !HasNode(rawMax)) return;
             float lo, hi;
-            var f = st.GetFloatJSONParam(param);
+            var f = FloatParam(st, param);
             if (f == null
                 || !float.TryParse(rawMin.Value, NumberStyles.Float, CultureInfo.InvariantCulture, out lo)
                 || !float.TryParse(rawMax.Value, NumberStyles.Float, CultureInfo.InvariantCulture, out hi)
