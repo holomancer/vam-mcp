@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Record the real Hub answers `vam_hub_resources`' tests replay (G-031). READ-ONLY.
+"""Record the real Hub answers `vam_hub_resources`' tests replay. READ-ONLY.
 
 Every exchange is fetched through the production read opener (`consent_read_opener`: the consent
 cookie, hub.virtamate.com only, bounded). The URLs here are written independently of
@@ -88,8 +88,8 @@ EXCHANGES: dict[str, str] = {
     "updates_none": f"{PAGES}/66520/updates",
 }
 
-#: The consent wall the Hub serves without the cookie, as a stand-in: what matters to the reader
-#: is that it is not a XenForo page. (Measured 2026-12-03: 9 KB, no `<html id="XF">`.)
+#: The consent wall the Hub serves without the cookie, as a stand-in: what matters to the reader is
+#: that it is not a XenForo page (it has no `<html id="XF">`).
 GATE = "overview_gate"
 GATE_STAND_IN = (
     b"<!DOCTYPE html>\n<!-- Stand-in for the Hub's 18+ consent wall "
@@ -99,12 +99,12 @@ GATE_STAND_IN = (
     b"</body></html>\n"
 )
 
-#: Words masked in what is kept: common adult terms, positions and body-part slang (#315
-#: re-review widened it after three terms got through). Whole words, any case. The list is stored
-#: ROT13-encoded so this public source does not spell it out; it decodes to an ordinary regex
-#: (ROT13 leaves the syntax alone, and an encoded `\j` decodes to `\w`). Kept on purpose, because
-#: VaM uses them for ordinary things: "facial" (expressions), finger posing, "latex" and "lingerie"
-#: (clothing), "analysis", "button", "assets", a well-known motion plugin's name, "ball", "ballet".
+#: Words masked in what is kept: common adult terms, positions and body-part slang. Whole words,
+#: any case. The list is stored ROT13-encoded so this public source does not spell it out; it
+#: decodes to an ordinary regex (ROT13 leaves the syntax alone, and an encoded `\j` decodes to
+#: `\w`). Kept on purpose, because VaM uses them for ordinary things: "facial" (expressions), finger
+#: posing, "latex" and "lingerie" (clothing), "analysis", "button", "assets", a well-known motion
+#: plugin's name, "ball", "ballet".
 _ADULT_TERMS_ROT13 = (
     r"frk\j*|cbea\j*|ahqr\j*|anxrq|gbcyrff|afsj|kkk|rebgvp\j*|yrjq\j*|ubeal|yhfg\j*|frqhp\j*|"
     r"xvax\j*|srgvfu\j*|oqfz|obaqntr|fhozvffvir\j*|fynir\j*|fcnax\j*|shpx\j*|pbpxf?|qvpxf?|"

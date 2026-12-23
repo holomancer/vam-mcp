@@ -14,9 +14,9 @@ halves together:
   (``tests/csharp/WireWorld.cs``), then normalised here (arguments attached, clock values masked).
 * ``tests/fixtures/wire/envelope.json``: one whole request frame as wire bytes (this side) and the
   bridge's whole response frame (the C# side), so the outer message format is pinned too.
-* ``tests/fixtures/wire/hub-status.json``: the hub's AI-session count heartbeat (spec 9b), as wire
-  bytes, which the C# side decodes into the setup screen's state; and the same heartbeat carrying
-  update news (update-channel spec 7.4.2), which it decodes into the message-log line.
+* ``tests/fixtures/wire/hub-status.json``: the hub's AI-session count heartbeat, as wire bytes,
+  which the C# side decodes into the setup screen's state; and the same heartbeat carrying update
+  news, which it decodes into the message-log line and the Update section.
 
 ``tests/test_wire_fixtures.py`` replays every probe with the bridge answering from its RECORDED
 replies, strictly: the hub must send exactly the recorded frames and reach the recorded outcome,
@@ -108,10 +108,10 @@ _ORBIT = {
 #: the ids do not move when the rest of the world changes. WireWorld.ButtonRef/SliderRef must match.
 _BUTTON_REF = "ui_8"
 _SLIDER_REF = "ui_13"
-#: Task 13 item 2: audio_import needs a real sound file at a full path, which differs per run.
-#: The probe names this placeholder -- a NETWORK path, refused the same way on every OS, so a
-#: case that keeps it (dispatch_equivalence) is portable -- and the probe action swaps it for a
-#: .wav it writes into its own temporary VaM folder, outside Saves/.
+#: audio_import needs a real sound file at a full path, which differs per run. The probe names this
+#: placeholder -- a NETWORK path, always refused, so a case that keeps it (dispatch_equivalence)
+#: needs no real file -- and the probe action swaps it for a .wav it writes into its own temporary
+#: VaM folder, outside Saves/.
 SOUND_SOURCE = "//probe/share/probe.wav"
 _PROBE_WAV = b"RIFF\x24\x00\x00\x00WAVEfmt " + bytes(32)
 
@@ -122,8 +122,8 @@ PROBES: dict[str, dict[str, Any]] = {
         "position": {"x": 1.0, "y": 0.0, "z": 0.0},
     },
     "vam_core_add_light_rig": {"aim": _XYZ, "preset": "three_point"},
-    # G-034: a fresh hub has nothing to undo; list is the probe that succeeds. A revert's frames
-    # are set_param's / transform's own, with the guards (tests/test_undo.py).
+    # A fresh hub has nothing to undo; list is the probe that succeeds. A revert's frames are
+    # set_param's / transform's own, with the guards (tests/test_undo.py).
     "vam_core_undo": {"mode": "list"},
     "vam_core_apply_preset": {
         "atom": "Person",
@@ -132,7 +132,7 @@ PROBES: dict[str, dict[str, Any]] = {
     },
     "vam_core_audio_info": {"atom": "Person", "includeClips": True},
     "vam_core_audio_import": {"file": SOUND_SOURCE},
-    # Refusal audit phase 4b: a merged tool; its default probe is mode param.
+    # A merged tool; its default probe is mode param.
     "vam_core_audio_output": {
         "mode": "param",
         "atom": "Person",
@@ -211,7 +211,7 @@ PROBES: dict[str, dict[str, Any]] = {
     },
     "vam_core_pose_snapshot": {"atom": "Person"},
     "vam_core_press_button": {"atom": "Button"},
-    # Task 10 step 6: add / reload are one merged tool; its default probe is mode add.
+    # add / reload are one merged tool; its default probe is mode add.
     "vam_core_plugin": {
         "mode": "add",
         **_PLUGIN,
@@ -221,11 +221,11 @@ PROBES: dict[str, dict[str, Any]] = {
     "vam_core_remove_plugin": {**_PLUGIN, "uid": "plugin#0"},
     "vam_core_repair_scene": {"path": _SCENE},
     "vam_core_restore": {"checkpoint": _CHECKPOINT},
-    # Task 10 step 9: scene / look are one merged tool; its default probe is scene. A NEW path:
-    # save_scene refuses to overwrite (the loaded scene is overwrite_scene's probe).
+    # scene / look are one merged tool; its default probe is scene. A NEW path: save_scene refuses
+    # to overwrite (the loaded scene is overwrite_scene's probe).
     "vam_core_save": {"mode": "scene", "path": "Saves/scene/probe-saved.json"},
-    # A fixed path: without one the hub names the file by the clock, and the fixture would change.
-    # Task 10 step 8: view / zoom are one merged tool; its default probe is view.
+    # view / zoom are one merged tool; its default probe is view. A fixed path: without one the hub
+    # names the file by the clock, and the fixture would change.
     "vam_core_capture": {"mode": "view", "path": "Saves/probe-shot.jpg"},
     "vam_core_set_atom_state": {"atom": "Button", "on": False},
     "vam_core_set_param": {**_LEVEL, "value": 0.75},
@@ -245,11 +245,11 @@ PROBES: dict[str, dict[str, Any]] = {
     "vam_core_ui_set": {"ref": _SLIDER_REF, "label": "Probe Slider", "value": 0.25},
     "vam_core_ui_tree": _PANEL,
     "vam_core_vam_log": {"which": "both"},
-    # Task 10 step 4: freeze / unfreeze / Play / Edit are one merged tool.
+    # freeze / unfreeze / Play / Edit are one merged tool.
     "vam_core_set_mode": {"mode": "freeze"},
-    # Task 10: the four watch tools are one merged tool; its default probe is mode sample.
+    # The four watch modes are one merged tool; its default probe is mode sample.
     "vam_core_watch": {"mode": "sample", **_LEVEL, "seconds": 0.2},
-    # Task 10 step 7: one item / everything are one merged tool; its default probe is item.
+    # One item / remove everything are one merged tool; its default probe is item.
     "vam_core_wear": {"mode": "item", "atom": "Person", "item": _ITEM, "kind": "clothing"},
     "vam_core_worn_items": {"atom": "Person", "kind": "both"},
 }
@@ -375,7 +375,7 @@ MORE_PROBES: dict[str, list[tuple[str, dict[str, Any]]]] = {
         ("release", {"mode": "release"}),
     ],
     "vam_lease_human": [("off", {"state": "off"})],
-    # Refusal audit 6c (#8): the one hub path to the bridge's plugin_unquarantine op.
+    # The one hub path to the bridge's plugin_unquarantine op.
     "vam_trust_plugin": [("clear", {"mode": "clear_quarantine"})],
 }
 PROBES.update(
@@ -418,8 +418,8 @@ NO_FRAMES: dict[str, str] = {
 }
 
 #: Probes whose recorded outcome is a refusal, knowingly, and why. Every other probe must end "ok"
-#: when replayed against the bridge's recorded replies: a hub that misreads a reply it used to
-#: read refuses or crashes, and that is the drift this catches.
+#: when replayed against the bridge's recorded replies: a hub that misreads one of them refuses or
+#: crashes, and that is the drift this catches.
 EXPECTED_REFUSALS: dict[str, str] = {
     "vam_core_audio_output#ui": (
         "the stock world's only slider is 'Probe Slider', not a sound control, so the hub refuses "
@@ -604,10 +604,10 @@ FAKE_VAM_PID = 4242
 
 
 def fake_vr_ops() -> VrOps:
-    """The probe hub's SteamVR (perf request G): closed, with an empty log and no settings files.
+    """The probe hub's SteamVR: closed, with an empty log and no settings files.
 
     vam_process otherwise reads THIS machine's SteamVR files, so a recording would change with the
-    owner's headset and carry their settings."""
+    user's headset and carry their settings."""
 
     def none(*_args: Any) -> Any:
         return None
@@ -626,8 +626,8 @@ def fake_process_ops() -> ProcessOps:
     """The probe hub's process table: no VaM running until it launches one (pid FAKE_VAM_PID).
 
     vam_process otherwise reads THIS machine's real process list, so a probe would change with
-    whether the owner has VaM open, and fail outright off Windows. With this, launch and close are
-    safe to probe too: nothing is started or stopped."""
+    whether the user has VaM open. With this, launch and close are safe to probe too: nothing is
+    started or stopped."""
     running: set[int] = set()
 
     def launch(_exe: Path, _args: list[str], _cwd: Path) -> int:
@@ -646,7 +646,7 @@ def fake_process_ops() -> ProcessOps:
 
 def fake_memory_ops() -> MemoryOps:
     """The probe hub's memory: fixed figures, so `vam_process memory` and the monitor probe the
-    same way on every run and on any OS (the real readings are this machine's, and Windows-only)."""
+    same way on every run (the real readings are this machine's)."""
     gib = 2**30
     return MemoryOps(
         process_memory=lambda pid: {
@@ -672,7 +672,7 @@ def fake_memory_ops() -> MemoryOps:
 PROBE_WALL_CLOCK = 1_800_000_000.0
 
 #: The principal every probe calls as, and the Claude session it is bound to, as the daemon binds
-#: an attached proxy (pre-release cleanup A, D4: an unbound principal has no lease identity).
+#: an attached proxy (an unbound principal has no lease identity).
 PROBE_PRINCIPAL = "probe"
 
 
@@ -704,7 +704,7 @@ async def _run(
     strict: bool,
 ) -> dict[str, Any]:
     # VaM's two Hub switches are on in its saved prefs (the stock wire world answers the live
-    # read with 'not loaded yet', so the hub falls back to this file; D-086).
+    # read with 'not loaded yet', so the hub falls back to this file).
     (root / "prefs.json").write_text(
         '{"enableHub": "true", "enableHubDownloader": "true"}', encoding="utf-8"
     )
@@ -889,32 +889,32 @@ def write_fixtures(docs: dict[str, dict[str, Any]]) -> None:
 SPECIAL_FILES = frozenset({"envelope.json", "hub-status.json"})
 
 
-#: 1.2 spec B2: a heartbeat offering the in-VaM update controls, with every field set.
+#: A heartbeat offering the in-VaM update controls, with every field set.
 CONTROLS_NEWS = UpdateNews(
     "1.2.0", "available", auto_update=True, update_check=True, result="saved", controls=True
 )
 
 
-#: Task 8 review: the controls from a hub that could not read its switches (none read yet).
+#: The controls from a hub that could not read its switches (none read yet).
 UNREAD_NEWS = UpdateNews("1.2.0", "available", auto_update=None, update_check=None, controls=True)
 
 
-#: D-093: the controls with news about a version the person rolled back from.
+#: The controls with news about a version the person rolled back from.
 ROLLED_BACK_NEWS = UpdateNews(
     "1.2.0", "available", auto_update=True, update_check=True, controls=True, rolled_back=True
 )
 
 
 def hub_status_doc() -> dict[str, Any]:
-    """The hub's AI-session count heartbeat (spec 9b), bytes as the wire carries them; the same
-    heartbeat carrying update news (update-channel spec 7.4.2); and (1.2 spec B2) one that also
-    offers the update controls. The first two are what 1.0-1.1 bridges were built against; a
-    1.1-era bridge reads the third's count and news and ignores the rest (UpdateNoticeTests).
-    The fourth (D-092) says the hub waits to restart into a release; a 1.1-era bridge keeps the
-    link and the count, and says nothing for a state it does not know. The fifth offers the
-    controls with no switch values (the hub could not read them): the Update section stays. The
-    sixth (D-093) marks the news as a version the person rolled back from: VaM's compact panel
-    does not open by itself for it."""
+    """The hub's AI-session count heartbeat, bytes as the wire carries them, in six forms: the
+    count alone; with update news; with news and the update controls; saying the hub waits to
+    restart into a release; the controls with no switch values (the hub could not read them: the
+    Update section stays); and news marked as a version the person rolled back from (VaM's compact
+    panel does not open by itself for it).
+
+    1.0 and 1.1 bridges know only the first two. A 1.1 bridge reads the third's count and news and
+    ignores the rest (UpdateNoticeTests); for the fourth it keeps the link and the count, and says
+    nothing for a state it does not know."""
     news = UpdateNews("1.2.0", "available")
     restarting = UpdateNews("1.2.0", "restarting")
     return {
@@ -931,9 +931,9 @@ def write_hub_status() -> None:
     _write_json(OUT / "hub-status.json", hub_status_doc())
 
 
-#: 1.2 spec B3: the `update_requested` events the bridge sends, in its own encoding (VaM's
-#: SimpleJSON: compact, no id, a bool written as text). The hub reads them
-#: (tests/test_update_wire.py), and the bridge's builder must make exactly these bytes.
+#: The `update_requested` events the bridge sends, in its own encoding (VaM's SimpleJSON: compact,
+#: no id, a bool written as text). The hub reads them (tests/test_update_wire.py), and the bridge's
+#: builder must make exactly these bytes.
 UPDATE_REQUESTS: dict[str, dict[str, str]] = {
     "update_requested_check": {"event": "update_requested", "mode": "check"},
     "update_requested_apply": {"event": "update_requested", "mode": "apply"},
@@ -1142,7 +1142,7 @@ SENDERS: dict[str, list[tuple[str, Callable[[Any], Awaitable[None]]]]] = {
     "sender_motion_stop": [("lease released", _sender_motion_stop)],
     "sender_frames_stop": [("lease released", _sender_frames_stop)],
     "sender_vpb_tags": [
-        # Labelled by the wire op each mode sends (D-080's naming table: new modes' op = mode).
+        # Labelled by the wire op each mode sends.
         # WireWorld stages the tag "probe" on one scene and one tag category, "Group".
         ("list_tags", _vpb_tool("tags", {"mode": "list_tags"})),
         ("get_item_tags", _vpb_tool("tags", {"mode": "get_item_tags", "item": _VPB_ITEM})),

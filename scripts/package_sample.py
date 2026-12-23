@@ -1,13 +1,13 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Build the "MCP Tools Sample" VaM package (pre-launch Task 12): Holomancer.MCPToolsSample.<n>.var.
+"""Build the "MCP Tools Sample" VaM package: Holomancer.MCPToolsSample.<n>.var.
 
     python scripts/package_sample.py                 # -> dist/, the next free number
     python scripts/package_sample.py --number 7      # an explicit package number
     python scripts/package_sample.py --verify X.var  # re-run every check on a built .var
 
 The package version bumps on every build ON PURPOSE: one released number must name one content, so
-changed code never ships under a number already out (pre-launch spec 3 and 7). A user's approval
-binds the declared tools, not the number (D-082): a build that changes no tool keeps it.
+changed code never ships under a number already out. A user's approval binds the declared tools, not
+the number: a build that changes no tool keeps it.
 
 What goes in: meta.json and the plugin folder (Custom/Scripts/Holomancer/MCPToolsSample/), nothing
 else -- the golden manifest.json and the test-only fixtures/ never ship. The build FAILS, writing
@@ -89,9 +89,8 @@ def problems_in(entries: dict[str, bytes]) -> list[str]:
     for name in sorted(plugin):
         if not name.endswith(".cs"):
             continue
-        # source_lint's MVRScript rules, as the repo's gate applies them (review of the Task 12
-        # live fix: this check used to look only for .Keys/.Values, and so it built the .var whose
-        # enum crashed VaM). Reflection, .Keys/.Values, enums and auto-properties are all refused.
+        # source_lint's MVRScript rules, as the repo's gate applies them: reflection, .Keys/.Values,
+        # enums (one crashes VaM) and auto-properties are all refused.
         for v in source_lint.scan(
             plugin[name].decode("utf-8"), path=name, extra=source_lint.MVRSCRIPT_BANNED
         ):
@@ -112,9 +111,9 @@ def problems_in(entries: dict[str, bytes]) -> list[str]:
 
 
 def released(source: Path) -> int:
-    """The last RELEASED package number, committed in <source>/RELEASED (review of Task 12, I-7).
-    dist/ is not in git, so without it a fresh clone would rebuild a released number with
-    different code -- and one released number must name one content. A release bumps it."""
+    """The last RELEASED package number, committed in <source>/RELEASED. dist/ is not in git, so
+    without it a fresh clone would rebuild a released number with different code -- and one
+    released number must name one content. A release bumps it."""
     path = source / "RELEASED"
     return int(path.read_text(encoding="utf-8").strip()) if path.is_file() else 0
 

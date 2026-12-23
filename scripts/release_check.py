@@ -1,13 +1,12 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""P5-02: the release checklist, MECHANISED -- so "checklist complete" is a check, not a claim.
+"""The release checklist, MECHANISED -- so "checklist complete" is a check, not a claim.
 
 A release checklist that lives in prose is one somebody eyeballs at 2am and passes. Everything here
 is something a human would otherwise squint at, and each item FAILS LOUDLY rather than warning.
 
-IT ALSO REPORTS WHAT IT CANNOT CHECK, and that is deliberate: P5-02's acceptance includes publishing
-artifacts and a from-zero install, neither of which can be done or faked from a developer
-workstation. A checklist that silently omitted them would read as complete while two clauses were
-untested; naming them keeps the gap visible to whoever does the release.
+IT ALSO REPORTS WHAT IT CANNOT CHECK, and that is deliberate: publishing artifacts and a from-zero
+install can be neither done nor faked from a developer workstation. A checklist that silently
+omitted them would read as complete; naming them keeps the gap visible to whoever does the release.
 
 Usage: python scripts/release_check.py   (exit 1 if any checkable item fails)
        python scripts/release_check.py --release --tag v<version>   (the workflow, on a tag)
@@ -24,14 +23,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
-#: The vam-mcp Licence's SPDX id (D-068): `LicenseRef-` is SPDX's form for an unlisted licence.
+#: The vam-mcp Licence's SPDX id: `LicenseRef-` is SPDX's form for an unlisted licence.
 LICENCE_ID = "LicenseRef-vam-mcp-1.0"
 
-#: Directories whose shipped Python sources must carry the vam-mcp Licence header (D-068).
+#: Directories whose shipped Python sources must carry the vam-mcp Licence header.
 _SPDX_TREES = ("src/vam_mcp", "scripts")
 
-#: Directories whose shipped C# sources must carry the vam-mcp Licence header (D-068): the plugin
-#: and the build helpers. Tests are not shipped, as for Python.
+#: Directories whose shipped C# sources must carry the vam-mcp Licence header: the plugin and the
+#: build helpers. Tests are not shipped, as for Python.
 _SPDX_CS_TREES = ("bepinex", "scripts")
 
 #: The MIT carve-out: the copy-me author template, so a plugin author's own code stays theirs.
@@ -63,9 +62,9 @@ def _pyproject_version() -> str:
 def check_version_agreement() -> Result:
     """`__version__` and pyproject's version MUST match, and this is not cosmetic.
 
-    PyPI serves whatever `pyproject.toml` declared, while the running hub reports `__version__`
-    (its User-Agent among others). If the two drift, the installed hub reports a version it does
-    not have. (`vam-mcp update` does NOT compare this number: since P0-13 it reads the INSTALLED
+    An installed package has the version `pyproject.toml` declared, while the running hub reports
+    `__version__` (its User-Agent among others). If the two drift, the installed hub reports a
+    version it does not have. (`vam-mcp update` does NOT compare this number: it reads the INSTALLED
     plugin DLL's own version, which `check_plugin_version_agreement` ties to this one.)
     """
     from vam_mcp import __version__
@@ -76,7 +75,7 @@ def check_version_agreement() -> Result:
         "version agreement",
         ok,
         f"pyproject={declared} __version__={__version__}"
-        + ("" if ok else "  <- `vam-mcp update` would compare the wrong number"),
+        + ("" if ok else "  <- the hub would report a version it does not have"),
     )
 
 
@@ -138,10 +137,9 @@ def check_tag(tag: str) -> Result:
 
 
 def check_release_source() -> Result:
-    """The daily update check asks this project's own repo (D-075). Read from the source, so a
-    tree whose `RELEASE_SOURCE` is "none" or another account's fails before it is released: with
-    "none" no user hears about the next release, and another account's would put its code in
-    every user's VaM."""
+    """The daily update check asks this project's own repo. Read from the source, so a tree whose
+    `RELEASE_SOURCE` is "none" or another account's fails before it is released: with "none" no user
+    hears about the next release, and another account's would put its code in every user's VaM."""
     text = (ROOT / "src" / "vam_mcp" / "updater.py").read_text(encoding="utf-8")
     source = re.search(r'^RELEASE_SOURCE: str = "([^"]*)"$', text, re.MULTILINE)
     repo = re.search(r'^DEFAULT_REPO = "([^"]*)"$', text, re.MULTILINE)
@@ -161,7 +159,7 @@ def check_license_shipped() -> Result:
 
 
 def check_spdx_headers() -> Result:
-    """Every shipped source carries its SPDX identifier (D-068), with the MIT carve-outs."""
+    """Every shipped source carries its SPDX identifier, with the MIT carve-outs."""
     missing: list[str] = []
     for trees, pattern in ((_SPDX_TREES, "*.py"), (_SPDX_CS_TREES, "*.cs")):
         for tree in trees:
@@ -193,28 +191,6 @@ def check_ci_present() -> Result:
     return Result("CI workflow present", path.is_file(), str(path))
 
 
-def check_backlog_has_no_ghosts() -> Result:
-    """The plan must parse: a ghost id means release notes written from a broken map."""
-    import subprocess
-
-    parser = ROOT / "scripts" / "backlog_status.py"
-    if not parser.is_file():
-        # P3-2: the plan and its parser stay in the private repo, where this check still runs.
-        return Result("backlog parses with no ghosts", True, "no backlog here (private repo only)")
-    proc = subprocess.run(
-        [sys.executable, str(parser)],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    last = [line for line in proc.stdout.splitlines() if line.strip()]
-    return Result(
-        "backlog parses with no ghosts",
-        proc.returncode == 0,
-        last[-1] if last else "(no output)",
-    )
-
-
 def check_entry_points() -> Result:
     """The console script a client config names must actually resolve."""
     text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
@@ -230,7 +206,7 @@ def check_entry_points() -> Result:
 
 
 def check_smoke_suite_complete() -> Result:
-    """Pre-launch spec 8: every published tool has a live smoke check or a recorded reason."""
+    """Every published tool has a live smoke check or a recorded reason."""
     import importlib.util
 
     path = ROOT / "scripts" / "live_smoke.py"
@@ -249,7 +225,7 @@ def check_smoke_suite_complete() -> Result:
 
 def check_readme_documents_both_halves() -> Result:
     """A release whose docs omit the plugin leaves every user at `connected: false`. The user
-    README and docs/DEVELOPMENT.md (the setup and commands moved there) are read together."""
+    README and docs/DEVELOPMENT.md (setup and commands) are read together."""
     text = "\n".join(
         path.read_text(encoding="utf-8", errors="replace")
         for path in (ROOT / "README.md", ROOT / "docs" / "DEVELOPMENT.md")
@@ -268,8 +244,9 @@ def check_readme_documents_both_halves() -> Result:
 CANNOT_CHECK_HERE: tuple[tuple[str, str], ...] = (
     (
         "publish the artifacts",
-        "needs a PyPI account, a GitHub release and a real tag. Nothing here can fake it, and "
-        "SIGNING is not a gate: no certificate is needed to ship.",
+        "a release is a real tag, a run of the release workflow from it and a GitHub release with "
+        "its files (docs/RELEASING.md). Nothing here can fake those, and SIGNING is not a gate: no "
+        "certificate is needed to ship.",
     ),
     (
         "from-zero install + first tool call",
@@ -297,7 +274,6 @@ def all_checks() -> list[Callable[[], Result]]:
         check_entry_points,
         check_readme_documents_both_halves,
         check_smoke_suite_complete,
-        check_backlog_has_no_ghosts,
     ]
 
 

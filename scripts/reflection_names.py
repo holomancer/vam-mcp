@@ -7,12 +7,12 @@ feature silently -- `GetField` returns null at runtime. This maps each allowlist
 assembly, declaring type and kind, and asks a metadata-only reader (scripts/reflection_names_tool/,
 System.Reflection.Metadata -- the assembly is never loaded) which are missing.
 
-A LOCAL gate, like build_plugin: it needs a VaM install and the .NET SDK. VPB is third-party and
-often absent; its targets are checked only when VPB.dll is present. VPB's types are looked for in
-VPB.dll alone, while the bridge searches every loaded assembly for them: right while VPB ships as
-one DLL, and the place to widen if it is ever split.
+A LOCAL gate: it needs a VaM install and the .NET SDK. VPB is third-party and often absent; its
+targets are checked only when VPB.dll is present. VPB's types are looked for in VPB.dll alone, while
+the bridge searches every loaded assembly for them: right while VPB ships as one DLL, and the place
+to widen if it is ever split.
 
-    python scripts/reflection_names.py --vam-root C:/Games/VaMX
+    python scripts/reflection_names.py --vam-root <VaM>
 """
 
 from __future__ import annotations
@@ -20,6 +20,7 @@ from __future__ import annotations
 import argparse
 import subprocess
 import sys
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -100,12 +101,12 @@ TARGETS: dict[tuple[str, str], Target] = {
     ),
     ("bepinex/VpbTagOps.cs", "singleton"): Target("VPB", _HOOK, "field"),
     ("bepinex/VpbTagOps.cs", "m_GalleryCategories"): Target("VPB", _HOOK, "field"),
-    # m_GalleryCategories is a List<VPB.Gallery+Category> (read off VPB's metadata, 2026-11-15).
-    # Read with GetField's DEFAULT flags, which find PUBLIC members only.
+    # Read off each entry of m_GalleryCategories, a List<VPB.Gallery+Category>, with GetField's
+    # DEFAULT flags, which find PUBLIC members only.
     ("bepinex/VpbTagOps.cs", "name"): Target("VPB", "VPB.Gallery+Category", "publicfield"),
-    # G-090: tag categories (VPB 0.31+). The list call is bound by NAME (its parameter is a List of
-    # VPB's own struct), so exactly one overload must exist; the struct's fields are read with
-    # GetField's default flags (public).
+    # Tag categories (VPB 0.31+). The list call is bound by NAME (its parameter is a List of VPB's
+    # own struct), so exactly one overload must exist; the struct's fields are read with GetField's
+    # default flags (public).
     ("bepinex/VpbTagCategoryOps.cs", "TryListGalleryUserTagCategories"): Target(
         "VPB", _DB, "method"
     ),
@@ -118,7 +119,7 @@ TARGETS: dict[tuple[str, str], Target] = {
     ("bepinex/VpbTagCategoryOps.cs", "TryReadGalleryUserTagCategoryAssignments"): Target(
         "VPB", _DB, "method", "System.Collections.Generic.Dictionary`2<String,Int64>"
     ),
-    # D-080: category delete / rename / recolour, and the tag purge / merge / rename.
+    # Category delete / rename / recolour, and the tag purge / merge / rename.
     ("bepinex/VpbTagCategoryOps.cs", "TryDeleteGalleryUserTagCategory"): Target(
         "VPB", _DB, "method", "Int64"
     ),
@@ -140,8 +141,8 @@ TARGETS: dict[tuple[str, str], Target] = {
     ("bepinex/VpbTagCategoryOps.cs", "TryRenameGalleryUserTagPrefixWithChildren"): Target(
         "VPB", _DB, "method", "String~String~String&~Int32&"
     ),
-    # #319 review: the whole item-link table (bound by NAME: its List<> holds VPB's own struct), the
-    # struct's public fields, and VPB's own per-panel tag refresh plus its filter (a READ).
+    # The whole item-link table (bound by NAME: its List<> holds VPB's own struct), the struct's
+    # public fields, and VPB's own per-panel tag refresh plus its filter (a READ).
     ("bepinex/VpbTagCategoryOps.cs", "TryReadAllGalleryUserTagAssignments"): Target(
         "VPB", _DB, "method"
     ),
@@ -195,8 +196,8 @@ def assembly_paths(vam_root: Path) -> dict[str, Path | None]:
     }
 
 
-#: The built reader, once per process (review I4: one build, then the DLL itself is run, so
-#: nothing a build prints can be read as a "missing" line).
+#: The built reader, once per process: one build, then the DLL itself is run, so nothing a build
+#: prints can be read as a "missing" line.
 _TOOL_DLL: Path | None = None
 
 
@@ -229,6 +230,20 @@ def _run_tool(dll: Path, lines: list[str]) -> list[str]:
     if proc.returncode != 0:
         raise RuntimeError(f"reflection_names reader failed on {dll}: {proc.stderr[-800:]}")
     return [line.strip() for line in proc.stdout.splitlines() if line.strip()]
+
+
+def members(dll: Path, types: Sequence[str]) -> dict[str, set[str]]:
+    """{type: the public methods, properties and fields it declares itself} for each of `types`
+    (namespace-qualified, nested as "Outer+Inner") that is in `dll`; one that is not is left out."""
+    proc = _sh(["dotnet", str(_tool()), "members", str(dll)], "\n".join(types) + "\n")
+    if proc.returncode != 0:
+        raise RuntimeError(f"reflection_names reader failed on {dll}: {proc.stderr[-800:]}")
+    found: dict[str, set[str]] = {}
+    for line in proc.stdout.splitlines():
+        type_name, _, member = line.strip().partition("|")
+        if type_name:
+            found.setdefault(type_name, set()).update({member} - {""})
+    return found
 
 
 def check(vam_root: Path) -> dict[str, list[str]]:

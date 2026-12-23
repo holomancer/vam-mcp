@@ -1887,7 +1887,7 @@ def test_a_snapshot_with_a_bad_owner_hub_record_is_refused(
     capsys.readouterr()
     assert _main("verify", *_scope(vam, state), "--snapshot", str(snap)) == e2e.EXIT_CANNOT_RUN
     last = _last(capsys)
-    assert "owner hub record" in last or "no readable snapshot" in last
+    assert "record of the user's own hub" in last or "no readable snapshot" in last
 
 
 def test_check_run_accepts_the_carrier_of_the_hub_that_loaded_the_override(

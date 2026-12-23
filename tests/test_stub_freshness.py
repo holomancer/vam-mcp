@@ -6,7 +6,9 @@ import hashlib
 import json
 import os
 import subprocess
+from collections.abc import Callable
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -35,6 +37,45 @@ def test_a_delegate_type_declaration_is_not_read_as_a_member() -> None:
     # VaM has the delegate TYPE plus a field of that type; counting the type as a method would
     # report a phantom member and fail a perfectly faithful stub.
     assert "OnSceneLoaded" not in _stub_members(_SAMPLE, "SuperController")
+
+
+_INITIALIZED = """
+public class Sample
+{
+    public bool plain = true;
+    public static string Folder = "AddonPackages";
+    public readonly int[] sizes = new int[] { 1 };
+    public static readonly Dictionary<string, List<int>> map = new Dictionary<string, List<int>>();
+    public new string label= "x";
+    public virtual bool Same { get { return left == right; } }
+    public Func<int, bool> isTwo = x => x == 2;
+    public bool Arrow => other;
+    public bool Commented
+    {
+        // A comment above the accessor.
+        get { return true; }
+    }
+    public int WriteOnly { set { local = value; } }
+    bool notPublic = true;
+    public bool Stub_Knob = true;
+    public void Set(int depth = 3) { local = depth; }
+}
+"""
+
+
+def test_a_field_with_an_initializer_is_a_member() -> None:
+    # Unseen, a field VaM does not have would pass the check as soon as the stub gave it a value.
+    assert _stub_members(_INITIALIZED, "Sample") == {
+        "plain", "Folder", "sizes", "map", "label", "Same", "isTwo", "Commented", "WriteOnly",
+        "Set",
+    }  # fmt: skip
+
+
+@pytest.mark.parametrize(
+    "line", ["public bool a == b;", "public bool Arrow => other;", "public Atom Find => x => y;"]
+)
+def test_a_comparison_or_an_arrow_is_not_an_initializer(line: str) -> None:
+    assert sf._FIELD_RE.findall(f"    {line}") == []
 
 
 def test_an_unknown_type_yields_no_members() -> None:
@@ -134,7 +175,7 @@ def test_a_NESTED_class_members_are_not_attributed_to_the_outer_class() -> None:
 def test_the_file_dialogs_nested_and_button_types_are_checked_against_vam() -> None:
     from scripts.stub_freshness import VAM_TYPES
 
-    assert VAM_TYPES["FileAndDirInfo"] == "uFileBrowser.FileBrowser/FileAndDirInfo"
+    assert VAM_TYPES["FileAndDirInfo"] == "uFileBrowser.FileBrowser+FileAndDirInfo"
     assert VAM_TYPES["FileButton"] == "uFileBrowser.FileButton"
 
 
@@ -275,34 +316,84 @@ def _stand_in_world(
     return world
 
 
-def _probe_at(root: Path) -> Path:
-    probe = root / "vam-scene-builder" / "scripts" / "probe_api.ps1"
-    probe.parent.mkdir(parents=True)
-    probe.write_text("# probe\n", encoding="utf-8")
-    return probe
+_STUB_OF_TWO = """
+public class PerfMon
+{
+    public static float physicsTime = 1f;
+    public static int phantom = 2;
+}
+public class MVRPlugin
+{
+    public string uid;
+}
+"""
 
 
-def test_the_probe_is_found_from_a_worktree_too(tmp_path: Path) -> None:
-    # The nearest enclosing folder that has the probe wins, so a worktree several levels down
-    # finds it too. Looking only beside the repo would leave its member check always SKIPPED.
-    probe = _probe_at(tmp_path / "workspace")
-    worktree = tmp_path / "workspace" / "vam-mcp" / ".claude" / "worktrees" / "w"
-    worktree.mkdir(parents=True)
-    assert sf.find_probe(worktree, {}) == str(probe)
-    assert sf.find_probe(tmp_path / "workspace" / "vam-mcp", {}) == str(probe)
+def _member_world(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, real: Callable[..., dict[str, set[str]]]
+) -> None:
+    from scripts import build_plugin as bp
+
+    dll = tmp_path / "VaM" / "VaM_Data" / "Managed" / "Assembly-CSharp.dll"
+    dll.parent.mkdir(parents=True)
+    dll.write_bytes(b"")
+    stub = tmp_path / "stub.cs"
+    stub.write_text(_STUB_OF_TWO, encoding="utf-8")
+    monkeypatch.setattr(sf, "STUB", str(stub))
+    monkeypatch.setattr(sf, "ASSEMBLY", dll)
+    monkeypatch.setattr(sf, "VAM_TYPES", {"PerfMon": "MeshVR.PerfMon", "MVRPlugin": "MVRPlugin"})
+    monkeypatch.setattr(sf, "INHERITED_FROM", {"MVRPlugin": "PluginBase"})
+    monkeypatch.setattr(bp, "roslyn_csc", lambda sdk=None, **k: ["csc"])
+    monkeypatch.setattr(sf, "reflection_names", SimpleNamespace(members=real))
 
 
-def test_the_probe_path_can_be_given(tmp_path: Path) -> None:
-    probe = _probe_at(tmp_path / "elsewhere")
-    env = {"VAM_MCP_PROBE_API": str(probe)}
-    assert sf.find_probe(tmp_path / "repo", env) == str(probe)
-    # A given path that does not exist is not silently replaced by a search.
-    assert sf.find_probe(tmp_path / "repo", {"VAM_MCP_PROBE_API": str(tmp_path / "no.ps1")}) is None
+def test_a_member_vam_does_not_have_is_named(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    asked: list[str] = []
+
+    def real(dll: Path, types: list[str]) -> dict[str, set[str]]:
+        asked.extend(types)
+        return {"MeshVR.PerfMon": {"physicsTime"}, "MVRPlugin": set(), "PluginBase": {"uid"}}
+
+    _member_world(monkeypatch, tmp_path, real)
+    assert sf._member_main() == 1
+    out = capsys.readouterr().out
+    assert "PerfMon.phantom" in out and "physicsTime" not in out
+    # `uid` is the real base's, which is asked for too.
+    assert "MVRPlugin.uid" not in out and "PluginBase" in asked
 
 
-def test_no_probe_anywhere_is_none(tmp_path: Path) -> None:
-    (tmp_path / "repo").mkdir()
-    assert sf.find_probe(tmp_path / "repo", {}) is None
+def test_a_type_vam_does_not_have_is_drift_not_a_skip(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _member_world(
+        monkeypatch, tmp_path, lambda dll, types: {"MVRPlugin": {"uid"}, "PluginBase": set()}
+    )
+    assert sf._member_main() == 1
+    assert "MeshVR.PerfMon" in capsys.readouterr().out
+
+
+def test_members_that_could_not_be_read_are_never_a_pass(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # VaM and the SDK are there, so a reader that fails is a broken check, not a skipped one.
+    def broken(dll: Path, types: list[str]) -> dict[str, set[str]]:
+        raise RuntimeError("the reader did not build")
+
+    _member_world(monkeypatch, tmp_path, broken)
+    monkeypatch.setattr(sf, "_stand_in_main", lambda: 0)
+    assert sf.main() == 2
+    out = capsys.readouterr().out
+    assert "CANNOT GRADE" in out and "the reader did not build" in out and "OK" not in out
+
+
+def test_the_member_check_is_skipped_without_vam(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(sf, "ASSEMBLY", tmp_path / "Assembly-CSharp.dll")
+    assert sf._member_main() == 0
+    assert "SKIPPED" in capsys.readouterr().out
 
 
 def test_a_stand_in_edited_since_its_record_is_named(

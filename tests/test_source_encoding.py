@@ -7,8 +7,7 @@ into mojibake or a parse error. That hazard is specific to the PowerShell parser
 UTF-8 by language spec and C# is compiled from a declared encoding, so the rule does not cover them.
 
 WHAT THIS GUARDS TODAY: NOTHING, AND THAT IS STATED RATHER THAN IMPLIED. This repo contains ZERO
-PowerShell files. (`scripts/stub_freshness.py` runs a Cecil probe, `probe_api.ps1`, but that file is
-not in this repo.) So the invariant below passes vacuously, and a second test makes that vacuity
+PowerShell files. So the invariant below passes vacuously, and a second test makes that vacuity
 LOUD: the day someone adds the first PowerShell file, it fails and asks them to confirm the gate has
 teeth. Otherwise a green check would be mistaken for protection that does not exist.
 """

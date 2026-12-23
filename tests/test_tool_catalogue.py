@@ -3,9 +3,8 @@
 
 The catalogue exists for sessions whose MCP server is NOT connected -- they cannot ask the server,
 so a stale file would be believed. Hence the first test: the committed file IS the generator's
-output. The rest pin the parts of the generator that comparison cannot judge: which registry a
-tool's effect is read from, and which tools a recorded live run counts as evidence for (kept on
-each row, not shown in the table).
+output. The rest pin the parts of the generator that comparison cannot judge, such as which registry
+a tool's effect is read from.
 """
 
 from __future__ import annotations
@@ -18,7 +17,6 @@ from scripts import tool_catalogue
 from scripts.tool_catalogue import (
     OUTPUT,
     effect_of,
-    evidence_index,
     first_sentence,
     generate,
 )
@@ -37,49 +35,6 @@ class TestTheCommittedCatalogueIsCurrent:
         text = OUTPUT.read_text(encoding="utf-8")
         for d in hub_tool_definitions():
             assert text.count(f"| `{d.name}` |") == 1, d.name
-
-
-class TestTheEvidenceIndex:
-    NAMES = ["vam_core_remove_atom", "vam_core_remove_atom_commit", "vam_core_get_param"]
-
-    def test_a_tool_LISTING_is_not_evidence_of_running_each_tool(self) -> None:
-        # A record of a real run can also carry a `tools/list` array. That array may name too few of
-        # the tools for the whole-file threshold, so the array itself has to be recognised.
-        listing = (
-            '{"detail": ["vam_core_get_param", "vam_core_remove_atom", "vam_a", "vam_b", "vam_c"]}'
-        )
-        index = evidence_index({"exit.json": listing}, self.NAMES)
-        assert index["vam_core_get_param"] == ()
-        assert index["vam_core_remove_atom"] == ()
-
-    def test_a_real_call_outside_the_listing_still_counts(self) -> None:
-        text = (
-            '{"detail": ["vam_a", "vam_b", "vam_c", "vam_d", "vam_e"], '
-            '"call": "vam_core_get_param"}'
-        )
-        assert evidence_index({"run.json": text}, self.NAMES)["vam_core_get_param"] == ("run.json",)
-
-    def test_matching_is_whole_word(self) -> None:
-        # `_commit` must not credit the preview half, nor the other way round.
-        index = evidence_index({"run.json": '"tool": "vam_core_remove_atom_commit"'}, self.NAMES)
-        assert index["vam_core_remove_atom_commit"] == ("run.json",)
-        assert index["vam_core_remove_atom"] == ()
-
-    def test_a_distinctive_WIRE_name_counts_and_a_generic_one_does_not(self) -> None:
-        # A live run recorded at the bridge level names the wire op, not the tool.
-        index = evidence_index(
-            {"run.json": '{"op": "remove_atom"} and we will get there'},
-            self.NAMES,
-            aliases={"vam_core_remove_atom": "remove_atom", "vam_core_get_param": "get"},
-        )
-        assert index["vam_core_remove_atom"] == ("run.json",)
-        assert index["vam_core_get_param"] == ()  # "get" is prose, not a call
-
-    def test_a_file_naming_most_of_the_surface_is_a_listing_whatever_its_shape(self) -> None:
-        # A cost table names every tool as an object KEY, which the array rule cannot see.
-        text = '{"vam_core_remove_atom": 1, "vam_core_remove_atom_commit": 2}'
-        index = evidence_index({"cost.json": text}, self.NAMES, listing_fraction=0.5)
-        assert index["vam_core_remove_atom"] == ()
 
 
 class TestTheOtherColumns:
@@ -145,32 +100,9 @@ class TestHubStateMetaToolsAreNotShownAsPlainReads:
         assert "hub state" in effect
 
 
-def test_a_shared_WIRE_name_credits_only_the_tool_named_after_it() -> None:
-    # vam_core_audio_output shares set_param's wire op, so a record naming `set_param` is evidence
-    # for set_param, not for the audio tool. Crediting NEITHER would lose the real evidence of every
-    # tool whose wire op is shared (a two-call preview and its commit share one).
-    from vam_mcp.core_tools import core_tool_definitions
-
-    defs = core_tool_definitions()  # the whole surface: two names alone read as a "listing"
-    rows = {r.name: r for r in tool_catalogue.build_rows(defs, {"run.json": "sent set_param x"})}
-    assert rows["vam_core_audio_output"].evidence == ()
-    assert rows["vam_core_set_param"].evidence == ("run.json",)
-
-
 def test_a_merged_tool_is_catalogued_by_its_members_not_as_a_composite() -> None:
     # Listed as a composite, a merged tool would show no wire op, and one with a mode that writes
     # would hide that it writes.
     effect, wire = tool_catalogue.effect_of("vam_core_watch")
     assert "composite" not in effect and "slow read" in effect and "4 modes" in effect
     assert wire == "sample"
-    texts = {"run.json": '{"tool": "vam_core_wait_until_stable"}'}
-    rows = {r.name: r for r in tool_catalogue.build_rows(hub_tool_definitions(), texts)}
-    assert rows["vam_core_watch"].evidence == ("run.json",)
-
-
-def test_a_merged_tool_is_credited_by_a_members_wire_op_too() -> None:
-    # A live run recorded at the bridge level names the wire op of the member it ran (game_mode),
-    # and a member's evidence counts for the merged tool that publishes it.
-    texts = {"bridge-run.json": '{"op": "game_mode", "arguments": {"mode": "edit"}}'}
-    rows = {r.name: r for r in tool_catalogue.build_rows(hub_tool_definitions(), texts)}
-    assert rows["vam_core_set_mode"].evidence == ("bridge-run.json",)

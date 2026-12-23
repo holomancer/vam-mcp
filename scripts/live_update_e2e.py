@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""The 1.2 update channel's live end-to-end run on a real VaM folder (spec E2 and F7, plan Task 14).
+"""Tools for a live end-to-end run of the update channel on a real VaM folder.
 
-The run itself is done by hand, under the real VaM lease, with the owner's own hub stopped. This
+The run itself is done by hand, under the real VaM lease, with the user's own hub stopped. This
 script gives it the parts that must be exact, each its own subcommand:
 
     prepare --out DIR [--embed-zip ZIP] [--test-version V]
@@ -21,17 +21,19 @@ script gives it the parts that must be exact, each its own subcommand:
         Refuse any zip that holds a fetch override (by name, in any folder, or by its marker),
         looking inside the archives it holds too (the `.mcpb`, a wheel).
     test-env --vam-root VAM --out DIR [--port N]
-        Print (never write) the PowerShell lines that start the test hub isolated, as spec E2
-        asks: its own state folder `DIR/state` (its config.toml, auto-update.json, update check,
-        trust file and attach file), the VaM folder named so its token goes to the carrier rather
-        than the plugin's config, self-provisioning off, and the REAL lease file (F7). The port
-        is the one the plugin's BepInEx config dials (else 8760); refused while anything answers
-        there, since the owner's hub must be stopped first. It also sets VAM_MCP_HUB_LINGER to a
-        day: with no AI app attached, a hub stops 120 s after it starts, before its first pass.
+        Print (never write) the PowerShell lines that start the test hub isolated: its own state
+        folder `DIR/state` (its config.toml, auto-update.json, update check, trust file and attach
+        file), the VaM folder named so its token goes to the carrier rather than the plugin's
+        config, self-provisioning off, and the REAL lease file, so no other session can change VaM
+        during the swap. The port is the one the plugin's BepInEx config dials (else 8760); refused
+        while anything answers there, since the user's own hub must be stopped first. It also sets
+        VAM_MCP_HUB_LINGER to a day: with no AI app attached a hub stops 120 s after it starts,
+        and its first release check is at 60 s, so it would be gone before VaM closes and the
+        update can be installed.
     snapshot --vam-root VAM --state-dir STATE --into DIR [--write]
         Record the sha256 of every file the live run can change (`SCOPES`) and copy them to DIR:
         under VAM, the `vam-mcp` folder, the plugin, its BepInEx config and the hub's token
-        carrier; under STATE (the OWNER'S hub state folder, `%LOCALAPPDATA%\\vam-mcp` unless
+        carrier; under STATE (the USER'S OWN hub state folder, `%LOCALAPPDATA%\\vam-mcp` unless
         VAM_MCP_STATE_DIR moved it), every file the update code writes there (config.toml,
         auto-update.json and its pending-rollback record, update-check.json, both update locks,
         and a killed writer's temp files). Also records which files were owner-only (the cfg, the
@@ -52,10 +54,10 @@ script gives it the parts that must be exact, each its own subcommand:
         run that loaded the override names its Python, its state folder and its command words;
         only `hub serve` runs are test hubs, the other boot.py commands are listed apart) and
         the pid in the carrier and in the test hub's state file (never a token). Then the
-        OWNER'S hub: its state file in STATE must be absent, and its log as the snapshot
+        USER'S OWN hub: its state file in STATE must be absent, and its log as the snapshot
         recorded it (size and mtime), since that hub leaves no other trace once it stops. Exit 0
         ATTRIBUTED, or 2 CANNOT GRADE when another hub loaded the override, any run that is no
-        hub fetched or wrote the carrier, or the owner's hub ran (a peer session's read can
+        hub fetched or wrote the carrier, or the user's own hub ran (another session's read can
         start it).
     discard --vam-root VAM --state-dir STATE --snapshot DIR [--write] [--test-port N]
         Delete a snapshot (its copies hold the link token) once it has done its job: a verified
@@ -69,7 +71,7 @@ script gives it the parts that must be exact, each its own subcommand:
 would do and change nothing. Never in scope: `<VaM>/claude_coord/vam_lease.json`, the lease every
 session shares.
 
-THE FETCH OVERRIDE (F7). The product has no network seam for this and gets none. `boot.py` runs
+THE FETCH OVERRIDE. The product has no network seam for this and gets none. `boot.py` runs
 `site.addsitedir(<VaM>/vam-mcp/app/<v>)`, which runs any `.pth` line in that folder that starts
 with `import`, as pywin32's own `.pth` does. The test bundle alone adds `zz_vam_mcp_e2e_fetch.pth`
 and `vam_mcp_e2e_fetch.py` there. Before vam_mcp's own modules load, that module replaces
@@ -79,25 +81,25 @@ itself, is logged to `fetch-log.jsonl` beside `serve/`: the evidence that the hu
 the override. The test release's own app folder has no override, so once the hub runs the test
 release it asks the real GitHub, as an installed release would.
 
-EXIT CODES (evidence rule 8): 0 done and checked; 1 a check ran and FAILED (a release zip holds
-the override, the served release is refused, a restore left differences); 2 CANNOT RUN (bad
-arguments, a missing file or tool, no network, a refused folder, VaM or the test hub running or
-not knowable, any unexpected error: nothing was checked); 3 DRY RUN (nothing was changed). The
-printed verdict's first word says the same, on one line.
+EXIT CODES: 0 done and checked; 1 a check ran and FAILED (a release zip holds the override, the
+served release is refused, a restore left differences); 2 CANNOT RUN (bad arguments, a missing file
+or tool, no network, a refused folder, VaM or the test hub running or not knowable, any unexpected
+error: nothing was checked); 3 DRY RUN (nothing was changed). The printed verdict's first word says
+the same, on one line.
 
-How Task 14 runs it (all but `prepare` while holding the real VaM lease, the owner's hub stopped;
-S is the owner's state folder, `%LOCALAPPDATA%\\vam-mcp`; <snap> is <dir>/snapshot):
+How a run goes (all but `prepare` while holding the real VaM lease, the user's own hub stopped;
+S is the user's state folder, `%LOCALAPPDATA%\\vam-mcp`; <snap> is <dir>/snapshot):
 
     python scripts/live_update_e2e.py prepare --out <dir>
     python scripts/live_update_e2e.py snapshot --vam-root <VaM> --state-dir S --into <dir>/snapshot
     python scripts/live_update_e2e.py snapshot ... --write
     python scripts/live_update_e2e.py test-env --vam-root <VaM> --out <dir>
-    ... ask the PEER sessions (not the user) to stay off every vam tool until restore is done:
-    ... the lease refuses their changes, but a read still starts the owner's hub, which takes
+    ... ask any other session that uses VaM to stay off every vam tool until restore is done:
+    ... the lease refuses their changes, but a read still starts the user's own hub, which takes
     ... the port in the restart window and writes its own carrier (check-run catches that) ...
     ... in a PowerShell with those lines: extract <dir>/test-bundle/*.zip into <VaM>, start the
-    ... bundle's hub (with test-env's VAM_MCP_HUB_LINGER line, or it stops before its first
-    ... pass), observe ... Auto-update is on by default (D-095): the notification phase writes
+    ... bundle's hub (with test-env's VAM_MCP_HUB_LINGER line, or it stops after 120 s),
+    ... observe ... Auto-update is on by default: the notification phase writes
     ... `auto_update = false` to <dir>/state/config.toml first, and the auto-update phase
     ... deletes that file, so it runs on the shipping default ...
     python scripts/live_update_e2e.py check-run --vam-root <VaM> --out <dir> --state-dir S
@@ -107,7 +109,7 @@ S is the owner's state folder, `%LOCALAPPDATA%\\vam-mcp`; <snap> is <dir>/snapsh
     python scripts/live_update_e2e.py restore ... --write --test-port <port test-env printed>
     python scripts/live_update_e2e.py verify --vam-root <VaM> --state-dir S --snapshot <snap>
     python scripts/live_update_e2e.py discard ... --snapshot <snap> --write   (after restore)
-    ... then tell the peer sessions the run is over ...
+    ... then tell the other sessions the run is over ...
 
 Run it with this checkout's `src` importable (PYTHONPATH), like every script here.
 """
@@ -171,7 +173,7 @@ CARRIER = "claude_mcp/bridge_info.json"
 CONFIG_TOML = "config.toml"
 AUTO_UPDATE_STATE = "auto-update.json"
 UPDATE_CHECK_STATE = "update-check.json"
-#: N-4: the rest of what the update code writes into the state folder (auto_update.PENDING_NAME,
+#: The rest of what the update code writes into the state folder (auto_update.PENDING_NAME,
 #: update_check.LOCK_NAME, update_apply.LOCK_NAME; a test pins them equal).
 AUTO_UPDATE_PENDING = "auto-update.pending-rollback.json"
 UPDATE_CHECK_LOCK = "update-check.lock"
@@ -397,7 +399,7 @@ def override_hits(path: Path) -> list[str]:
 
 
 def check_release_zips(paths: Iterable[Path]) -> None:
-    """Refuse, naming each, every release zip that holds an override (F7)."""
+    """Refuse, naming each, every release zip that holds an override."""
     dirty = [f"{p} holds {hits}" for p in paths if (hits := override_hits(p))]
     if dirty:
         raise CheckFailed("a release zip holds the fetch override: " + "; ".join(dirty))
@@ -564,7 +566,7 @@ def build_wheel(source: Path, into: Path, run: Run = _run) -> Path:
 
 
 def build_plugin(sources: Path, out: Path, run: Run = _run) -> Path:
-    """The plugin from the `.cs` files in ``sources``, the way the release builds it (D-081)."""
+    """The plugin from the `.cs` files in ``sources``, the way the release builds it."""
     files = sorted(str(p) for p in sources.glob("*.cs"))
     if not files:
         raise HarnessError(f"no .cs files in {sources}")
@@ -743,12 +745,12 @@ class Scope:
         )
 
 
-#: Each root the live run can change, and what under it (spec E2: "put the owner's install back
-#: exactly"). `vam`: the bundle folder, the plugin, its BepInEx config (the port it dials and its
-#: token) and the carrier a hub that names the VaM folder writes its token to. `state`: the
-#: OWNER'S hub state folder, which the test hub must not use (`test-env`); it is recorded anyway, so
-#: a slip that wrote `auto_update = true` there, or a record of what auto-update did, is undone.
-#: Never here: `<VaM>/claude_coord/vam_lease.json`, the lease every session shares (F7).
+#: Each root the live run can change, and what under it, so the user's install can be put back
+#: exactly. `vam`: the bundle folder, the plugin, its BepInEx config (the port it dials and its
+#: token) and the carrier a hub that names the VaM folder writes its token to. `state`: the USER'S
+#: OWN hub state folder, which the test hub must not use (`test-env`); it is recorded anyway, so a
+#: slip that wrote `auto_update = true` there, or a record of what auto-update did, is undone.
+#: Never here: `<VaM>/claude_coord/vam_lease.json`, the lease every session shares.
 _STATE_FILES = (
     CONFIG_TOML,
     AUTO_UPDATE_STATE,
@@ -777,14 +779,14 @@ class Manifest:
     dirs: tuple[str, ...] = ()
     #: The files whose DACL lets in one account only (the cfg, the carrier: they hold the token).
     protected: tuple[str, ...] = ()
-    #: The owner's hub as the snapshot found it: its port and its log's (size, mtime_ns), None
+    #: The user's own hub as the snapshot found it: its port and its log's (size, mtime_ns), None
     #: when there was no log (`check-run` compares; a snapshot records it, a scan does not).
     owner_port: int = 0
     owner_log: tuple[int, int] | None = None
 
 
 def owner_hub_files(state_dir: Path, port: int) -> tuple[Path, Path]:
-    """(the owner's hub state file, its log) in ``state_dir`` for ``port``: the product's own names
+    """(the user's own hub state file, its log) in ``state_dir`` for ``port``: the product's names
     (shared_hub.state_path / log_path), never a copy of them."""
     from vam_mcp import shared_hub
 
@@ -800,9 +802,9 @@ def _log_trace(log: Path) -> tuple[int, int] | None:
     return st.st_size, st.st_mtime_ns
 
 
-# -- owner-only files (N-1) ----------------------------------------------------------------------
+# -- owner-only files ----------------------------------------------------------------------------
 
-#: R2-1: what a verified `restore --write` leaves in the snapshot; `discard` needs it.
+#: What a verified `restore --write` leaves in the snapshot; `discard` needs it.
 RESTORED_MARKER = "restored.json"
 
 _DACL_SECURITY_INFORMATION = 4
@@ -942,7 +944,7 @@ _SHA256 = re.compile(r"[0-9a-f]{64}")
 
 def split_key(key: str, roots: Mapping[str, Path], *, folder: bool = False) -> tuple[str, Path]:
     """(root name, absolute path) of a manifest key, refused unless it is a plain relative path
-    in that root's scope that resolves inside the root (M-1): no `..` or `.`, no drive, no root,
+    in that root's scope that resolves inside the root: no `..` or `.`, no drive, no root,
     no backslash, no UNC, no junction out."""
     name, sep, rel = key.partition(":")
     if not sep or name not in roots or name not in SCOPES:
@@ -1040,7 +1042,7 @@ def take_snapshot(roots: Mapping[str, Path], into: Path) -> Manifest:
     if into.exists() and any(into.iterdir()):
         raise HarnessError(f"{into} is not empty")
     manifest = scan(bases)
-    # N-1: the copies hold the link token, so the folder is owner-only before any lands in it;
+    # The copies hold the link token, so the folder is owner-only before any lands in it;
     # each copy inherits that (checked below, by effect).
     made = not into.exists()
     into.mkdir(parents=True, exist_ok=True)
@@ -1073,8 +1075,8 @@ def take_snapshot(roots: Mapping[str, Path], into: Path) -> Manifest:
 
 
 def _owner_hub_doc(bases: Mapping[str, Path]) -> dict[str, Any]:
-    """R2-2: the owner's hub port (the one the plugin's cfg dials, which the owner's hub serves)
-    and its log's size and mtime, so `check-run` can tell whether that hub ran during the run."""
+    """The user's own hub: its port (the one the plugin's cfg dials) and its log's size and mtime,
+    so `check-run` can tell whether that hub ran during the run."""
     port = cfg_port(bases["vam"])
     trace = _log_trace(owner_hub_files(bases["state"], port)[1])
     log = None if trace is None else {"size": trace[0], "mtime_ns": trace[1]}
@@ -1086,7 +1088,7 @@ def _plain_int(value: object) -> bool:
 
 
 def load_snapshot(into: Path) -> Manifest:
-    """A snapshot, refused unless its roots and every path are well formed (M-1) and every copy
+    """A snapshot, refused unless its roots and every path are well formed and every copy
     still has the hash its manifest records. Checked before anything is touched."""
     try:
         doc = json.loads((into / "manifest.json").read_text(encoding="utf-8"))
@@ -1134,7 +1136,7 @@ def load_snapshot(into: Path) -> Manifest:
             )
         )
     ):
-        raise HarnessError(f"{into}: the manifest's owner hub record is malformed")
+        raise HarnessError(f"{into}: the manifest's record of the user's own hub is malformed")
     owner_log = None if log_doc is None else (log_doc["size"], log_doc["mtime_ns"])
     return Manifest(
         dict(roots_doc),
@@ -1194,11 +1196,10 @@ def plan_restore(current: Manifest, snap: Manifest) -> RestorePlan:
 
 def _put_file(source: Path, target: Path, owner_only: bool = False) -> None:
     """``source`` over ``target`` whole or not at all: a copy beside it, then one rename. A failed
-    write leaves the old file as it was, never a truncated one (M-4). The rename carries the
-    temp's ACL, so an ``owner_only`` file's temp is made owner-only BEFORE its contents land, as
-    `auth.write_owner_only_json` does (N-1). Unlike that writer, the result is not restricted
-    again: the swap keeps the temp's ACL (a mutant without that second call survived every test),
-    and verify checks the protection by effect."""
+    write leaves the old file as it was, never a truncated one. The rename carries the temp's ACL,
+    so an ``owner_only`` file's temp is made owner-only BEFORE its contents land, as
+    `auth.write_owner_only_json` does. The result is not restricted again: the swap keeps the
+    temp's ACL, and verify checks the protection by effect."""
     target.parent.mkdir(parents=True, exist_ok=True)
     temp = target.with_name(target.name + ".e2e-restore")
     try:
@@ -1268,12 +1269,10 @@ def vam_running_now(run: Runner = _capture) -> bool | None:
     return parse_tasklist(done.stdout) if done.returncode == 0 else None
 
 
-#: N-2: as UTF-8 JSON. PowerShell 5.1 otherwise writes in the console's OEM code page, which
-#: cannot spell most of Unicode (an Omega comes out as "O"), so a VaM folder with such a name
-#: would never match: the check would pass a running hub. Measured on this machine. Belt and
-#: braces: 5.1's ConvertTo-Json also escapes non-ASCII (backslash-u), so without the
-#: OutputEncoding prefix the live test still passes (a surviving mutant); the prefix keeps the
-#: bytes UTF-8 for a PowerShell whose ConvertTo-Json does not escape (7+).
+#: As UTF-8 JSON. PowerShell 5.1 otherwise writes in the console's OEM code page, which cannot spell
+#: most of Unicode (an Omega comes out as "O"), so a VaM folder with such a name would never match
+#: and the check would pass a running hub. 5.1's ConvertTo-Json also escapes non-ASCII; the
+#: OutputEncoding prefix covers a PowerShell whose ConvertTo-Json does not (7+).
 _PROCESS_PATHS = (
     "[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false; "
     "ConvertTo-Json -Compress -InputObject @(Get-CimInstance Win32_Process | "
@@ -1318,7 +1317,7 @@ def _forms(path: Path | str) -> set[str]:
 def running_from(paths: Iterable[str], folder: Path) -> list[str]:
     """The paths in ``paths`` under ``folder``, compared as Windows does (any case), each side
     both as given and resolved: Windows reports the path a process was started by, junction and
-    all (measured), and the folder may be named either way."""
+    all, and the folder may be named either way."""
     prefixes = tuple(f.rstrip(os.sep) + os.sep for f in _forms(folder))
     return [p for p in paths if p and any(f.startswith(prefixes) for f in _forms(p))]
 
@@ -1332,7 +1331,7 @@ def port_open_now(port: int) -> bool:
         return False
 
 
-# -- whose evidence is it (N-3) ------------------------------------------------------------------
+# -- whose evidence is it --------------------------------------------------------------------------
 
 
 def _pid_in(path: Path) -> int | None:
@@ -1348,9 +1347,9 @@ def _pid_in(path: Path) -> int | None:
 
 def serves(event: Mapping[str, Any]) -> bool:
     """Was the run that wrote this `loaded` event a hub (`hub serve`, after boot.py's
-    `--boot-try <version>` when it ran one)? G5 of the 1.2.0 live run: every boot.py command run
-    with the test environment loads the override. An event without a readable `argv` (an override
-    from before it was recorded) counts as a hub: it must never hide one."""
+    `--boot-try <version>` when it ran one)? Every boot.py command run with the test environment
+    loads the override, hub or not. An event without a readable `argv` counts as a hub: it must
+    never hide one."""
     argv = event.get("argv")
     if not isinstance(argv, list):
         return True
@@ -1401,7 +1400,7 @@ def attribute_run(vam_root: Path, out: Path, port: int) -> tuple[list[str], list
     strays = sorted({e["pid"] for e in events if e.get("event") != "loaded"} - loaded)
     problems += [f"pid {pid} fetched, but is not a test hub" for pid in strays]
     hubs = set(loaded)
-    running = _pid_in(test_state / f"hub-{port}.json")  # the test hub now (1.2.1 after a restart)
+    running = _pid_in(test_state / f"hub-{port}.json")  # the test hub now, after any restart
     if running is not None:
         hubs.add(running)
     carrier = vam_root / CARRIER
@@ -1416,12 +1415,12 @@ def attribute_run(vam_root: Path, out: Path, port: int) -> tuple[list[str], list
     return problems, sorted(hubs), sorted(others - hubs)
 
 
-# -- the test hub's environment (spec E2, F7) ---------------------------------------------------
+# -- the test hub's environment ------------------------------------------------------------------
 
 #: The plugin's port when its BepInEx config names none (runtime.DEFAULT_PORT; a test pins it).
 DEFAULT_PORT = 8760
 #: The variables `test-env` clears: each would otherwise reach the test hub from the shell and
-#: pin a token, a trust file, a config file or an update switch of the owner's.
+#: pin a token, a trust file, a config file or an update switch of the user's.
 CLEARED = (
     "VAM_MCP_TOKEN",
     "VAM_MCP_CONFIG",
@@ -1456,11 +1455,11 @@ def _ps_quote(value: str) -> str:
 
 
 def test_env_lines(vam_root: Path, out: Path, port: int) -> list[str]:
-    """The PowerShell lines that start the test hub isolated (spec E2): its own state folder (so
-    its config.toml, auto-update.json, update check, trust file and attach file are its own), the
-    VaM folder named (so its token goes to the carrier, which is in the snapshot, and the plugin's
-    config is not rewritten), self-provisioning off, and the REAL lease file, which F7 requires so
-    the swap is excluded from every other session."""
+    """The PowerShell lines that start the test hub isolated: its own state folder (so its
+    config.toml, auto-update.json, update check, trust file and attach file are its own), the VaM
+    folder named (so its token goes to the carrier, which is in the snapshot, and the plugin's
+    config is not rewritten), self-provisioning off, and the REAL lease file, so the swap is
+    excluded from every other session."""
     state = out / "state"
     sets = {
         "VAM_MCP_STATE_DIR": str(state),
@@ -1477,15 +1476,15 @@ def test_env_lines(vam_root: Path, out: Path, port: int) -> list[str]:
     ]
 
 
-#: G10 of the 1.2.0 live run: `shared_hub.ENV_LINGER`, how long a hub with no AI app attached
-#: stays up. Its default (120 s, counted from the hub's start) ends a test hub that no proxy
-#: started before its first auto-update pass, and before an applier tick after VaM closes. A
-#: day is long enough for a run; the run stops the hub itself (`hub stop`).
+#: `shared_hub.ENV_LINGER`, how long a hub with no AI app attached stays up. The default (120 s,
+#: counted from the hub's start when no AI app ever attached) is too short for a run: the first
+#: release check is at 60 s (`update_check.FIRST_DELAY_S`), and the update is installed only once
+#: VaM has closed. A day is long enough; the run stops the hub itself (`hub stop`).
 LINGER_VARIABLE = "VAM_MCP_HUB_LINGER"
 TEST_LINGER_S = "86400"
 TEST_LINGER_WHY = (
-    f"# {LINGER_VARIABLE}: with no AI app attached the hub stops 120 s after it starts, before",
-    "# its first auto-update pass; a day keeps the test hub up for the run (stop it by hand).",
+    f"# {LINGER_VARIABLE}: with no AI app attached the hub stops 120 s after it starts, too soon",
+    "# to install an update after VaM closes; a day keeps it up for the run (stop it by hand).",
 )
 
 
@@ -1608,8 +1607,8 @@ def _mark_restored(folder: Path) -> None:
 
 
 def _cmd_discard(args: argparse.Namespace, seams: Seams) -> int:
-    """R2-1: delete a snapshot only once it has done its job: a verified restore marked it, the
-    install still matches it NOW, and nothing that could still write (VaM, a test hub) runs."""
+    """Delete a snapshot only once it has done its job: a verified restore marked it, the install
+    still matches it NOW, and nothing that could still write (VaM, a test hub) runs."""
     bases, snap = _snapshot_for(_roots(args), args.snapshot)
     folder = args.snapshot.resolve()
     count = _snapshot_files(folder, snap)
@@ -1632,9 +1631,9 @@ def _cmd_discard(args: argparse.Namespace, seams: Seams) -> int:
 
 
 def owner_hub_ran(state_dir: Path, snap: Manifest) -> list[str]:
-    """R2-2: did the OWNER'S hub run since the snapshot? It never loads the override and removes
-    its carrier when it stops, so the fetch log and the carrier cannot show it; its own state
-    folder can: its state file while it runs, its log once it has run."""
+    """Did the USER'S OWN hub run since the snapshot? It never loads the override and removes its
+    carrier when it stops, so the fetch log and the carrier cannot show it; its own state folder
+    can: its state file while it runs, its log once it has run."""
     state_file, log = owner_hub_files(state_dir, snap.owner_port)
     problems = []
     if state_file.exists():
@@ -1715,9 +1714,9 @@ def _cmd_restore(args: argparse.Namespace, seams: Seams) -> int:
         )
         return EXIT_FAILED
     if not plan.lines():
-        # R3-1: nothing was written or removed, so this restore proves nothing about the run
-        # (one made by mistake before the run would otherwise let discard delete the only way
-        # back). No marker, and an earlier one is left as it is.
+        # Nothing was written or removed, so this restore proves nothing about the run: one made by
+        # mistake before the run must not let discard delete the only way back. No marker, and an
+        # earlier one is left as it is.
         print(
             f"NOTHING TO RESTORE: {len(snap.files)} file(s) and {len(snap.dirs)} folder(s) "
             "already match the snapshot; no restore marker written"
@@ -1742,8 +1741,8 @@ def _cmd_test_env(args: argparse.Namespace, seams: Seams) -> int:
     print("# the test bundle's hub and any client attached to it; the user's state is untouched.")
     for line in test_env_lines(vam, out, port):
         print(line)
-    # G13 of the 1.2.0 live run: on by default since D-095, so the auto-update phase tests the
-    # shipping default only when nothing is written; the notification phase turns it off.
+    # On by default, so the auto-update phase tests the shipping default only when nothing is
+    # written; the notification phase turns it off.
     print("# Auto-update is on by default: for the auto-update phase, write nothing.")
     config = out / "state" / CONFIG_TOML
     print(f"# The notification phase turns it off in the test hub's own file: {config}")
@@ -1837,7 +1836,7 @@ def main(
     except CheckFailed as exc:
         print(f"FAILED: {_one_line(exc)}")
         return EXIT_FAILED
-    except Exception as exc:  # noqa: BLE001 - nothing was checked: CANNOT RUN, never FAILED (I-1)
+    except Exception as exc:  # noqa: BLE001 - nothing was checked: CANNOT RUN, never FAILED
         print(f"CANNOT RUN: {_one_line(exc)}")
         return EXIT_CANNOT_RUN
 

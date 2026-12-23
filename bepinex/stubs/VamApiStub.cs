@@ -5825,8 +5825,8 @@ namespace MVR.FileManagement
         /// "is missing" race the plugin's coroutines exist for opt-in only.
         /// Stub_EntriesArriveAtFrame, when set, still overrides with an absolute frame.
         /// </summary>
-        public static int Stub_EntryDelayFrames = DefaultEntryDelayFrames;
-        public const int DefaultEntryDelayFrames = 2;
+        public static int Stub_EntryDelayFrames = Stub_DefaultEntryDelayFrames;
+        public const int Stub_DefaultEntryDelayFrames = 2;
 
         /// <summary>
         /// Make UnregisterPackage a NO-OP, so the "it did not actually take" branch is reachable.
@@ -5849,7 +5849,7 @@ namespace MVR.FileManagement
             Stub_EnabledOnRegister = true;
             Stub_RefreshCount = 0;
             Stub_EntriesArriveAtFrame = 0;
-            Stub_EntryDelayFrames = DefaultEntryDelayFrames;
+            Stub_EntryDelayFrames = Stub_DefaultEntryDelayFrames;
             Stub_UnregisterIsNoOp = false;
             PackageFolder = "AddonPackages";
         }

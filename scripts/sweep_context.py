@@ -2,19 +2,18 @@
 """Where a sweep anchor lands: the function, method, class or table it sits in.
 
 A mutation sweep's `find` can still match exactly once after a refactor while landing in
-DIFFERENT code (2026-11-15: ui-session-panel's refusal anchor had drifted onto an unrelated
-block). Each mutation may record `within`, the header it was written for; tests/
+DIFFERENT code. Each mutation may record `within`, the header it was written for; tests/
 test_sweep_anchors.py checks the anchor still lands under it, so drift fails offline instead of
 only when someone re-runs the sweep.
 
 Python uses `ast`: the INNERMOST def/class whose lines contain the anchor (code after a closure
 belongs to the outer function), and at module level the assignment it sits in (`CORE_TOOLS`), so a
-1,850-line table is not credited to the helper defined above it. C# uses a line scan for the
-nearest method/type header at or above the anchor's first line (no C# parser in the stdlib);
-ternary continuations (`? Name(`) are calls, not headers. Other files get "<file>": no drift
-protection there.
+long table is not credited to the helper defined above it. C# uses a line scan for the nearest
+method/type header at or above the anchor's first line (no C# parser in the stdlib); ternary
+continuations (`? Name(`) are calls, not headers. Other files get "<file>": no drift protection
+there.
 
-    python scripts/sweep_context.py --write    # fill `within` where missing, from today's code
+    python scripts/sweep_context.py --write    # fill `within` where missing, from the current code
 """
 
 from __future__ import annotations
@@ -111,7 +110,7 @@ def enclosing(path: Path, offset: int) -> str:
 
 
 def write_missing(root: Path = ROOT) -> int:
-    """Record `within` for every mutation that lacks it, from where its anchor lands today."""
+    """Record `within` for every mutation that lacks it, from where its anchor lands."""
     added = 0
     for sweep in sorted((root / "sweeps").glob("*.json")):
         spec = json.loads(sweep.read_text(encoding="utf-8"))

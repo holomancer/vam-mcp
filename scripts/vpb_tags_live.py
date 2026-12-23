@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Live check: the INDEPENDENT instrument for the VPB tag adapter -- a READ-ONLY read of VPB's DB.
+"""An independent, READ-ONLY look at VPB's tag database, for live checks of the VPB tag adapter.
 
 The adapter's own replies cannot prove the adapter right, so the live check compares them against
 VPB's SQLite file opened with ``mode=ro`` (never written). Prints COUNTS and a HASH of every
@@ -51,7 +51,7 @@ def row_tag_count(path: str, category: str, pkg: str, internal: str) -> int:
 
 
 def categories(path: str) -> dict[str, object]:
-    """G-090: VPB's tag categories and which tag sits in which, as counts and one hash.
+    """VPB's tag categories and which tag sits in which, as counts and one hash.
 
     The hash covers (category id, name, colour) and every (tag, category id) pair, so a
     set_tag_category followed by putting the tag back must return it to the same value. Names are
@@ -87,7 +87,7 @@ def main(argv: list[str]) -> int:
     if len(argv) == 3 and argv[2] == "--categories":
         print(json.dumps(categories(argv[1])))
         return 0
-    if len(argv) >= 5 and argv[2] == "--row":
+    if len(argv) == 6 and argv[2] == "--row":
         print(json.dumps({"rowTags": row_tag_count(argv[1], argv[3], argv[4], argv[5])}))
         return 0
     if len(argv) != 2:

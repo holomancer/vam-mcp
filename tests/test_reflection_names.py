@@ -134,6 +134,16 @@ def test_the_reader_REPORTS_a_name_that_does_not_exist() -> None:
     assert rn._run_tool(dll, [*bogus, present]) == bogus
 
 
+@pytest.mark.skipif(shutil.which("dotnet") is None, reason="needs the .NET SDK")
+def test_the_public_members_of_a_type_are_read() -> None:
+    # Read from the reader's own DLL, so this needs no VaM.
+    own = rn._tool()
+    found = rn.members(own, ["Program+Names", "NoSuchTypeEver"])
+    assert set(found) == {"Program+Names"}  # a type that is not there is left out, not empty
+    assert "GetSZArrayType" in found["Program+Names"]
+    assert not {"md", ".ctor"} & found["Program+Names"]
+
+
 @pytest.mark.skipif(_LOCAL, reason="needs a local VaM install and the .NET SDK (like build_plugin)")
 def test_every_target_exists_in_the_installed_assemblies() -> None:
     missing = rn.check(VAM)

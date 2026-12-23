@@ -1,24 +1,22 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 """The published tool SURFACE as one JSON fixture.
 
-P2-3 restructures `core_tools.py` (about 6,000 lines) into one record per tool and the C# dispatch
-into an op registry. The owner's gate (00-plan.md, "P2-3 acceptance gate"): it is a PURE MOVE, so
-BEFORE anything moves the whole surface is committed as a fixture, and after the move a test asserts
-the regenerated snapshot is byte-identical. An intended change goes in a later, separate PR.
+A refactor of the hub's tool records or of the C# dispatch must leave this byte-identical, and an
+intended change to the surface shows as a diff to review (tests/test_surface_snapshot.py compares
+the committed fixture).
 
-What it records -- FACTS read by name, never a record's layout, so P2-3's new record type can match:
+What it records -- FACTS read by name, never a record's layout, so the records can be restructured:
 - every published tool (hub and first-party adapter, in the PUBLISHED ORDER): its definition as a
   client sees it, its annotations, its behaviour facts (`CORE_FACTS` / `IRREVERSIBLE_FACTS`; every
   record field is either one of these or declared not one, and a test enforces that), its hint
   reason, and its irreversible pairing;
 - every module-level TABLE in `vam_mcp` that names tools (path-scoped, client-gated,
-  batch-excluded, capture paths ...), found by scanning, so a dropped guard shows; P2-3 folds these
-  into records, and its PR must keep a reader that reproduces them;
+  batch-excluded, capture paths ...), found by scanning, so a dropped guard shows;
 - the agent instructions sent on initialize;
 - the wire ops the C# dispatch handles, the ones the hub sends, and the bridge's batchable list.
 
-A target resolver (a callable) is recorded by module and name; what it RETURNS for each tool is
-step 3 of the gate (per-tool canonical calls), not this snapshot.
+A target resolver (a callable) is recorded by module and name; what it RETURNS for each tool is in
+the dispatch fixtures (scripts/dispatch_equivalence.py), not in this snapshot.
 
 Usage:  python scripts/surface_snapshot.py [--check]
 """
@@ -170,9 +168,8 @@ def tool_tables(published: set[str]) -> dict[str, Any]:
     for module_name in sorted(m for m in sys.modules if m == "vam_mcp" or m.startswith("vam_mcp.")):
         module = sys.modules[module_name]
         for attr, value in sorted(vars(module).items()):
-            # Only UPPER_CASE tables are the surface. A lowercase module dict is runtime state: the
-            # router's validator cache, keyed by tool name, made the snapshot unserialisable once
-            # filled (Task 13 follow-up and its review).
+            # Only UPPER_CASE tables are the surface. A lowercase module dict is runtime state (the
+            # router's validator cache, keyed by tool name), and may hold what cannot be serialised.
             if not attr.lstrip("_").isupper():
                 continue
             if id(value) in skip or not isinstance(value, (set, frozenset, tuple, list, Mapping)):
@@ -180,8 +177,8 @@ def tool_tables(published: set[str]) -> dict[str, Any]:
             keys = list(value.keys()) if isinstance(value, Mapping) else list(value)
             if not keys or not all(isinstance(k, str) for k in keys):
                 continue
-            # A table keyed only by merged-away members (IMAGE_TOOLS: screenshot, zoom_shot) is
-            # still the surface: a member is what the hub dispatches (review of Task 10 step 8).
+            # A table keyed only by merged tools' members (IMAGE_TOOLS: screenshot, zoom_shot) is
+            # still the surface: a member is what the hub dispatches.
             if not (published | merges.member_names()) & set(keys):
                 continue
             label = f"{module_name}.{attr}"

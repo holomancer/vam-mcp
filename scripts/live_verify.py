@@ -1,15 +1,19 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""P1-06 LIVE acceptance: hub-side round-trip driver for the in-VaM VamMcpBridge plugin.
+"""Live round-trip check of the in-VaM plugin, over the bare transport.
 
-Starts the hub listener (D-017: the hub LISTENS, VaM dials OUT), waits for the plugin's outbound
-connection + handshake, polls ``ping`` until the readiness gate reports ``ready`` (VaM cold-load is
-~60s), then runs a non-destructive get/set/verify/restore round-trip against
-``CoreControl.GlobalLighting.masterIntensity`` (always present, a float, fully restorable - we read
-the original, set a distinct value, confirm by read-back + a fresh get, then restore the original so
-the scene is left untouched).
+Serves the hub's listener (the hub listens, VaM dials out), waits for the plugin's connection and
+handshake, polls ``ping`` until it reports ``ready`` (a cold VaM takes about 60 s), then sets
+``CoreControl.GlobalLighting.masterIntensity`` (always present, a float), confirms it by read-back
+and a fresh get, and puts the original value back. After that it reads the atom with
+``describe_atom``, tries ``remove_atom`` and loads the open scene again.
+
+It loads the open scene again from its file, so UNSAVED CHANGES IN THE SCENE ARE LOST, and an atom
+called ``ClaudeMcpScratch``, ``Empty`` or ``Empty#2`` is removed on the way (it comes back only if
+the scene file has it).
 
 Prints a JSON summary and exits 0 on a clean round-trip, 1 otherwise. Launch VaM (with the built
-VamMcpBridge.dll deployed) AFTER this is listening; the plugin retries the dial every 2s.
+VamMcpBridge.dll deployed) AFTER this is listening; the plugin retries the dial every 2s. Stop the
+shared hub first (``python -m vam_mcp hub stop``): this script serves the bridge port itself.
 
 Usage: python scripts/live_verify.py  [--port 8760] [--ready-timeout 150]
 """
@@ -67,10 +71,9 @@ async def _round_trip(client: object, ready_timeout: float) -> None:
         _outcome["error"] = f"VaM never reached ready within {ready_timeout}s"
         return
 
-    # The readiness gate can flip true mid-load (settle frames elapse before a heavy additive
-    # environment CUA loads), and that CUA load FREEZES the Unity main thread for seconds - during
-    # which Pump() cannot drain ops, so a tight op timeout spuriously fires. Settle, then give the
-    # ops a generous window that rides out any residual load freeze (verify by effect, not a race).
+    # The readiness gate can flip true mid-load (its settle frames can pass before a heavy additive
+    # environment asset loads), and that load freezes Unity's main thread for seconds, so a short op
+    # timeout would fire for nothing. Settle first, then give the ops a wide window.
     await asyncio.sleep(3.0)
     op_timeout = 30.0
     target = {"atom": ATOM, "storable": STORABLE, "param": PARAM}
@@ -97,15 +100,14 @@ async def _round_trip(client: object, ready_timeout: float) -> None:
     confirmed = _num(g2) if g2.ok else None
     steps.append({"step": "verify", "confirmed": confirmed})
 
-    # 5. RESTORE the original so the live scene is left exactly as found.
+    # 5. RESTORE the original.
     r = await client.call("set_param", {**target, "value": original}, timeout=op_timeout)  # type: ignore[attr-defined]
     restored = _num(r) if r.ok else None
     steps.append({"step": "restore", "restored": restored})
 
-    # 6. NEW WIRE OPS (compile-verified, first live run): describe_atom drill-down + pagination, and
-    # remove_atom on a THROWAWAY atom (never a scene fixture). load_scene is exercised by re-loading
-    # the scene that is ALREADY loaded, so nothing is destroyed.
-    ops_ok = await _verify_new_ops(client, steps, op_timeout, scene)
+    # 6. describe_atom (drill-down and pagination), remove_atom on a disposable atom, and load_scene
+    # on the scene that is already open.
+    ops_ok = await _verify_scene_ops(client, steps, op_timeout, scene)
 
     ok = (
         abs(readback - newval) < 1e-3
@@ -121,11 +123,11 @@ async def _round_trip(client: object, ready_timeout: float) -> None:
         _outcome["error"] = "round-trip values did not match (see steps)"
 
 
-async def _verify_new_ops(client: object, steps: list, op_timeout: float, scene: str) -> bool:
-    """Live-validate describe_atom / load_scene / remove_atom (their FIRST live run).
+async def _verify_scene_ops(client: object, steps: list, op_timeout: float, scene: str) -> bool:
+    """Check describe_atom, remove_atom and load_scene.
 
-    Non-destructive by construction: describe_atom is read-only; load_scene re-loads the scene that
-    is already loaded; remove_atom targets an atom the scene can regenerate, and we re-load after.
+    describe_atom only reads. remove_atom takes an atom with a disposable name, or a name that does
+    not exist when the scene has none. load_scene loads the open scene again.
     """
     ok = True
 
@@ -191,7 +193,7 @@ async def _verify_new_ops(client: object, steps: list, op_timeout: float, scene:
     if not d3.ok or (expected is not None and page != expected):
         ok = False
 
-    # --- remove_atom on a throwaway: only an explicitly-disposable atom, never a scene fixture ----
+    # --- remove_atom: only an atom with a disposable name -----------------------------------------
     victim = None
     for candidate in ("ClaudeMcpScratch", "Empty", "Empty#2"):
         c = await client.call("describe_atom", {"atom": candidate}, timeout=op_timeout)  # type: ignore[attr-defined]
@@ -228,7 +230,7 @@ async def _verify_new_ops(client: object, steps: list, op_timeout: float, scene:
         if not rm.ok or gone.ok:
             ok = False
 
-    # --- load_scene: re-load the SAME scene (restores anything the removal changed) ---------------
+    # --- load_scene: load the SAME scene again (an atom its file holds comes back) ----------------
     if scene:
         ls = await client.call("load_scene", {"path": scene}, timeout=op_timeout)  # type: ignore[attr-defined]
         steps.append(

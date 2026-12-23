@@ -1,27 +1,22 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""The LAST TWO Phase 2 exit criteria, live: a real MCP client, and provider withdrawal.
+"""Live check of a third-party plugin's tools: a real MCP client, and the plugin going away.
 
-Everything else in Phase 2 has been proven by driving the dispatcher. That is not the same as
-proving an MCP CLIENT sees the right catalog, and it says nothing about what happens when a plugin
-goes away. Both are exercised here against a real VaM:
+Both halves run against a real VaM:
 
 1. **A real MCP client session.** ``build_gated_server`` + the SDK's in-memory client, over the
-   PRODUCTION hub wiring (``app.build_hub``). The third-party tool must be ABSENT from
-   ``list_tools`` before the human opt-in, PRESENT after, and callable only after -- checked through
-   ``client.call_tool``, not through internal APIs. The opt-in is the one a person's agent makes:
-   ``vam_trust_list``, then ``vam_trust_plugin`` with the fingerprint it showed (D-052).
+   PRODUCTION hub wiring (``app.build_hub``). The plugin's tool must be ABSENT from ``list_tools``
+   before the user approves the plugin, PRESENT after, and callable only after -- checked through
+   ``client.call_tool``, not through internal APIs. The approval is the one a person's agent makes:
+   ``vam_trust_list``, then ``vam_trust_plugin`` with the fingerprint it showed.
 2. **Withdrawal.** The plugin is removed from VaM with ``vam_core_remove_plugin`` through the
-   same real MCP client (the path a user's agent takes), the sweep is re-run, and the
-   disappearance must produce a ``ProviderUnregistered`` that withdraws the tools. The grant then
-   follows D-042: an IDENTIFIED provider (a package or local script) keeps it, so a scene change
-   does not erase the user's approval; an unidentified one (keyed to its slot) loses it.
+   same MCP client, the sweep is run again, and the disappearance must produce a
+   ``ProviderUnregistered`` that withdraws the tools. An IDENTIFIED provider (a package or local
+   script) keeps its grant, because a scene change withdraws plugins too and must not erase the
+   user's approval; an unidentified one (keyed to its slot) loses it.
 
-G-039 (2026-11-27): this driver used to opt in with ``trust.opt_in(provider_id, "hash1")`` over a
-hand-wired dispatcher hashing everything to "hash1". Since D-042 the gate reads the SUBJECT and the
-real version+surface hash, so that grant matched nothing and 3 of its 12 checks failed live. It now
-builds no key of its own: the production hub, the production approval tools.
-``tests/test_client_and_withdrawal_live.py`` runs ``run()`` against a fake VaM, so drift fails
-offline.
+The script builds no trust key of its own: it uses the production hub and approval tools, so it
+cannot drift from what the gate reads. ``tests/test_client_and_withdrawal_live.py`` runs ``run()``
+against a fake VaM.
 
 Run with VaM up, the bridge enabled, and the example plugin added to atom ``Girl``. This driver IS
 the VaM link (it listens on 8760 itself), so the shared hub must be stopped first
@@ -48,8 +43,8 @@ from vam_mcp.server import build_gated_server
 from vam_mcp.testing.mcp_connect import connect
 from vam_mcp.transport import TransportError, VamTransport
 
-#: The hub's environment: EMPTY, so no operator setting -- above all a VAM_MCP_TRUST_FILE -- is read
-#: or written by an acceptance run (D-042: only the production entry points set a trust file).
+#: The hub's environment: EMPTY, so none of the user's settings, above all VAM_MCP_TRUST_FILE, is
+#: read, and no trust file is read or written.
 HUB_ENV: dict[str, str] = {}
 
 OUT: dict[str, Any] = {"ok": False, "checks": []}
@@ -66,8 +61,13 @@ def chk(name: str, passed: bool, detail: Any = "") -> bool:
     return bool(passed)
 
 
+#: How many times ``_await_ready`` asks, about once a second.
+READY_TRIES = 240
+
+
 async def _await_ready(vam: VamTransport) -> None:
-    for _ in range(240):
+    """Wait for VaM to say a scene is loaded; raises TimeoutError when it never does."""
+    for _ in range(READY_TRIES):
         try:
             res = await vam.call("ping", {}, timeout=15.0)
         except TransportError:
@@ -76,6 +76,7 @@ async def _await_ready(vam: VamTransport) -> None:
         if res.ok and isinstance(res.content, dict) and _is_true(res.content.get("ready")):
             return
         await asyncio.sleep(1.0)
+    raise TimeoutError(f"VaM did not report ready in {READY_TRIES} tries; nothing was checked")
 
 
 async def _sweep(vam: VamTransport) -> list[dict[str, Any]]:
@@ -135,7 +136,7 @@ async def run(vam: VamTransport) -> None:
     tool_name = next(t.name for t in reg.list_tools() if t.provider_id == prov.provider_id)
     local_name = tool_name.removeprefix(namespace_prefix(ProviderKind.PLUGIN, prov.provider_id))
     # The key the GATE reads (router.is_tool_visible / CoreDispatcher.invoke), taken from the
-    # production resolver -- never rebuilt here, which is how G-039 drifted.
+    # production resolver so it cannot drift from the gate's.
     hash_of = hub.dispatcher.provider_content_hash
     assert hash_of is not None
     subject, digest = reg.subject_of(prov.provider_id), hash_of(prov.provider_id)
@@ -143,7 +144,7 @@ async def run(vam: VamTransport) -> None:
 
     try:
         async with connect(server) as client:
-            # --- CRITERION 1: a real MCP client, through the real protocol -----------------------
+            # --- a real MCP client, through the real protocol ------------------------------------
             before = {t.name for t in (await client.list_tools()).tools}
             chk(
                 "third_party_tool_hidden_before_opt_in",
@@ -168,15 +169,15 @@ async def run(vam: VamTransport) -> None:
                 {"tool": tool_name, "approval": approval},
             )
 
-            called = await client.call_tool(tool_name, {"text": "exit-criteria"})
+            called = await client.call_tool(tool_name, {"text": "live check"})
             text = "".join(getattr(b, "text", "") for b in called.content if hasattr(b, "text"))
             chk(
                 "mcp_client_called_the_plugin_end_to_end",
-                (not called.is_error) and "EXIT-CRITERIA" in text.upper(),
+                (not called.is_error) and "LIVE CHECK" in text.upper(),
                 {"isError": called.is_error, "text": text[:300]},
             )
 
-            # --- P1-31: an agent must be able to DISCOVER the scene's atoms ------------------
+            # --- the client can list the scene's atoms -------------------------------------------
             listed = await client.call_tool("vam_core_list_atoms", {})
             ltext = "".join(getattr(b, "text", "") for b in listed.content if hasattr(b, "text"))
             chk(
@@ -192,13 +193,11 @@ async def run(vam: VamTransport) -> None:
                 {"text": ttext[:300]},
             )
 
-            # --- CRITERION 2: withdrawal ---------------------------------------------------------
-            # Remove the plugin the way a user's agent does: the core tool, through this driver's
-            # own real MCP client. (G-032: this used to shell out to the sibling vamctl. It cannot
-            # use `vam-mcp call` instead, because this driver IS the VaM link -- it serves the
-            # bridge port itself -- so the shared hub that command reaches is not connected.)
+            # --- withdrawal ----------------------------------------------------------------------
+            # Remove the plugin the way a user's agent does: the core tool, through this script's
+            # own MCP client. `vam-mcp call` would not work: this script IS the VaM link (it serves
+            # the bridge port itself), so the shared hub that command reaches is not connected.
             # The plugin UID is the prefix of its storable id ("plugin#2_Ns.Class" -> "plugin#2").
-            # Deriving it beats hardcoding an index.
             plugin_uid = prov.storable.split("_", 1)[0]
             removed = await client.call_tool(
                 "vam_core_remove_plugin",
@@ -227,8 +226,8 @@ async def run(vam: VamTransport) -> None:
             for event in disc2.events:
                 apply_hub_event(event, hub.registry, hub.trust)
 
-            # D-042: an identified provider keeps its grant across a withdrawal (a scene change is
-            # one); an unidentified one, keyed to a slot another plugin may take, loses it.
+            # An identified provider keeps its grant across a withdrawal (a scene change is one); an
+            # unidentified one, keyed to a slot another plugin may take, loses it.
             kept = hub.trust.is_opted_in(subject, digest)
             chk(
                 "tools_withdrawn_and_grant_kept_only_when_identified",
@@ -262,7 +261,7 @@ async def main() -> int:
             DONE.set()
 
     server = await serve_vam_authenticated(handler, port=8760)
-    print("[exit] listening on 8760", flush=True)
+    print("[client] listening on 8760", flush=True)
     try:
         await asyncio.wait_for(DONE.wait(), 420.0)
     except TimeoutError:

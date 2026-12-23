@@ -259,13 +259,6 @@ class TestReleaseSource:
         assert module.check_release_source().ok
 
 
-def test_the_backlog_check_passes_where_the_backlog_is_not_carried(rc: ModuleType) -> None:
-    # This tree has no parser script for the check to run, and a release run must not fail on that.
-    result = rc.check_backlog_has_no_ghosts()
-    assert result.ok
-    assert "private repo" in result.detail
-
-
 def test_the_user_docs_cover_both_halves_across_readme_and_development(rc: ModuleType) -> None:
     # README.md is for users and docs/DEVELOPMENT.md for developers, so the check reads the two
     # together: here neither names everything on its own.

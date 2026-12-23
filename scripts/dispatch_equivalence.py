@@ -1,10 +1,9 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Dispatch equivalence: what every tool sends VaM and returns, recorded BEFORE the table moves.
+"""Dispatch equivalence: a recording of what every tool sends VaM and returns.
 
-Pre-launch spec 6a (the gate the owner set on 2026-11-13). Moving ``core_tools.py`` into one
-declarative record per tool must change nothing an agent or VaM can see. The surface snapshot pins
-what is PUBLISHED; this pins what each tool DOES. For every published tool it records, from today's
-code, these cases:
+A change to the dispatch code or the tool records must change nothing an agent or VaM can see
+unless it means to. The surface snapshot pins what is PUBLISHED; this pins what each tool DOES.
+For every published tool it records these cases:
 
 * ``probe:<label>`` -- every wire-fixture probe (a two-call op's preview and commit included), the
   bridge answering from its RECORDED replies;
@@ -14,13 +13,14 @@ code, these cases:
 * ``missing:<arg>`` -- each required argument left out;
 * ``bad:<arg>`` -- one argument of each declared JSON type given a value of the wrong type;
 * ``refused`` -- the default probe with every bridge reply turned into a refusal (the camera's
-  never reaches the camera op: its refused ``gpu_info`` reads as VR and the VR gate refuses
-  first; its own bridge-refusal mapping is pinned by the ``path:``/``enum:`` cases' frames);
+  never reaches the camera op: its refused ``gpu_info`` reads as VR, so what is recorded is the
+  VR gate's refusal);
 * ``lease_held`` -- the default probe while another session holds the lease;
 * ``invalid:<what>`` -- a SCHEMA-VALID call a hand-written validator refuses (the table
   ``INVALID`` below, reviewed by hand, plus ``atom`` together with ``scope`` on every
   scope-capable tool);
-* ``denied:<param|storable>`` -- each writing tool aimed at a target the policy denies;
+* ``denied:param`` -- each writing tool whose caller names the param, aimed at one the policy
+  denies;
 * ``audio:<what>`` -- output state through the wrong tool, and non-output state through the right
   one;
 * ``path:<what>`` -- a path outside Saves for every path-scoped tool, and a non-image name for
@@ -33,9 +33,9 @@ code, these cases:
 Each case records the frames sent to VaM with their timeouts (set by the op class), every
 authorization the dispatcher made (the write target, the audio gate, the deny decision), the
 results, and every error in full (type, whole message, category, details). Values that change
-between runs are masked, and only these: the recording process's own pid (by value), a commit
-token (after checking it is a non-empty string), ISO timestamps, the probe hub's temporary root
-and other temporary directories.
+between runs or releases are masked, and only these: the recording process's own pid (by value), a
+commit token (after checking it is a non-empty string), the package version, ISO timestamps, the
+probe hub's temporary root and other temporary directories.
 
 ``tests/test_dispatch_equivalence.py`` replays every RECORDED case and requires exactly what was
 recorded. Tools that never message VaM (install, content search, lease, process, health) are
@@ -87,10 +87,9 @@ WAITING = "<waiting plugin>"
 _PERSON = {"atom": "Person"}
 _LEVEL = {"atom": "Person", "storable": "Probe", "param": "level"}
 
-#: Schema-VALID calls that a hand-written validator refuses before any frame: one per validator the
-#: move relocates. Reviewed by hand, not generated -- each is a rule someone wrote down.
-#: (tool, what, arguments)
 NAN = float("nan")
+#: Schema-VALID calls that a hand-written validator refuses before any frame. Written by hand, not
+#: generated: each is a rule of its own. (tool, what, arguments)
 INVALID: tuple[tuple[str, str, dict[str, Any]], ...] = (
     # validate_args: the non-empty string arguments
     ("vam_core_get_param", "empty-atom", {**_LEVEL, "atom": ""}),
@@ -120,8 +119,8 @@ INVALID: tuple[tuple[str, str, dict[str, Any]], ...] = (
         {"mode": "until", **_LEVEL, "op": "gt", "value": 0.5, "seconds": NAN},
     ),
     ("vam_core_load_scene", "nan-timeout", {"path": "Saves/scene/probe.json", "timeout": NAN}),
-    # vam_process: the one-per-type rule gives keepLogs/hz the string/number slots (spec
-    # 2026-11-20), so launch's path and wait's timeout keep their own wrong-type cases here
+    # vam_process: the one-per-type rule gives the string and number slots to keepLogs and hz, so
+    # launch's path and wait's timeout have their own wrong-type cases here
     ("vam_process", "bad:path:launch", {"mode": "launch", "path": 12345}),
     ("vam_process", "bad:timeout:wait", {"mode": "wait", "timeout": "soon"}),
     # the irreversible ops' exactly_one_of
@@ -133,7 +132,7 @@ INVALID: tuple[tuple[str, str, dict[str, Any]], ...] = (
         "hold:param-with-xyz-expected",
         {"mode": "hold", **_LEVEL, "expected": {"x": 0, "y": 1, "z": 0}, "tolerance": 0.01},
     ),
-    # Task 10: a merged tool's schema requires only what EVERY mode does; each mode's own required
+    # A merged tool's schema requires only what EVERY mode does; each mode's own required
     # arguments, and an argument another mode takes, are refused by the member's validation.
     ("vam_core_watch", "until:missing-op", {"mode": "until", **_LEVEL, "value": 0.5}),
     ("vam_core_watch", "until:missing-value", {"mode": "until", **_LEVEL, "op": "gt"}),
@@ -226,9 +225,9 @@ def _one(tool: str, name: str, args: dict[str, Any], **kw: Any) -> Case:
 def _base_for(
     name: str, probes: list[tuple[str, dict[str, Any]]], prop: str
 ) -> tuple[dict[str, Any], tuple[str, str]]:
-    """The probe an enum case starts from: the default, except on a MERGED tool (Task 10), where
-    it is the first probe whose mode takes `prop` -- an `op` value tried on mode sample would
-    only record the refusal of an argument that mode does not take."""
+    """The probe an enum case starts from: the default, except on a MERGED tool, where it is the
+    first probe whose mode takes `prop` -- an `op` value tried on mode sample would only record
+    the refusal of an argument that mode does not take."""
     merge = merges.MERGES.get(name)
     if merge is not None:
         found = records()
@@ -275,16 +274,16 @@ def _tool_cases(tool: Any) -> list[Case]:
         if not values or not all(isinstance(v, str) for v in values):
             continue
         enum_default, enum_base = _base_for(tool.name, probes, prop)
-        # A merged tool: skip only values a probe of the SAME mode already sends (step 7 review
-        # M-4 -- remove_all's kind:both hid item's refused kind:both). `mode` itself keeps the
-        # old rule: every mode has its own probe.
+        # A merged tool: skip only values a probe of the SAME mode already sends, because modes
+        # can differ on a value (wear: remove_all takes kind both, item refuses it). For `mode`
+        # itself any probe's value counts: every mode has its own probe.
         same = (
             [a for _, a in probes if a.get("mode") == enum_default.get("mode")]
             if tool.name in merges.MERGES and prop != "mode"
             else [a for _, a in probes]
         )
         # Built on another mode's probe (the default mode does not take `prop`): name that mode, or
-        # a bare name reads as the default mode's case (step 9: save_look's scope, watch's op).
+        # a bare name reads as the default mode's case (watch's `op`, which mode sample lacks).
         base_mode = enum_default.get("mode") if tool.name in merges.MERGES else None
         suffix = f":{base_mode}" if base_mode not in (None, default.get("mode")) else ""
         for value in values:
@@ -294,8 +293,8 @@ def _tool_cases(tool: Any) -> list[Case]:
             if prop == "scope" and value != "atom":
                 args.pop("atom", None)
             out.append(_one(tool.name, f"enum:{prop}={value}{suffix}", args, replies=enum_base))
-        # A merged tool (Task 10): every FURTHER mode whose member takes the property gets its own
-        # enum cases too (ui_close had its own scope cases before it became ui_panel's close).
+        # A merged tool: every FURTHER mode whose member takes the property gets its own enum
+        # cases too.
         for label, margs, mode in _other_modes_taking(tool.name, probes, prop, enum_base):
             for value in values:
                 if margs.get(prop) == value:
@@ -309,8 +308,8 @@ def _tool_cases(tool: Any) -> list[Case]:
     required = list(schema.get("required", []))
     member = merges.member_for(tool.name, default)
     if member != tool.name:
-        # The merged schema requires only what EVERY mode needs; the default mode's member keeps
-        # its own required arguments (add_plugin's url -- step 6 found missing:url dropped).
+        # The merged schema requires only what EVERY mode needs, so the default mode's own
+        # required arguments (vam_core_plugin add's url) are added from its member.
         own = records()[member].definition.input_schema.get("required", [])
         required += [arg for arg in own if arg not in required]
     for arg in required:
@@ -320,17 +319,16 @@ def _tool_cases(tool: Any) -> list[Case]:
     seen: set[str] = set()
     # A merged tool's default mode is checked on ITS member's own arguments: another mode's
     # argument is refused as unknown, not as wrong-typed, and would displace the member's own case
-    # of that kind (step 7 found mode item recorded on includeNonReal instead of worn).
+    # of that kind.
     mine = (
         set(records()[member].definition.input_schema.get("properties", {}))
         if member != tool.name
         else set(props)
     )
     if "mode" in props:
-        # The selector `mode` gets its own wrong-type case, OUTSIDE the one-per-type rule: as a
-        # string sorted first it took screenshot's bad:path slot (step 8), and since the argument
-        # rename (2026-11-19) it sorts AFTER atom/color/label/fingerprint, which took ITS slot on
-        # motion, storable_json, markers, vam_lease and vam_trust_plugin (review of the rename).
+        # The selector `mode` gets its own wrong-type case, OUTSIDE the one-per-type rule: inside
+        # it, `mode` would either take another string argument's slot or lose its own to one that
+        # sorts first (atom, color, label).
         args = {**default, "mode": _wrong(props["mode"])}
         out.append(_one(tool.name, "bad:mode", args, replies=base))
     for prop in sorted(p for p in props if p in mine and p != "mode"):
@@ -343,8 +341,8 @@ def _tool_cases(tool: Any) -> list[Case]:
     out.append(_one(tool.name, "refused", default, replies=base, refuse=True))
     out.append(_one(tool.name, "lease_held", default, replies=base, lease_held=True))
     if tool.name in merges.MERGES:
-        # A merged tool's modes can differ in whether they need the lease (watch: reads; a future
-        # group may mix): every mode's probe, leased.
+        # A merged tool's modes can differ in whether they need the lease: every mode's probe,
+        # leased.
         for label, args in probes[1:]:
             out.append(
                 _one(
@@ -361,8 +359,7 @@ def _tool_cases(tool: Any) -> list[Case]:
 
 def _other_mode_cases(name: str, probes: list[tuple[str, dict[str, Any]]]) -> list[Case]:
     """A merged tool's FURTHER modes (one probe each, after the default's): each member's own
-    missing-argument, wrong-type and bridge-refusal cases, as it had them before the merge
-    (ui_close's bad:atom, missing:scope, refused -- review of step 5, M-1). ':<mode>' names them."""
+    missing-argument, wrong-type and bridge-refusal cases, named with ':<mode>' at the end."""
     merge = merges.MERGES[name]
     found = records()
     first = str(probes[0][1].get("mode"))
@@ -395,9 +392,9 @@ def _other_mode_cases(name: str, probes: list[tuple[str, dict[str, Any]]]) -> li
 
 def _call_for(name: str) -> tuple[str, str, dict[str, Any]]:
     """(tool to call, case-name suffix, default arguments) for a core tool. A merged tool's member
-    (Task 10) is not callable by name: it is called as its merged tool with that mode's probe
-    arguments, and its cases are recorded under the merged tool with ':<mode>' appended, so every
-    per-name loop below keeps covering it."""
+    is not callable by name: it is called as its merged tool with that mode's probe arguments, and
+    its cases are recorded under the merged tool with ':<mode>' appended, so every per-name loop
+    below covers it."""
     found = merges.modes_of(name)
     if found is None:
         return name, "", _default(name)
@@ -408,7 +405,7 @@ def _call_for(name: str) -> tuple[str, str, dict[str, Any]]:
     for _label, args in probes:
         mode = args.get("mode")
         if mode in modes:
-            # The default mode's cases are named bare, as _tool_cases names them (review M-2).
+            # The default mode's cases are named bare, as _tool_cases names them.
             suffix = "" if mode == default_mode else f":{mode}"
             return merged, suffix, dict(args)
     raise KeyError(f"{name}: no probe for any of its modes {modes} on {merged}")
@@ -430,9 +427,8 @@ def _denied_cases() -> list[Case]:
             continue
         props = _own_props(name)
         tool, suffix, default = _call_for(name)
-        # Only PARAM names are denied now: the one storable rule ("claude_bridge") was narrowed to
-        # the exact param `bridgeToken` (refusal audit phase 6a, #15), so a tool that names only
-        # a storable has no denied target to aim at.
+        # The deny list looks only at the PARAM, so a tool that names only a storable has no
+        # denied target to aim at.
         if spec.target_param_literal is None and spec.target_param_arg in props:
             args = {**default, spec.target_param_arg: "vamMcpInvoke"}
             out.append(_one(tool, f"denied:param{suffix}", args))
@@ -467,8 +463,8 @@ def _table_cases() -> list[Case]:
         if name in ("vam_core_camera", "vam_core_camera_vr"):
             default["mode"] = "view-set"
         args = {**default, "path": "../outside.png"}
-        # A content path is confined to the install, a write path to Saves: the same traversal
-        # is refused by both (review of refusal-audit phase 3: keep ui_file and apply_preset here).
+        # A content path (ui_file, apply_preset) is confined to the install, a write path to
+        # Saves: the same traversal is refused by both.
         out.append(_one(tool, f"path:outside-saves{suffix}", args))
     for name in sorted(core_tools._CAPTURE_PATH_TOOLS):
         tool, suffix, default = _call_for(name)
@@ -478,8 +474,8 @@ def _table_cases() -> list[Case]:
         out.append(_one(tool, f"path:not-an-image{suffix}", args))
     hub_names = {t.name for t in hub_tool_definitions()}
     for name in sorted(CLIENT_GATED_TOOLS):
-        # D-080: a client-gated ADAPTER tool (VPB's tag_delete) has no hub probe; vam_invoke
-        # refuses a gated name before its arguments are looked at, so one valid call stands in.
+        # A client-gated ADAPTER tool (VPB's tag_delete) has no hub probe; vam_invoke refuses a
+        # gated name before its arguments are looked at, so one valid call stands in.
         default = _default(name) if name in hub_names else {"mode": "delete_tag", "tag": "probe"}
         args = {"name": name, "arguments": default}
         out.append(_one("vam_invoke", f"gated:{name}", args))
@@ -529,7 +525,7 @@ def _table_cases() -> list[Case]:
 
 
 def cases() -> list[Case]:
-    """Every case, generated from today's probes, schemas and tables."""
+    """Every case, generated from the probes, schemas and tables."""
     out: list[Case] = []
     for tool in sorted(hub_tool_definitions(), key=lambda t: t.name):
         if tool.name.endswith("_commit"):
@@ -684,7 +680,7 @@ def _mask(value: Any, roots: list[str]) -> Any:
             text = text.replace(root, "<ROOT>").replace(root.replace("\\", "/"), "<ROOT>")
         text = _TMP.sub("<TMP>", text)
         if "<ROOT>" in text or "<TMP>" in text:
-            text = text.replace("\\", "/")  # the same path on every OS
+            text = text.replace("\\", "/")  # one slash direction, however the path was built
         return _ISO.sub("<TIME>", text)
     return value
 

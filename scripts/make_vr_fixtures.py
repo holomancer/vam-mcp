@@ -1,9 +1,10 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Build tests/fixtures/vr/*.txt from REAL SteamVR logs (spec 2026-11-20 vr-status, perf request G).
+"""Build three of tests/fixtures/vr/*.txt from REAL SteamVR logs.
 
-Kept for provenance: the fixtures are excerpts of two real sessions on the author's PC, cut to the
-lines the parser reads, with the headset's serial and the Windows user name replaced. Rerun it only
-to rebuild them from new logs:
+It writes three_startups.txt, vd_connected.txt and no_headset.txt: excerpts of a PC's current and
+previous SteamVR server logs, cut to the lines the vr_status parser reads, with the headset's serial
+and the Windows user name replaced. It shows how those fixtures were made; rerun it only to rebuild
+them from new logs:
 
     python scripts/make_vr_fixtures.py "C:/Program Files (x86)/Steam/logs" <serial>
 

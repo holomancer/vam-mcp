@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Read the wire ops on both sides of the hub <-> plugin link from SOURCE (P0-6, P2-3 gate).
+"""Read the wire ops on both sides of the hub <-> plugin link from SOURCE.
 
 The PLUGIN side comes from the bridge's op registry in `bepinex/OpRegistry.cs` (each op's name and
-batch flag) and the VPB adapter's own switch in `bepinex/VpbTagOps.cs`; the HUB side from the
-tool table (`wire_tool`) plus an AST scan of `src/vam_mcp` for every literal op name passed to
-`transport.call(...)` or assigned to `wire_tool`. Used by tests/test_wire_parity.py and by
-scripts/surface_snapshot.py (it lived in the test until the snapshot needed it too).
+batch flag) and the VPB adapter's own guard in `bepinex/VpbTagOps.cs`; the HUB side from the tool
+tables (`wire_tool`), the VPB adapter's op list, and an AST scan of `src/vam_mcp` for every literal
+op name passed to `transport.call(...)` or assigned to `wire_tool`. Used by tests and by
+scripts/surface_snapshot.py.
 """
 
 from __future__ import annotations
@@ -22,7 +22,6 @@ VPB_OPS = ROOT / "bepinex" / "VpbTagOps.cs"
 REGISTRY = ROOT / "bepinex" / "OpRegistry.cs"
 
 
-#: `new Op("name", batchable, handler)` -- one entry of the bridge's op registry.
 #: `new Op("name", batchable, handler)` -- one entry of the bridge's op registry, however it is
 #: wrapped across lines.
 _OP_ENTRY = re.compile(r'new Op\(\s*"([^"]+)",\s*(true|false)\s*,')
@@ -83,8 +82,8 @@ def hub_ops() -> set[str]:
 
     ops = {spec.wire_tool for spec in CORE_TOOLS.values()}
     ops |= {s.wire_tool for s in IRREVERSIBLE_OPS.values()}
-    # An adapter tool travels under its QUALIFIED name; the plugin strips the prefix itself.
-    # Task 10 step 10: the published tools are two merged ones; each mode is SENT as its old op.
+    # An adapter op travels under its QUALIFIED name; the plugin strips the prefix itself. The
+    # published adapter tools have modes, and each mode is sent as an op of its own.
     assert namespace_prefix(ProviderKind.ADAPTER, vpb_adapter.PROVIDER_ID) == "vam_adapter_vpb_"
     ops |= vpb_adapter.wire_ops()
     return ops | _literal_ops_in_source()

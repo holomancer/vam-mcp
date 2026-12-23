@@ -101,7 +101,7 @@ def check(
     from is the recorded one; 1 naming each reference or stand-in file that differs.
 
     The references alone miss an edited constant or enum value (the compiler inlines it), so a
-    stand-in edited by hand or mis-merged fails here by its SHA-256 (review I1)."""
+    stand-in edited by hand or mis-merged fails here by its SHA-256."""
     drift = bp.stand_in_drift(stand_in or STAND_IN, lock or LOCK)
     for line in drift:
         print(f"STAND-IN DRIFT: {line}", file=sys.stderr)

@@ -1,9 +1,8 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""G-045 / D-064: what a lease read sees beside a REAL process rewriting the file.
+"""What a lease read sees while another process rewrites the file.
 
-The numbers behind `lease.READ_RETRY_S` / `READ_TIMEOUT_S` come from this script (2026-11-28, the
-dev machine; spec `docs/superpowers/specs/2026-11-28-g045-lease-transient-reads-design.md`). Run it
-again before changing either constant.
+The numbers behind `lease.READ_RETRY_S` and `lease.READ_TIMEOUT_S` come from this script. Run it
+again before changing either.
 
     python scripts/lease_read_race.py [dir] [seconds]
 
@@ -14,21 +13,16 @@ same file in a loop, two ways per turn:
 - RAW, `Path.read_text` + `json.loads`: counts PermissionError, FileNotFoundError and any other
   error. A failed raw read is retried at once, in a tight loop, until it succeeds, and that time is
   the failure WINDOW (one list per kind);
-- `lease.read_doc`: counts reads that lost the `vam.monitor` block (the G-045 bug: the old lenient
-  read returned an empty doc), reads that raised `LeaseUnreadable` (a window longer than the
-  retry), and how often its own retry slept (so a run where `read_doc` never met the race shows
-  as such, not as a pass).
+- `lease.read_doc`: counts reads that lost the `vam.monitor` block (what a reader that took a
+  failed read for an empty doc would return), reads that raised `LeaseUnreadable` (a window longer
+  than the retry), and how often its own retry slept (so a run where `read_doc` never met the race
+  shows as such, not as a pass).
 
-It prints one JSON line. The first runs (2026-11-28, 5 s each, an earlier version of this script
-that did not retry the raw read): 54 and 80 writes, ~35,000 reads, 48 and 69 raw PermissionErrors
-and no other error; the 80-write run had 51 windows, 1.5 ms median and 8.3 ms longest. With the
-old `read_doc`, its lost-monitor count equalled the raw count (48, 73); since G-045 both
-`readDoc*` counts are 0. The replace race is a Windows effect: on POSIX every count is 0.
-
-2026-12-16 (Windows 11 10.0.26300, D-064 amended): under load the raw read ALSO meets the file
-MISSING, with its `.tmp` still beside it, for as long as the writer's rename call blocks (up to
-82 ms seen; about one rename in 15,000 with a reader that only asks for the attributes). Hence
-`rawMissing` and its windows; `readDocLostMonitor` must stay 0 with them.
+It prints one JSON line. What to expect on Windows 11: a 5 s run makes 50 to 80 writes and about
+35,000 reads, and meets 50 to 70 raw PermissionErrors, each window under 9 ms (median 1.5 ms).
+Under load the raw read also meets the file MISSING, with its `.tmp` still beside it, for as long as
+the writer's rename call blocks: up to 82 ms, in about one rename in 15,000 beside a reader that
+only asks for the file's attributes. `readDocLostMonitor` and `readDocUnreadable` must stay 0.
 """
 
 from __future__ import annotations
@@ -82,7 +76,7 @@ def _ms(values: list[float], pick: str) -> float:
 
 
 def main() -> int:
-    root = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(tempfile.mkdtemp(prefix="g045-race-"))
+    root = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(tempfile.mkdtemp(prefix="lease-race-"))
     seconds = float(sys.argv[2]) if len(sys.argv) > 2 else 5.0
     root.mkdir(parents=True, exist_ok=True)
     path = root / "vam_lease.json"

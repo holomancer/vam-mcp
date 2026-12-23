@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// Metadata-only existence checks for scripts/reflection_names.py.
+// Metadata-only reader for scripts/reflection_names.py and scripts/stub_freshness.py.
 //
 //   ReflectionNames check <assembly.dll>          reads "kind|Type|member|sig" lines on stdin
 //                                                  (kind: type, field, publicfield, method; a
@@ -8,6 +8,10 @@
 //                                                  ';'-separated alternatives of '~'-separated
 //                                                  parameter types), prints each one MISSING.
 //   ReflectionNames fieldtype <dll> <Type> <field> prints the field's declared type.
+//   ReflectionNames methods <dll> <Type> <method>  prints the parameters of each overload.
+//   ReflectionNames members <dll>                 reads type names on stdin; prints "Type|" for each
+//                                                  one found, then "Type|member" for each public
+//                                                  method, property and field it declares itself.
 //
 // It reads metadata only (System.Reflection.Metadata) -- the assembly is never loaded or run.
 using System;
@@ -21,7 +25,7 @@ static class Program
 {
     static int Main(string[] args)
     {
-        if (args.Length < 2) { Console.Error.WriteLine("usage: check <dll> | fieldtype <dll> <type> <field>"); return 2; }
+        if (args.Length < 2) { Console.Error.WriteLine("usage: check <dll> | fieldtype <dll> <type> <field> | methods <dll> <type> <method> | members <dll>"); return 2; }
         using (var stream = File.OpenRead(args[1]))
         using (var pe = new PEReader(stream))
         {
@@ -59,9 +63,21 @@ static class Program
                 }
                 return 0;
             }
+            string line;
+            if (args[0] == "members")
+            {
+                while ((line = Console.In.ReadLine()) != null)
+                {
+                    line = line.Trim();
+                    TypeDefinition t;
+                    if (!types.TryGetValue(line, out t)) continue;
+                    Console.WriteLine(line + "|");
+                    foreach (string name in PublicMembers(md, t)) Console.WriteLine(line + "|" + name);
+                }
+                return 0;
+            }
             if (args[0] != "check") return 2;
 
-            string line;
             while ((line = Console.In.ReadLine()) != null)
             {
                 line = line.Trim();
@@ -110,6 +126,38 @@ static class Program
             return false;
         }
         return false;
+    }
+
+    /// <summary>The names of the public methods, properties and fields `t` declares itself. A
+    /// property counts when either accessor is public; accessors, constructors and operators are not
+    /// listed as methods.</summary>
+    static IEnumerable<string> PublicMembers(MetadataReader md, TypeDefinition t)
+    {
+        foreach (MethodDefinitionHandle h in t.GetMethods())
+        {
+            MethodDefinition m = md.GetMethodDefinition(h);
+            if (IsPublic(md, h) && (m.Attributes & System.Reflection.MethodAttributes.SpecialName) == 0)
+                yield return md.GetString(m.Name);
+        }
+        foreach (PropertyDefinitionHandle h in t.GetProperties())
+        {
+            PropertyDefinition p = md.GetPropertyDefinition(h);
+            PropertyAccessors a = p.GetAccessors();
+            if (IsPublic(md, a.Getter) || IsPublic(md, a.Setter)) yield return md.GetString(p.Name);
+        }
+        foreach (FieldDefinitionHandle h in t.GetFields())
+        {
+            FieldDefinition f = md.GetFieldDefinition(h);
+            if ((f.Attributes & System.Reflection.FieldAttributes.FieldAccessMask)
+                == System.Reflection.FieldAttributes.Public) yield return md.GetString(f.Name);
+        }
+    }
+
+    static bool IsPublic(MetadataReader md, MethodDefinitionHandle h)
+    {
+        return !h.IsNil
+            && (md.GetMethodDefinition(h).Attributes & System.Reflection.MethodAttributes.MemberAccessMask)
+                == System.Reflection.MethodAttributes.Public;
     }
 
     static string FullName(MetadataReader md, TypeDefinitionHandle h)

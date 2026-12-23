@@ -77,8 +77,8 @@ header (`LicenseRef-vam-mcp-1.0` or `MIT`) at the top of every source file you a
 
    With VaM installed, also run `python scripts/build_plugin.py --check`, which compiles against
    your VaM's own assemblies and needs a .NET SDK (or `--framework-csc`).
-   `python scripts/stub_freshness.py` checks the stub against VaM; without VaM and a Cecil probe
-   script (`VAM_MCP_PROBE_API`) it reports SKIPPED.
+   `python scripts/stub_freshness.py` checks the stub against VaM; without VaM and a .NET SDK it
+   reports SKIPPED.
 4. A change to a tool's surface regenerates what is generated from it (`docs/TOOLS.md`, the surface
    snapshot, the wire fixtures); the tests say which.
 5. Open the pull request with what changed, why, and how you checked it. If you checked it live in

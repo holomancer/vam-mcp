@@ -1,15 +1,17 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Live smoke suite, driven through the MCP itself (audit 2026-11-12, P05-5).
+"""Live smoke suite, driven through the MCP itself.
 
 Spawns `python -m vam_mcp` with the SDK's stdio client -- exactly what an MCP client does -- so
 a run exercises the proxy, the shared hub, the lease, the router and the in-VaM plugin
-end to end. Stock content only (Cube and Person atoms), so it runs on any install.
+end to end. It drives stock content (Cube and Person atoms) and the repo's own test plugins, so it
+runs on most installs. The content checks also need one installed clothing package to wear, and the
+Hub check needs the internet.
 
 The run REPLACES the open scene, and puts it back. First, before anything changes, it saves a copy
 of the open scene to Saves/vam_mcp_smoke/user-copies/user-scene-<time>.json (kept: the harness
 never deletes a copy). It then opens VaM's New scene, because every family is placed for it (the
-Person beside the New scene's own, an empty spot to aim at, the Cube out of reach of its lights;
-G-044). The scene checks run last, and the final check loads the copy back and puts the Play/Edit
+Person beside the New scene's own, an empty spot to aim at, the Cube out of reach of its lights).
+The scene checks run last, and the final check loads the copy back and puts the Play/Edit
 mode and the freeze back. A saved scene does not carry everything: plugin runtime state (a
 Timeline playhead, possession), physics and cloth state, and the scene's original file name are
 lost; VaM then names the open scene after the copy. Pass --no-scene to skip every check that
@@ -59,7 +61,7 @@ Call = Callable[[str, dict[str, Any]], Awaitable[tuple[bool, Any]]]
 
 SMOKE_ATOM = "SmokeCube"
 
-#: check name -> the published tools it exercises (pre-launch spec 8: every tool has a check).
+#: check name -> the published tools it exercises.
 COVERS: dict[str, tuple[str, ...]] = {}
 #: check -> {merged tool: the modes it drives} (see covers).
 COVERS_MODES: dict[str, dict[str, tuple[str, ...]]] = {}
@@ -67,8 +69,8 @@ COVERS_MODES: dict[str, dict[str, tuple[str, ...]]] = {}
 
 def covers(*tools: str, modes: dict[str, tuple[str, ...]] | None = None) -> Callable[[Any], Any]:
     """Declare the tools a check exercises; tests/test_smoke_coverage.py adds them up. For a
-    merged tool (Task 10), `modes` names the modes the check drives: coverage is per mode, so
-    a mode cannot lose its live check while the tool's name stays covered (review of step 6)."""
+    merged tool, `modes` names the modes the check drives: coverage is counted per mode, so a mode
+    cannot lose its live check while the tool's name stays covered."""
 
     def mark(fn: Any) -> Any:
         COVERS[fn.__name__] = tools
@@ -79,9 +81,9 @@ def covers(*tools: str, modes: dict[str, tuple[str, ...]] | None = None) -> Call
     return mark
 
 
-#: Tools a smoke run must never drive, and why. They are exactly the client-gated tools: each
-#: exists so the user's MCP client asks a person first, and the smoke harness is a client that
-#: asks nobody, so calling one from here would skip the one human gate it is published behind.
+#: Tools a smoke run must never drive, and why: the hub's client-gated tools. Each exists so the
+#: user's MCP client can ask a person first, and the smoke harness is a client that asks nobody, so
+#: calling one from here would skip the one human gate it is published behind.
 #: tests/test_smoke_coverage.py pins this set and checks that no smoke check calls any of them.
 NO_SMOKE: dict[str, str] = {
     "vam_core_camera_vr": (
@@ -89,17 +91,17 @@ NO_SMOKE: dict[str, str] = {
         "their head with nobody asked; desktop camera moves are covered by vam_core_camera"
     ),
     "vam_lease_human": (
-        "'on' blocks every peer session, and 'off' cannot tell whose human lease it ends, so it "
+        "'on' blocks every other session, and 'off' cannot tell whose human lease it ends, so it "
         "could end one the user set"
     ),
     "vam_core_browser": (
-        "it reaches the internet, which a smoke run must not do unasked; a separate live "
-        "check opens a whitelisted page in a WebBrowser atom by asking"
+        "it reaches the internet, which a smoke run must not do unasked; try it by hand with a "
+        "whitelisted page in a WebBrowser atom"
     ),
     "vam_trust_plugin": (
         "writes the user's persistent trust store (a revoke could undo the user's own approval), "
-        "and stock content publishes no plugin tools; a separate live check approves, calls "
-        "and revokes the test plugin by asking"
+        "and stock content publishes no plugin tools; scripts/client_and_withdrawal_live.py "
+        "approves and calls a test plugin's tool on a trust store of its own"
     ),
     "vam_core_audio_output": (
         "client-gated: it is published so a person is asked before audio output state changes, "
@@ -111,13 +113,13 @@ NO_SMOKE: dict[str, str] = {
         "against a real release (docs/RELEASING.md)"
     ),
     "vam_core_install_package": (
-        "writes into the user's AddonPackages, Custom/ and Saves/; every route (a Hub name the "
-        "Hub does not serve, a local .var, a loose .zip, a Hub resource id) was run live and "
-        "cleaned up by hand"
+        "writes into the user's AddonPackages, Custom/ and Saves/, which a smoke run must not do "
+        "unasked; try each route by hand (a Hub name, a local .var, a loose .zip, a Hub resource "
+        "id) and clean up after it"
     ),
 }
 
-#: The families PENDING entries may name (one PR per family; Task 8 plan).
+#: The families PENDING entries may name.
 FAMILIES = frozenset(
     {
         "atoms",
@@ -133,12 +135,11 @@ FAMILIES = frozenset(
         "meta",
     }
 )
-#: PENDING may only shrink: each family PR lowers this to the new count.
+#: How many tools PENDING may hold.
 PENDING_CEILING = 0
 
-#: Tools whose smoke checks are still to be written, by family (one PR per family; Task 8 plan).
-#: scripts/release_check.py fails while this is not empty (a release gate, Task 15). Empty since
-#: the misc family: every published tool has a check or a NO_SMOKE reason.
+#: Published tools with neither a check nor a NO_SMOKE reason, by family.
+#: scripts/release_check.py fails while this is not empty.
 PENDING: dict[str, str] = {}
 
 
@@ -158,16 +159,16 @@ def lease_granted(err: bool, reply: Any) -> bool:
     return (not err) and isinstance(reply, dict) and reply.get("granted") is True
 
 
-#: G-046 (1): how many times the run reads an UNKNOWN lease status before giving up, and the pause
-#: between reads. Each hub read already retries a held file for 1 s (D-064), so this rides out a
-#: longer spell -- a scanner or backup holding the file -- not the replace race.
+#: How many times the run reads an UNKNOWN lease status before giving up, and the pause between
+#: reads. Each hub read already retries a held file for 1 s, so this rides out a longer spell (a
+#: scanner or backup holding the file), not a write that is replacing it.
 LEASE_STATUS_TRIES = 5
 LEASE_STATUS_PAUSE_S = 1.0
 
 
 def lease_status_known(status: Any) -> bool:
     """Does this `vam_lease status` view say who holds the lease? Not when it is no object, or says
-    `readable: false` (G-045 / D-064): its missing holder then means UNKNOWN, never free."""
+    `readable: false`: its missing holder then means UNKNOWN, never free."""
     return isinstance(status, dict) and status.get("readable") is not False
 
 
@@ -176,9 +177,8 @@ def release_after_run(status_before: Any) -> bool:
 
     Every MCP client started from one Claude session shares that session's lease identity
     (claude:<pid>), so the run's `acquire` is a no-op for a caller that holds the lease, and a
-    closing `release` would drop the CALLER's hold (Task 13 follow-up). An UNKNOWN status (G-046
-    (1)) does not release either: the caller may hold it. `under_the_lease` never gets that far
-    with one; this is the rule should anything else ask.
+    closing `release` would drop the CALLER's hold. An UNKNOWN status does not release either: the
+    caller may hold it. `under_the_lease` never gets that far with one.
     """
     if not lease_status_known(status_before):
         return False
@@ -200,9 +200,9 @@ def _check(name: str, before: Any, action: Any, after: Any, passed: bool, observ
 
 
 def _atom_uids(listing: Any) -> list[str]:
-    """The uids in a list_atoms reply: `items[].id` (shape captured live, 2026-11-12). An
-    unrecognised shape reads as EMPTY, which fails both atom checks rather than passing them:
-    add needs the atom present after, remove needs it present before."""
+    """The uids in a list_atoms reply: `items[].id`. An unrecognised shape reads as EMPTY, which
+    fails both atom checks rather than passing them: add needs the atom present after, remove needs
+    it present before."""
     items = listing.get("items", []) if isinstance(listing, dict) else []
     return [str(a.get("id", "")) for a in items if isinstance(a, dict)]
 
@@ -413,15 +413,14 @@ async def check_get_state(call: Call, ctx: dict[str, Any]) -> dict:
     )
 
 
-#: The smoke Cube's `scale` storable and float param (grounded live, 2026-11-16).
+#: The smoke Cube's `scale` storable and float param.
 SCALE = {"storable": "scale", "param": "scale"}
 
 
 def _result(reply: Any) -> str:
     """A get_param reply as a string. The smoke harness reads the tool result's TEXT, which is the
-    bare value (live, 2026-11-16: `1.5`; still so in the dispatch fixture); some MCP clients show
-    the same result wrapped as {"result": value}, so both are read. NOT for a set_param reply:
-    that is an object since G-034 (read it with `_set_value`)."""
+    bare value (`1.5`); some MCP clients show the same result wrapped as {"result": value}, so both
+    are read. NOT for a set_param reply, which is an object (read it with `_set_value`)."""
     if isinstance(reply, dict):
         return str(reply.get("result", ""))
     if reply is None:
@@ -434,12 +433,11 @@ def _result(reply: Any) -> str:
 def _set_value(reply: Any) -> str | None:
     """The value a set_param reply read back, as a string; None when the reply carries none.
 
-    G-044: since G-034 (#288, vam_core_undo) every set_param the router serves records an undo
-    entry, so its reply is always an OBJECT: `value` (VaM's read-back), `before` and the `undo`
-    block (tests/fixtures/dispatch/vam_core_set_param.json; live 2026-11-28:
-    `{"value": "1.75", "before": "1", "undo": {...}}`). A bridge reply that is a bare value
-    is wrapped by the hub as `{"value": ...}` too. Anything else -- a bare value, an object
-    without `value` -- is not a set_param reply, and reads as None so the judge fails rather
+    Every set_param the router serves records an undo entry, so its reply is always an OBJECT:
+    `value` (VaM's read-back), `before` and the `undo` block, as in `{"value": "1.75", "before":
+    "1", "undo": {...}}` (tests/fixtures/dispatch/vam_core_set_param.json). A bridge reply that is a
+    bare value is wrapped by the hub as `{"value": ...}` too. Anything else -- a bare value, an
+    object without `value` -- is not a set_param reply, and reads as None so the judge fails rather
     than compare ""."""
     if not isinstance(reply, dict) or reply.get("value") is None:
         return None
@@ -526,11 +524,11 @@ async def _undo_ids(call: Call) -> list[int] | None:
 
 @covers("vam_core_undo")
 async def check_undo(call: Call, ctx: dict[str, Any]) -> dict:
-    """G-034: change the smoke Cube's scale, then undo it. storable_json must see the change and
-    then the old value back, and the reply must name the change it reverted. Whatever happened, the
-    finally puts the scale back and discards the entries this check added (a failed undo keeps its
-    entry, and the put-back adds one), recognised by id: at the stack's cap the depth never rises,
-    so a depth would not show them (review round 2)."""
+    """Change the smoke Cube's scale, then undo it. storable_json must see the change and then the
+    old value back, and the reply must name the change it reverted. Whatever happened, the finally
+    puts the scale back and discards the entries this check added (a failed undo keeps its entry,
+    and the put-back adds one), recognised by id: at the stack's cap the depth never rises, so a
+    depth would not show them."""
     atom = _smoke_atom(ctx)
     if not atom:
         return _no_atom("undo")
@@ -583,8 +581,8 @@ async def check_undo(call: Call, ctx: dict[str, Any]) -> dict:
     )
 
 
-#: G-032: the lease session the CLI check's SECOND write claims, so it meets the lease as a peer
-#: session would (a script run by hand, or another Claude session) while this run holds it.
+#: The lease session the CLI check's SECOND write claims, so it meets the lease as another session
+#: would (a script run by hand, or another Claude session) while this run holds it.
 CLI_PEER_SESSION = "smoke-cli-peer"
 
 
@@ -613,7 +611,7 @@ async def run_vam_mcp_cli(argv: list[str], env: dict[str, str]) -> tuple[int, An
 
 @covers("vam_core_get_param")
 async def check_cli_call(call: Call, ctx: dict[str, Any]) -> dict:
-    """G-032: `vam-mcp call`, the route a SCRIPT takes, reaches the same hub with the same lease.
+    """`vam-mcp call`, the route a SCRIPT takes, reaches the same hub with the same lease.
     Three legs:
     - a CLI write as THIS run's lease session (`VAM_LEASE_SESSION`), judged by storable_json and
       get_param reading the new scale over MCP, not by the CLI's reply;
@@ -815,21 +813,21 @@ async def check_batch_read(call: Call, ctx: dict[str, Any]) -> dict:
 
 # --- meta family: each meta tool judged by something outside the hub's reply ---------------------
 #
-# HOW INDEPENDENT EACH OBSERVER IS (review M-4): the protocol's tools/list, tasklist and
-# storable_json are separate readers. The lease FILE is the same file the hub's lease and process
-# status read, so comparing with it shows the hub reported the file faithfully, nothing more. The
-# trust file is resolved in THIS process's environment; a shared hub started by another session with
-# a different VAM_MCP_TRUST_FILE would read another file (review M-3).
+# HOW INDEPENDENT EACH OBSERVER IS: the protocol's tools/list, tasklist and storable_json are
+# separate readers. The lease FILE is the same file the hub's lease and process status read, so
+# comparing with it shows the hub reported the file faithfully, nothing more. The trust file is
+# resolved in THIS process's environment; a shared hub started by another session with a different
+# VAM_MCP_TRUST_FILE would read another file.
 
 #: Tools whose list_tools schema is compared with the protocol's tools/list.
 SCHEMA_PROBES = ("vam_core_get_state", "vam_core_set_param")
 #: A name no tool has: list_tools and invoke must both refuse it as NOT FOUND.
 UNKNOWN_TOOL = "vam_core_no_such_tool_smoke"
-#: The refusals seen live for an unknown name (fixture live-shapes-meta.json). Any other
-#: error (lease_held, not_connected, a schema error) is not the refusal being tested (review M-6).
+#: The refusals for an unknown name (fixture live-shapes-meta.json). Any other error (lease_held,
+#: not_connected, a schema error) is not the refusal being tested.
 LIST_TOOLS_NOT_FOUND = "no published tool named"
 INVOKE_NOT_FOUND = "[not_found;"
-#: Published-name prefix per provider kind (models.namespace_prefix, D-009).
+#: Published-name prefix per provider kind (models.namespace_prefix).
 _KIND_PREFIX = {"adapter": "vam_adapter_{}_", "plugin": "vam_plugin_{}_"}
 #: How many times the capabilities check re-reads when the catalogue changed under it.
 _LISTING_TRIES = 3
@@ -912,7 +910,7 @@ async def check_list_capabilities(call: Call, ctx: dict[str, Any]) -> dict:
 
     The listing is read just before AND just after the capabilities: the VPB adapter registers once
     per VaM connection (after a few pings) and a plugin can connect mid-run, so the two may differ;
-    then it reads again, up to _LISTING_TRIES times (review I-2)."""
+    then it reads again, up to _LISTING_TRIES times."""
     for _ in range(_LISTING_TRIES):
         first = await _listing(ctx)
         err, caps = await call("vam_list_capabilities", {})
@@ -956,7 +954,7 @@ async def check_list_capabilities(call: Call, ctx: dict[str, Any]) -> dict:
         {
             "perProvider": counts,
             "unclaimed": stray,
-            # Nothing to compare (no adapter, no plugin): a pass here proves little (review M-1).
+            # Nothing to compare (no adapter, no plugin): a pass here proves little.
             "vacuous": not rows and not _extension_names(listed),
         },
         consistent and not stray,
@@ -1003,8 +1001,8 @@ async def check_list_tools(call: Call, ctx: dict[str, Any]) -> dict:
 @covers("vam_invoke")
 async def check_invoke(call: Call, ctx: dict[str, Any]) -> dict:
     """A set_param made THROUGH vam_invoke must land (storable_json sees it) and its reply must be
-    set_param's own, naming the value set (G-044: an object, read with `_set_value`); invoking a
-    name no tool has must be refused as not found. Put back in a finally."""
+    set_param's own, naming the value set (an object, read with `_set_value`); invoking a name no
+    tool has must be refused as not found. Put back in a finally."""
     atom = _smoke_atom(ctx)
     if not atom:
         return _no_atom("invoke")
@@ -1044,8 +1042,8 @@ async def check_invoke(call: Call, ctx: dict[str, Any]) -> dict:
 
 
 def _fingerprint(subject: str, digest: str) -> str:
-    """The trust fingerprint, recomputed here rather than imported from the code under test
-    (review M-5): sha256 of subject, a record separator, and the content hash; first 16 hex."""
+    """The trust fingerprint, recomputed here rather than imported from the code under test:
+    sha256 of subject, a record separator, and the content hash; first 16 hex."""
     raw = f"{subject}\x1e{digest}".encode()
     return hashlib.sha256(raw).hexdigest()[:_FINGERPRINT_LEN]
 
@@ -1070,14 +1068,14 @@ async def check_trust_list(call: Call, ctx: dict[str, Any]) -> dict:
         "trust_list",
         None,
         reply,
-        # Nothing approved and nothing listed: a pass here proves little (review M-1).
+        # Nothing approved and nothing listed: a pass here proves little.
         {"file": str(target), "fileFingerprints": expected, "vacuous": not expected and not got},
         not err and got == expected,
         "the trust file on disk (resolved in the smoke process's environment)",
     )
 
 
-#: App scope (D-087): the sample BepInEx plugin, and how the trust list names it.
+#: The sample BepInEx plugin (tools at app scope), and how the trust list names it.
 APP_SAMPLE_DLL = Path("BepInEx") / "plugins" / "AppToolsSample.dll"
 APP_SAMPLE_LABEL = "tools on BepInEx plugin App Tools Sample "
 APP_SAMPLE_GUID = "(holomancer.vammcp.apptoolssample)'s storable"
@@ -1126,7 +1124,7 @@ def _parse_tasklist(text: str) -> set[int]:
 def _os_vam_pids() -> set[int] | None:
     """Running VaM.exe pids from tasklist (vam_process uses the Toolhelp snapshot instead); None
     when tasklist cannot run or its output cannot be read, so the check fails rather than guessing.
-    tasklist writes the OEM code page (review M-7)."""
+    tasklist writes the OEM code page."""
     try:
         out = subprocess.run(
             ["tasklist", "/FI", "IMAGENAME eq VaM.exe", "/FO", "CSV", "/NH"],
@@ -1141,12 +1139,12 @@ def _os_vam_pids() -> set[int] | None:
     return _parse_tasklist(out) if isinstance(out, str) else None
 
 
-#: G-031: Acid Bubbles' Timeline, a long-standing free plugin with many reviews and updates.
+#: Acid Bubbles' Timeline, a long-standing free plugin with many reviews and updates.
 HUB_PROBE_RESOURCE = "94"
 HUB_PROBE_PACKAGE = "AcidBubbles.Timeline"
-#: An id the Hub has no resource for (measured 2026-12-03: API status error, page 404).
+#: An id the Hub has no resource for (its API answers with an error status, its page with 404).
 HUB_NO_RESOURCE = "99999999"
-#: Entries per Hub page (measured 2026-12-03): what the page counts are checked against.
+#: Entries per Hub page: what the page counts are checked against.
 HUB_REVIEWS_PER_PAGE = 20
 HUB_UPDATES_PER_PAGE = 10
 
@@ -1168,7 +1166,7 @@ def _hub_api_detail(resource: str) -> dict[str, Any] | None:
 
 @covers("vam_hub_resources")
 async def check_hub_resources(call: Call, ctx: dict[str, Any]) -> dict:
-    """Read the Hub (G-031): the reviews and updates PAGES the tool parses must count what the
+    """Read the Hub: the reviews and updates PAGES the tool parses must count what the
     Hub API itself says (read here, apart from the tool), detail must name the package, a search
     must find the resource with the same title, the overview must be the creator's text, and an
     id the Hub does not have must be an error, never an empty answer."""
@@ -1250,7 +1248,7 @@ async def check_process(call: Call, ctx: dict[str, Any]) -> dict:
         and isinstance(untracked, list)
         and set(untracked) == os_pids - {pid}
     )
-    # Perf request G: a vr block with one of the four headset verdicts, whatever VR is doing.
+    # A vr block with one of the four headset verdicts, whatever VR is doing.
     vr_ok = isinstance(vr, dict) and vr.get("hmd") in (
         "connected",
         "standby",
@@ -1270,16 +1268,15 @@ async def check_process(call: Call, ctx: dict[str, Any]) -> dict:
 
 # --- posing family: a stock Person, judged by anatomy (list_body_parts) and other readers ---------
 #
-# Grounded live 2026-11-16 (tests/fixtures/smoke/live-shapes-posing.json). POSING NEEDS
-# RUNNING PHYSICS: with no scene loaded VaM keeps autoSimulation off, and an added Person's bodies
-# stay where they spawned (every body 2.24 m from its target, frozen). Running physics is
-# necessary, not sufficient: right after an add the bodies have not followed the root yet (live: the
-# lHand still 1.8 m away); pose_apply's freeze-pose-settle cycle is what pulls them in. So
+# POSING NEEDS RUNNING PHYSICS: with no scene loaded VaM keeps autoSimulation off, and an added
+# Person's bodies stay where they spawned (over 2 m from their targets). Running physics is
+# necessary, not sufficient: right after an add the bodies have not followed the root yet (the lHand
+# can still be 1.8 m away); pose_apply's freeze-pose-settle cycle is what pulls them in. So
 # check_add_person only adds a Person while physics runs, on a clear spot, and pose_apply is judged
-# by the TRANSITION.
+# by the TRANSITION. Reply shapes: tests/fixtures/smoke/live-shapes-posing.json.
 #
 # READS: `_atom_at` and `_part` say whether the read WORKED, apart from what it found, so an
-# unreadable listing is never taken for "absent" or "did not move" (review I-3, I-4).
+# unreadable listing is never taken for "absent" or "did not move".
 
 SMOKE_PERSON = "SmokePerson"
 #: Where the smoke Person stands: beside VaM's default Person, which sits at the origin.
@@ -1292,8 +1289,8 @@ HAND_BODY = "lHand"
 HAND_OFFSET = (-0.4, 1.7, 0.3)
 #: How far the hand is raised to show a linked Cube following it.
 LIFT = 0.2
-#: pose_apply does not always SETTLE in its window (live: settled=false, the lHand body read 2.3 cm,
-#: then 6.3 cm and 7.7 cm from the target seconds later), so the body must end within this ...
+#: pose_apply does not always SETTLE in its window (with settled=false the lHand body has read
+#: 2 cm, then 8 cm from the target seconds later), so the body must end within this ...
 BODY_REACH_M = 0.15
 #: ... AND have come at least this much closer than it was before the pose.
 BODY_APPROACH_M = 0.2
@@ -1302,12 +1299,12 @@ SAME_TARGET_M = 0.002
 #: Positions come back rounded to ~7 significant digits, so equal distances (lElbowControl and
 #: lForeArm share a point) can recompute in either order: ties within this are not misordered.
 DISTANCE_TIE_M = 1e-4
-#: Adjacent bones of an adult Person are well under this apart (live: none over 0.5 m).
+#: Adjacent bones of an adult Person are well under this apart.
 JOINT_PAIR_MAX_M = 0.5
 #: Where the Cube is put before it is linked, relative to the hand target: a short lever arm, in
-#: front of the hand. Live: here its collider nudges the hand ~5 cm, which the travel-along-the-hand
-#: judgment tolerates; on the hand's OUTER side (-x) the linked Cube dragged the hand into the chest
-#: (0.52 m for a 0.2 m lift) and then moved 0.1 m after the unlink -- a false FAIL.
+#: front of the hand. Here its collider nudges the hand about 5 cm, which the travel-along-the-hand
+#: judgment tolerates; on the hand's OUTER side (-x) the linked Cube drags the hand into the chest
+#: and still moves after the unlink, a false FAIL.
 CUBE_NEAR_HAND = (0.0, 0.0, 0.15)
 #: The motion run: a sine on the smoke Cube along world x.
 MOTION = {"amplitude": 0.15, "hz": 1.0, "seconds": 3.0}
@@ -1675,9 +1672,9 @@ async def check_link_controller(call: Call, ctx: dict[str, Any]) -> dict:
     travel (list_atoms). Unlink, then lower the hand: the Cube must stay. The unlink and the
     lowering run in a finally, so neither the link nor a raised hand outlives a failure.
 
-    The Cube is put CUBE_NEAR_HAND from the hand first. Live, a Cube 5.6 m away swung 0.6 m
-    sideways when the hand rose 0.18 m: the link carries the hand's small rotation over the whole
-    lever arm, so only a short arm makes "moved with the hand" checkable."""
+    The Cube is put CUBE_NEAR_HAND from the hand first. The link carries the hand's small rotation
+    over the whole lever arm, so a Cube metres away swings sideways further than the hand rises;
+    only a short arm makes "moved with the hand" checkable."""
     person, cube = _smoke_person(ctx), _smoke_atom(ctx)
     if not person or not cube:
         return _no_person("link_controller") if not person else _no_atom("link_controller")
@@ -1687,8 +1684,8 @@ async def check_link_controller(call: Call, ctx: dict[str, Any]) -> dict:
     try:
         return await _link_and_unlink(call, person, cube)
     finally:
-        # Put the Cube back where it was: carried up with the hand, it sat exactly where the next
-        # check raises the hand, and blocked it (live 2026-11-16: 9.7 cm of a 20 cm lift).
+        # Put the Cube back where it was: carried up with the hand, it sits exactly where the next
+        # check raises the hand, and would block it.
         await call(
             "vam_core_set_transform",
             {"atom": cube, "controller": "control", "position": _xyz(home)},
@@ -1799,17 +1796,17 @@ async def _await_restore(call: Call, sleep: Any) -> tuple[bool, Any]:
     return False, status
 
 
-#: The frames smoke window: long enough to collect a few hundred frames, short enough for a smoke.
+#: The frames smoke window: about 2 s of rendering.
 FRAMES_POLLS = 20
 FRAMES_POLL_S = 0.1
 
 
 @covers("vam_core_frames")
 async def check_frames(call: Call, ctx: dict[str, Any]) -> dict:
-    """Spec 2026-11-20 frame-stats: start a collector, let VaM render for a moment, read the cheap
-    running status, stop, and require the full report -- frames counted, percentiles present, the
-    run stopped by the stop (not by itself), and units saying PerfMon's total is not the frame
-    time. Started and stopped inside one try/finally."""
+    """Start a frame-stats collector, let VaM render for a moment, read the cheap running status,
+    stop, and require the full report: frames counted, percentiles present, the run stopped by the
+    stop (not by itself), and units saying PerfMon's total is not the frame time. Started and
+    stopped inside one try/finally."""
     sleep = ctx.get("sleep", asyncio.sleep)
     err, start, stop_err, stopped = True, None, True, None
     running: Any = None
@@ -1948,15 +1945,15 @@ POSING_CHECKS = [*POSING_SETUP, check_remove_person]
 
 # --- capture family: the camera, markers, pixels, zoom shots and surface deltas -------------------
 #
-# Grounded live 2026-11-16 (tests/fixtures/smoke/live-shapes-capture.json). The three
-# view tools are judged through the RENDERED FRAME: a camera placed to look at an empty spot sees
-# black there, a magenta marker put on the spot reads magenta while a control point beside it does
-# not, and the spot is black again once cleared. The camera is placed with auto_reset FALSE (its
-# default puts the view back as the call returns, so a probe after it would read the user's old
+# The three view tools are judged through the RENDERED FRAME: a camera placed to look at an empty
+# spot sees black there, a magenta marker put on the spot reads magenta while a control point beside
+# it does not, and the spot is black again once cleared. The camera is placed with auto_reset FALSE
+# (its default puts the view back as the call returns, so a probe after it would read the user's old
 # view) and reset in a finally. DESKTOP ONLY: in VR the camera refuses to be moved by design, and
-# this check then fails at the place. These run while the posing family's Person exists.
+# this check then fails at the place. These run while the posing family's Person exists. Reply
+# shapes: tests/fixtures/smoke/live-shapes-capture.json.
 #
-# The check clears only its OWN marker (`markers clear {ids}`), so a peer session's markers stay;
+# The check clears only its OWN marker (`markers clear {ids}`), so another session's markers stay;
 # only when the add's reply was lost (its id unknown) does it fall back to clearing all.
 # One thing it cannot fix and does not try to: a reset returns to the view from before
 # the bridge's first move since the last reset -- so the check fails, loudly, if the user's view
@@ -1979,7 +1976,7 @@ PLACED_AIM_DEG = 10.0
 SAME_VIEW_M = 0.001
 SAME_VIEW_DEG = 0.1
 ZOOM_PATH = "Saves/vam_mcp_smoke/zoom.jpg"
-#: A real 768 px JPEG of the Person's head was ~50 KB live; a few bytes is a broken write.
+#: A real 768 px JPEG of the Person's head is about 50 KB; a few bytes is a broken write.
 ZOOM_MIN_BYTES = 1000
 #: zoom_shot must aim at the head list_body_parts reports, this closely.
 ZOOM_TARGET_M = 0.02
@@ -1988,10 +1985,10 @@ ZOOM_AIM_DEG = 1.0
 MESH_RADIUS_M = 0.1
 #: The foot's region, measured while the hand moves, must move less than this fraction of the hand's
 #: surface. Not an absolute limit: moving a limb shifts the whole body slightly in the hip frame
-#: (live: 8.5 mm at the foot for 193 mm at the hand, 4.4%). A region filter that is ignored reports
+#: (about 8.5 mm at the foot for 193 mm at the hand, 4.4%). A region filter that is ignored reports
 #: the global maximum for the foot too -- a ratio near 1.
 STILL_RATIO = 0.1
-#: The hand's surface must move between half and twice as far as the hand body (live: 1.19x).
+#: The hand's surface must move between half and twice as far as the hand body (one run: 1.19x).
 SURFACE_RATIO = (0.5, 2.0)
 NO_BEFORE = "no 'before' snapshot"
 
@@ -2178,8 +2175,7 @@ async def check_zoom_shot(call: Call, ctx: dict[str, Any]) -> dict:
     size = target.stat().st_size if target.exists() else 0
     aimed = _vec(action.get("target")) if isinstance(action, dict) else None
     aim_err = _num(action, "aimErrorDeg")
-    # Live 2026-11-19: fromLive came back as a list beside an {x,y,z} from; every vector in the
-    # reply must be the {x,y,z} object the inputs take.
+    # Every vector in the reply must be the {x,y,z} object the inputs take, never a list.
     shaped = isinstance(action, dict) and all(
         isinstance(action.get(k), dict) for k in ("from", "fromLive", "target")
     )
@@ -2309,20 +2305,21 @@ CAPTURE_CHECKS = [check_camera_markers_pixels, check_zoom_shot, check_mesh_delta
 
 # --- sampling family: each sampler judged against a value whose behaviour is KNOWN ----------------
 #
-# Grounded live 2026-11-16 (tests/fixtures/smoke/live-shapes-sampling.json).
 # vam_core_motion drives the smoke Cube's `scale` as a sine (value = start + profile), so the truth
-# is known: it swings by 2 x SWING_AMPLITUDE and never reaches start + 5. Physics ran at ~49% of
+# is known: it swings by 2 x SWING_AMPLITUDE and never reaches start + 5. Physics can run well below
 # real time, so the swing is sampled on the SIM clock and the drive is long. Everything after the
 # before-state read runs inside a try whose finally stops the drive, waits for its restore, and
-# always puts the scale back.
+# always puts the scale back. Below, wait_until, wait_until_stable and watch_hold are the bridge ops
+# behind vam_core_watch's modes until, stable and hold. Reply shapes:
+# tests/fixtures/smoke/live-shapes-sampling.json.
 
 SWING_AMPLITUDE = 0.5
 #: Sampled on the sim clock: 1.5 simulated seconds is more than one 1 Hz period at any frame rate.
 SWING_WINDOW_S = 1.5
-#: Long enough (sim seconds) to outlast every tool call made while it runs (live: ~8 s real).
+#: Long enough (sim seconds) to outlast every tool call made while it runs (about 8 s of real time).
 DRIVE_S = 15.0
 #: A short drive that ends ON ITS OWN while wait_until_stable watches (sim seconds). Long enough
-#: that the watch starts while it still moves, even after a slow round trip (review M7).
+#: that the watch starts while it still moves, even after a slow round trip.
 SETTLE_DRIVE_S = 3.0
 #: The settle watch must have seen the drive move the value by at least this, not a last wisp.
 SETTLE_SEEN = 0.1 * SWING_AMPLITUDE
@@ -2424,8 +2421,8 @@ async def check_sampling(call: Call, ctx: dict[str, Any]) -> dict:
             if restored and finished:
                 # A short drive that ends ON ITS OWN while wait_until_stable watches from its
                 # start: the value is certainly moving when the watch begins, so "stable" must
-                # come from judging a trailing window. (Catching the stop's restore instead was a
-                # race: live, it had sometimes finished before the first sample.)
+                # come from judging a trailing window. (Watching the stop's restore instead would be
+                # a race: it can finish before the first sample.)
                 errors["settleDrive"], got["settleDrive"] = await call(
                     "vam_core_motion",
                     {
@@ -2506,23 +2503,23 @@ async def check_sampling(call: Call, ctx: dict[str, Any]) -> dict:
     )
 
 
-#: G-036 (spec 2026-11-27 frame-trace): the trace's desktop acceptance, run as a smoke. The smoke
-#: Cube's ROOT is driven (the archived ledger: a sprung limb controller achieves ~10% of a commanded
-#: move, the root 100%) by a sine of known amplitude and frequency, and the trace must give both
-#: back from the CSV -- an instrument validated against a value we set, not one it reports.
-#: How long the trace runs, in SIMULATED seconds (G-044 review): the motion and `st` run on
-#: simulated time, so at physicsSpeed 0.5 that is 8 wall seconds. MEASURED, not predicted: the
-#: harness polls the motion's own `elapsed` (simulated seconds, MotionOps) until it reaches this,
-#: or the motion stops, or TRACE_MAX_WALL_S of wall time pass. A physicsSpeed read up front would
-#: often be stale by the frames family (the heartbeat pauses while the link is busy; review round
-#: 2), and a missing reading would quietly have meant 4 wall seconds again.
+# The frame trace, checked against a known motion. The smoke Cube's ROOT is driven (a sprung limb
+# controller achieves only about 10% of a commanded move, the root all of it) by a sine of known
+# amplitude and frequency, and the trace must give both back from the CSV: the instrument is judged
+# against a value we set, not one it reports.
+
+#: How long the trace runs, in SIMULATED seconds: the motion and `st` run on simulated time, so at
+#: physicsSpeed 0.5 that is 8 wall seconds. MEASURED, not predicted: the harness polls the motion's
+#: own `elapsed` (simulated seconds, MotionOps) until it reaches this, or the motion stops, or
+#: TRACE_MAX_WALL_S of wall time pass. A physicsSpeed read up front would often be stale by the
+#: frames family, because the heartbeat pauses while the link is busy.
 TRACE_SIM_S = 4.0
 TRACE_MAX_WALL_S = 20.0
 #: The trace's own cap is the wall cap plus this, so the harness's stop is what ends the run (and
-#: the check requires it: the stop must report stopReason "stopped"). Generous on purpose (review
-#: round 5): the last poll, the stop's round trip and any stall on the shared link all come after
-#: the wall cap, and the trace's rows are preallocated (FrameTraceOps), so a long cap costs
-#: memory only (its limit is 300 s). 5 s would let a slow VaM's trace end itself.
+#: the check requires it: the stop must report stopReason "stopped"). Generous on purpose: the last
+#: poll, the stop's round trip and any stall on the shared link all come after the wall cap, and the
+#: trace's rows are preallocated (FrameTraceOps), so a long cap costs memory only (its limit is 300
+#: s). 5 s would let a slow VaM's trace end itself.
 TRACE_MAX_HEADROOM_S = 40
 #: `seconds` is simulated time too (MotionOps), and outlasts TRACE_SIM_S.
 TRACE_MOTION = {"amplitude": 0.15, "hz": 1.0, "seconds": 6.0}
@@ -2533,18 +2530,17 @@ TRACE_OFF_AXIS_M = 0.01
 #: moves: the independent check that the trace reads what it says it reads.
 TRACE_START_AGREES_M = 0.001
 TRACE_POLL_S = 0.2
-#: How far the trace's simulated span may fall short of the motion's own `elapsed` (review round
-#: 3). The trace starts before the motion and stops after the last status poll, so its `st` span
-#: CONTAINS the motion's run; it is short of it only by the part of a frame not yet written (2
-#: physics steps, 0.028 s at 72 Hz). One poll interval at real time is the allowance; a trace that
-#: lost rows, or an `st` that under-reports, is short by far more. The span may be LONGER than
-#: `elapsed` only by the time outside the kept reading (review rounds 5 and 6): the trace's start
-#: to the motion's, and the start of the poll whose `elapsed` is kept to the stop (so polls that
-#: erred after it count too). The harness MEASURES both on its wall clock, and they
-#: bound the simulated time there (Unity caps Time.time's step per frame, so sim time never
-#: outruns wall time at a time scale of 1; should a run ever show physicsSpeed above 1, its own
-#: speed scales the allowance, tested at 1.5). An `elapsed` that under-reports, or a driver
-#: that never ticks, leaves the span far longer than that.
+#: How far the trace's simulated span may fall short of the motion's own `elapsed`. The trace starts
+#: before the motion and stops after the last status poll, so its `st` span CONTAINS the motion's
+#: run; it is short of it only by the part of a frame not yet written (2 physics steps, 0.028 s at
+#: 72 Hz). One poll interval at real time is the allowance; a trace that lost rows, or an `st` that
+#: under-reports, is short by far more. The span may be LONGER than `elapsed` only by the time
+#: outside the kept reading: the trace's start to the motion's, and the start of the poll whose
+#: `elapsed` is kept to the stop (so polls that erred after it count too). The harness MEASURES both
+#: on its wall clock, and they bound the simulated time there (Unity caps Time.time's step per
+#: frame, so sim time never outruns wall time at a time scale of 1; should a run ever show
+#: physicsSpeed above 1, its own speed scales the allowance). An `elapsed` that under-reports, or a
+#: driver that never ticks, leaves the span far longer than that.
 TRACE_SIM_AGREES_S = 0.2
 #: How far either way the cross-correlation searches for the target's lag, in rows.
 TRACE_MAX_LAG_ROWS = 30
@@ -2591,10 +2587,10 @@ def _rises(clock: list[float]) -> bool:
 
 
 def _advances(clock: list[float]) -> bool:
-    """Never steps back, and rises over the run: the simulated clock `st`. Not strict on purpose
-    (G-044 review): `st` is float32 Time.time, so after hours of uptime two fast frames can share
-    one value (MotionOps keeps its own clock in a double for the same reason). A held row breaks
-    no crossing, which interpolates on x; a step back would."""
+    """Never steps back, and rises over the run: the simulated clock `st`. Not strict on purpose:
+    `st` is float32 Time.time, so after hours of uptime two fast frames can share one value
+    (MotionOps keeps its own clock in a double for the same reason). A held row breaks no
+    crossing, which interpolates on x; a step back would."""
     steady = all(clock[i] >= clock[i - 1] for i in range(1, len(clock)))
     return steady and clock[-1] > clock[0]
 
@@ -2602,18 +2598,18 @@ def _advances(clock: list[float]) -> bool:
 def trace_csv_summary(text: str) -> dict[str, Any]:
     """What a trace CSV shows: rows, the source's x peak-to-peak and period (upward crossings of
     its mid-line), its largest off-axis excursion, whether each clock moves forward, and the
-    target's lag behind the source in rows. An unreadable figure is None, never 0 (the archived
-    ledger: a reader that failed must not look like a legitimate zero). A file without the `st`
-    column is unreadable as a whole: nothing falls back to the wall clock.
+    target's lag behind the source in rows. An unreadable figure is None, never 0: a reader that
+    failed must not look like a real zero. A file without the `st` column is unreadable as a
+    whole: nothing falls back to the wall clock.
 
-    G-044: the period is measured on `st`, the SIMULATED clock, because that is the clock
+    The period is measured on `st`, the SIMULATED clock, because that is the clock
     vam_core_motion's sine runs on (MotionOps advances it by Time.fixedDeltaTime per physics tick)
     and `st` is Time.time (FrameTraceOps). `t` is the wall clock. With VaM's desktop defaults
     (physics 72 Hz, at most 2 steps a rendered frame) the simulation falls behind it below 36 fps,
-    and a 1 Hz sine measured on `t` came out 1.157 s and 1.176 s live at ~31 fps. Reported beside
-    it as context, not graded: that wall-clock period, `physicsSpeed` (simulated seconds per wall
-    second over the run, the figure vam_health.runtime gives the same name) and `simSeconds` (the
-    simulated time the run covered)."""
+    so a 1 Hz sine measured on `t` at 31 fps reads about 1.17 s. Reported beside it as context, not
+    graded: that wall-clock period, `physicsSpeed` (simulated seconds per wall second over the run,
+    the figure vam_health.runtime gives the same name) and `simSeconds` (the simulated time the run
+    covered)."""
     rows = list(csv.DictReader(io.StringIO(text)))
     out: dict[str, Any] = {
         "rows": len(rows),
@@ -2655,16 +2651,15 @@ def trace_csv_summary(text: str) -> dict[str, Any]:
 
 
 #: How many periods the MOTION must run (its own `elapsed`, not the trace's span, which also holds
-#: the rest rows: review round 4) for the period to be graded at all (G-044 review). The period is
-#: read from upward crossings; the sine starts at its centre, so the first one counted is at 1
-#: period and the second at 2, and a quarter period more makes sure the second is in. The run
-#: lasts TRACE_SIM_S of simulated time when it can, so only a VaM below TRACE_SIM_S /
-#: TRACE_MAX_WALL_S (0.2) of real time is cut short by the wall cap, and only below ~0.11 does
-#: that leave under 2.25 periods.
+#: the rest rows) for the period to be graded at all. The period is read from upward crossings; the
+#: sine starts at its centre, so the first one counted is at 1 period and the second at 2, and a
+#: quarter period more makes sure the second is in. The run lasts TRACE_SIM_S of simulated time when
+#: it can, so only a VaM below TRACE_SIM_S / TRACE_MAX_WALL_S (0.2) of real time is cut short by the
+#: wall cap, and only below ~0.11 does that leave under 2.25 periods.
 TRACE_MIN_PERIODS = 2.25
 #: How many periods the motion must run for the sine's whole peak-to-peak to show: its crest is
-#: at a quarter period and its trough at three quarters (review round 4). A capped run shorter
-#: than that is held to what the sine must have shown by then (`_p2p_judged`, review round 5).
+#: at a quarter period and its trough at three quarters. A capped run shorter than that is held to
+#: what the sine must have shown by then (`_p2p_judged`).
 TRACE_P2P_PERIODS = 0.75
 TRACE_CREST_PERIODS = 0.25
 #: The poll count that goes with TRACE_MAX_WALL_S: a second cap for a clock that does not move
@@ -2681,8 +2676,8 @@ def _p2p_judged(p2p: float | None, ran_periods: float | None) -> bool:
     """Whether the source's x peak-to-peak is what the commanded sine must have shown after the
     motion ran `ran_periods` periods: all of 2 x amplitude from TRACE_P2P_PERIODS on. Before that
     (only a capped, very slow run gets here) at least the amplitude once the crest has shown, and
-    never more than 2 x amplitude (review round 5): a flat or oversized source is a defect however
-    short the run. The trace's tail after the last poll only adds swing, never removes it."""
+    never more than 2 x amplitude: a flat or oversized source is a defect however short the run.
+    The trace's tail after the last poll only adds swing, never removes it."""
     if p2p is None or ran_periods is None:
         return False
     amp = TRACE_MOTION["amplitude"]
@@ -2695,13 +2690,12 @@ def _p2p_judged(p2p: float | None, ran_periods: float | None) -> bool:
 def _trace_cannot_grade(summary: dict[str, Any], motion_elapsed: float | None) -> str | None:
     """Why a readable trace cannot be graded (it covered too little simulated time), or None.
     The caller asks only when every other clause passed AND the run ended on the wall cap with
-    the motion still running (review round 3): a motion that stopped early, or a trace whose
-    simulated span disagrees with the motion's own `elapsed` either way (review round 5), is a
-    defect, never "VaM ran too slow". An unreadable trace is not "cannot grade" either: it fails
-    as unreadable. The need is judged on the motion's own `elapsed` (review round 4):
-    `simSeconds` also counts the rest rows before the motion starts (one round trip), so it is the
-    trace's span, reported as context. The reason does not repeat the verdict: the key that holds
-    it, and the console line, say it."""
+    the motion still running: a motion that stopped early, or a trace whose simulated span
+    disagrees with the motion's own `elapsed` either way, is a defect, never "VaM ran too slow".
+    An unreadable trace is not "cannot grade" either: it fails as unreadable. The need is judged
+    on the motion's own `elapsed`: `simSeconds` also counts the rest rows before the motion starts
+    (one round trip), so it is the trace's span, reported as context. The reason does not repeat
+    the verdict: the key that holds it, and the console line, say it."""
     need = TRACE_MIN_PERIODS / TRACE_MOTION["hz"]
     if motion_elapsed is None or motion_elapsed >= need:
         return None
@@ -2718,27 +2712,26 @@ def _trace_cannot_grade(summary: dict[str, Any], motion_elapsed: float | None) -
 
 @covers("vam_core_frames")
 async def check_frames_trace(call: Call, ctx: dict[str, Any]) -> dict:
-    """G-036: trace the smoke Cube's root against its body while vam_core_motion drives the root
-    along x with a known sine, and recover the sine from the CSV: peak-to-peak 2 x amplitude,
-    period 1/hz on the simulated clock `st` (the motion's own; G-044), nothing off the axis, t
-    rising and st advancing. The run lasts until the motion's own `elapsed` reaches TRACE_SIM_S
-    simulated seconds (capped at TRACE_MAX_WALL_S of wall time); a motion that stops before that
-    fails the check, with its last status (and stopReason) in the evidence, and so does a trace
-    that ended itself (its stop's stopReason is not "stopped", or it lost an endpoint). The
-    trace's simulated span must agree with the motion's `elapsed` both ways (simAgrees): it
-    covers it (a trace that lost rows, or an `st` that under-reports, does not) and exceeds it by
-    no more than the wall time the harness measured outside the kept reading (an `elapsed` that
-    under-reports, or a driver that never ticks, does). That time is the trace's start to the
-    motion's plus the start of the poll whose `elapsed` is kept to the stop, so the evidence's
-    `outsidePollsWallS` includes any failed polls after that one. The summary also reports the
-    wall-clock period, physicsSpeed and simSeconds, so a run where VaM ran slow says so. A run
-    the wall cap cut short of TRACE_MIN_PERIODS of motion while the motion was still running,
-    with nothing else it could judge wrong and no period read wrong, CANNOT be graded:
-    `gradeable` false, a result and not a failure (AGENTS evidence rule 8); under
-    TRACE_P2P_PERIODS its peak-to-peak is held to what the sine must have shown by then. The
-    trace's first pose must match get_transform's reading of the same controller taken just
-    before (an independent reader). The trace starts BEFORE the motion so that first pose is
-    still the rest pose. Both runs are stopped in a finally."""
+    """Trace the smoke Cube's root against its body while vam_core_motion drives the root along x
+    with a known sine, and recover the sine from the CSV: peak-to-peak 2 x amplitude, period 1/hz on
+    the simulated clock `st` (the motion's own), nothing off the axis, t rising and st advancing.
+    The run lasts until the motion's own `elapsed` reaches TRACE_SIM_S simulated seconds (capped at
+    TRACE_MAX_WALL_S of wall time); a motion that stops before that fails the check, with its last
+    status (and stopReason) in the evidence, and so does a trace that ended itself (its stop's
+    stopReason is not "stopped", or it lost an endpoint). The trace's simulated span must agree with
+    the motion's `elapsed` both ways (simAgrees): it covers it (a trace that lost rows, or an `st`
+    that under-reports, does not) and exceeds it by no more than the wall time the harness measured
+    outside the kept reading (an `elapsed` that under-reports, or a driver that never ticks, does).
+    That time is the trace's start to the motion's plus the start of the poll whose `elapsed` is
+    kept to the stop, so the evidence's `outsidePollsWallS` includes any failed polls after that
+    one. The summary also reports the wall-clock period, physicsSpeed and simSeconds, so a run where
+    VaM ran slow says so. A run the wall cap cut short of TRACE_MIN_PERIODS of motion while the
+    motion was still running, with nothing else it could judge wrong and no period read wrong,
+    CANNOT be graded: `gradeable` false, a result and not a failure; under TRACE_P2P_PERIODS its
+    peak-to-peak is held to what the sine must have shown by then. The trace's first pose must match
+    get_transform's reading of the same controller taken just before (an independent reader). The
+    trace starts BEFORE the motion so that first pose is still the rest pose. Both runs are stopped
+    in a finally."""
     cube = _smoke_atom(ctx)
     if not cube:
         return _no_atom("frames trace")
@@ -2754,8 +2747,8 @@ async def check_frames_trace(call: Call, ctx: dict[str, Any]) -> dict:
     stop_err, stopped, polls, motion_elapsed = True, None, 0, None
     last_motion: Any = None
     end = END_NOT_STARTED
-    # The wall cap counts from before the trace starts (review round 5), so the trace's own
-    # maxSeconds, counted from its start, always has the whole headroom after the cap.
+    # The wall cap counts from before the trace starts, so the trace's own maxSeconds, counted from
+    # its start, always has the whole headroom after the cap.
     t_start = clock()
     deadline = t_start + TRACE_MAX_WALL_S
     t_motion = t_read = t_stop = t_start
@@ -2801,8 +2794,8 @@ async def check_frames_trace(call: Call, ctx: dict[str, Any]) -> dict:
             elapsed = _num(motion, "elapsed")
             if elapsed is not None:
                 motion_elapsed = elapsed
-                # The poll whose reading is kept began here; the tail is measured from it
-                # (review round 6), so polls that erred after it count as outside time.
+                # The poll whose reading is kept began here; the tail is measured from it, so polls
+                # that erred after it count as outside time.
                 t_read = now
             if elapsed is not None and elapsed >= TRACE_SIM_S:
                 end = END_REACHED
@@ -2815,8 +2808,8 @@ async def check_frames_trace(call: Call, ctx: dict[str, Any]) -> dict:
         t_stop = clock()
         await call("vam_core_motion", {"mode": "stop"})
     # The wall time the trace ran outside the motion's kept reading: its start to the motion's,
-    # and the start of the poll whose `elapsed` is kept to the stop (review rounds 5 and 6).
-    # Measured, so a stall or a run of failed polls there widens the allowance by itself.
+    # and the start of the poll whose `elapsed` is kept to the stop. Measured, so a stall or a run
+    # of failed polls there widens the allowance by itself.
     outside = (t_motion - t_start) + (t_stop - t_read)
     if not m_err:
         await _await_restore(call, sleep)
@@ -2829,9 +2822,9 @@ async def check_frames_trace(call: Call, ctx: dict[str, Any]) -> dict:
         summary = trace_csv_summary(Path(path).read_text(encoding="utf-8"))
     p2p, period, off = summary.get("sxPeakToPeak"), summary.get("periodS"), summary.get("offAxisM")
     span, speed = summary.get("simSeconds"), summary.get("physicsSpeed")
-    # The trace and the motion agree on how much simulated time passed (reviews rounds 3 and 5):
-    # the span covers the motion's run (it starts before it and stops after the kept reading),
-    # and exceeds it only by the time outside that reading, which is at most that much wall time.
+    # The trace and the motion agree on how much simulated time passed: the span covers the motion's
+    # run (it starts before it and stops after the kept reading), and exceeds it only by the time
+    # outside that reading, which is at most that much wall time.
     beyond = outside * max(1.0, speed if speed is not None else 1.0)
     sim_agrees = (
         motion_elapsed is not None
@@ -2846,7 +2839,7 @@ async def check_frames_trace(call: Call, ctx: dict[str, Any]) -> dict:
         and not m_err
         and not stop_err
         # The harness's stop ended the trace, not a cap, a capacity, an error or a lost endpoint
-        # (FrameOps / FrameTraceOps; review round 4): a run that ended itself is a defect.
+        # (FrameOps / FrameTraceOps): a run that ended itself is a defect.
         and isinstance(stopped, dict)
         and str(stopped.get("stopReason", "")) == "stopped"
         and "lost" not in trace
@@ -2867,18 +2860,16 @@ async def check_frames_trace(call: Call, ctx: dict[str, Any]) -> dict:
     # there it is held to the whole 2 x amplitude.
     period_ok = period is not None and abs(period - 1.0 / TRACE_MOTION["hz"]) < TRACE_PERIOD_TOL_S
     passed = others and period_ok
-    # A period that WAS read and is wrong is a defect, however short the run (review round 6):
-    # from TRACE_P2P_PERIODS on the mid-line is right, so a correct sine's crossings read ~1/hz
-    # even from one period's worth. Only a missing period, or a right one from too short a run,
-    # can be CANNOT GRADE.
+    # A period that WAS read and is wrong is a defect, however short the run: from
+    # TRACE_P2P_PERIODS on the mid-line is right, so a correct sine's crossings read ~1/hz even
+    # from one period's worth. Only a missing period, or a right one from too short a run, can be
+    # CANNOT GRADE.
     period_unjudged = period is None or period_ok
-    # Pre-registered null outcome (AGENTS evidence rule 8): a result, not a failure, so it is
-    # `gradeable` false and does not fail the run (run_verdict). Only when nothing else failed
-    # and the wall cap, not the motion, ended a run still short of TRACE_SIM_S: a real defect
-    # never reads as "VaM ran too slow" (review rounds 2, 3 and 6). `end == END_CAP` is belt and
-    # braces, so the sweep has no mutant for it (one would be equivalent): `others` already rules
-    # out a stopped motion and one that never started, and a run that reached TRACE_SIM_S ran
-    # more than TRACE_MIN_PERIODS.
+    # A run too short to grade is a result, not a failure, so it is `gradeable` false and does not
+    # fail the run (run_verdict). Only when nothing else failed and the wall cap, not the motion,
+    # ended a run still short of TRACE_SIM_S: a real defect never reads as "VaM ran too slow".
+    # `end == END_CAP` only states that: `others` already rules out a stopped motion and one that
+    # never started, and a run that reached TRACE_SIM_S ran more than TRACE_MIN_PERIODS.
     cannot_grade = (
         _trace_cannot_grade(summary, motion_elapsed)
         if others and period_unjudged and end == END_CAP
@@ -2910,10 +2901,10 @@ async def check_frames_trace(call: Call, ctx: dict[str, Any]) -> dict:
     return result
 
 
-#: The sampling family in run order (needs the smoke Cube and running physics). G-036: the trace
-#: check drives the Cube too.
+#: The sampling family in run order (needs the smoke Cube and running physics; both checks drive
+#: the Cube).
 SAMPLING_CHECKS = [check_sampling, check_frames_trace]
-#: Spec 2026-11-20 frame-stats: needs no atom and no running physics, so a family of its own.
+#: Needs no atom and no running physics, so a family of its own.
 FRAMES_CHECKS = [check_frames]
 
 
@@ -2944,18 +2935,18 @@ async def check_remove_atom(call: Call, ctx: dict[str, Any]) -> dict:
 
 # --- content family: the index, packages, wearing, morphs and looks ------------------------------
 #
-# Grounded live 2026-11-16 (tests/fixtures/smoke/live-shapes-content.json); reworked
-# after review (vam-mcp-content-review-2026-11-16.md). Runs on the smoke Person, in WHATEVER scene
-# the user has open (beside their own Persons), before the smoke Person is removed. wear_item
-# refuses a stock item name (it needs a full addressed path), so the item is a PACKAGED clothing
-# item of the smoke Person's gender (read from its character) from vam_find_content -- only one
-# whose package FILE on disk holds it (the .var zip is the independent observer) and that needs no
-# mount, so no user package state changes. Worn-ness is judged by the Person's own `clothing:<uid>`
-# toggle on the geometry storable (get_param), which exists only once the item is in that Person's
-# catalog, and by worn_items. Every mount_package names the smoke Person, so no other Person's
-# catalog is rebuilt, and never names a path its installed package lacks (that makes the bridge
-# re-register the user's package). Everything put on is taken off, every morph is put back, and the
-# look preset (a timestamped name, refused if it exists) is deleted with any thumbnail beside it.
+# Runs on the smoke Person, before it is removed, in VaM's New scene (with --no-scene, in whatever
+# scene is open, beside its own Persons). Reply shapes:
+# tests/fixtures/smoke/live-shapes-content.json. wear_item refuses a stock item name (it needs a
+# full addressed path), so the item is a PACKAGED clothing item of the smoke Person's gender (read
+# from its character) from vam_find_content -- only one whose package FILE on disk holds it (the
+# .var zip is the independent observer) and that needs no mount, so no user package state changes.
+# Worn-ness is judged by the Person's own `clothing:<uid>` toggle on the geometry storable
+# (get_param), which exists only once the item is in that Person's catalog, and by worn_items. Every
+# mount_package names the smoke Person, so no other Person's catalog is rebuilt, and never names a
+# path its installed package lacks (that makes the bridge re-register the user's package).
+# Everything put on is taken off, every morph is put back, and the look preset (a timestamped name,
+# refused if it exists) is deleted with any thumbnail beside it.
 
 #: A search no installed item can match: vam_find_content must find nothing.
 NO_SUCH_CONTENT = "zz-no-such-smoke-content-qx"
@@ -2971,14 +2962,14 @@ MORPH_STEP = 0.5
 PRESET_READS = 10
 #: Pages of describe_package to read before calling the listing endless.
 DESCRIBE_PAGES = 100
-#: A first wear can take ~15 s to load the mesh (live); wear_item suggests 30.
+#: A first wear can take ~15 s to load the mesh; wear_item suggests 30.
 WEAR_TIMEOUT_S = 30
 APPEARANCE_DIR = "Custom/Atom/Person/Appearance"
 
 
 def _var_file(ctx: dict[str, Any], package: str) -> Path | None:
     """The package's .var under AddonPackages (any depth); None when it is not there. The name is
-    matched literally: package names can hold glob characters ("Nial.[Scenes]_...")."""
+    matched literally: package names can hold glob characters ("Creator.[Scenes]_Pack")."""
     cache = ctx.setdefault("var_files", {})
     if package not in cache:
         root = _file(ctx, "AddonPackages")
@@ -3395,7 +3386,7 @@ async def check_look_round_trip(call: Call, ctx: dict[str, Any]) -> dict:
             save = got["save"] if isinstance(got["save"], dict) else {}
             if not errors["save"] and save.get("preset") == rel and set(clothing) <= saved_ids:
                 # includeNonReal: the item put on can be a decal-like "non-real" clothing item,
-                # which the strip otherwise leaves on (live). Safe: it is the smoke Person.
+                # which the strip otherwise leaves on. Safe: it is the smoke Person.
                 errors["strip"], got["strip"] = await call(
                     "vam_core_wear",
                     {
@@ -3406,7 +3397,7 @@ async def check_look_round_trip(call: Call, ctx: dict[str, Any]) -> dict:
                     },
                 )
                 strip = got["strip"] if isinstance(got["strip"], dict) else {}
-                kept = {  # locked: stays on. Live, each row is an object {uid, ...}.
+                kept = {  # locked: stays on. In a real reply each row is an object {uid, ...}.
                     str(row.get("uid")) if isinstance(row, dict) else str(row)
                     for row in strip.get("stillWorn") or []
                 }
@@ -3449,9 +3440,9 @@ async def check_look_round_trip(call: Call, ctx: dict[str, Any]) -> dict:
 
 @covers("vam_core_overwrite_look", "vam_core_overwrite_look_commit")
 async def check_overwrite_look(call: Call, ctx: dict[str, Any]) -> dict:
-    """Refusal audit phase 6b (#63): save a smoke look, then replace it through the two-call
-    overwrite: the reply's movedAside must exist under Saves/vam_mcp/replaced/ holding the OLD
-    file's bytes, and the preset must be rewritten. Both files are deleted in a finally."""
+    """Save a smoke look, then replace it through the two-call overwrite: the reply's movedAside
+    must exist under Saves/vam_mcp/replaced/ holding the OLD file's bytes, and the preset must be
+    rewritten. Both files are deleted in a finally."""
     person = _smoke_person(ctx)
     if not person:
         return _no_person("overwrite_look")
@@ -3506,26 +3497,26 @@ CONTENT_CHECKS = [
 
 # --- plugins family: add, list, keybindings, reload, remove --------------------------------------
 #
-# Grounded live 2026-11-16 (tests/fixtures/smoke/live-shapes-plugins.json). The harness
-# installs its OWN plugin -- tests/fixtures/vam/VamMcpSmokePlugin.cs, copied to PLUGIN_DIR with its
-# build number filled in -- and hosts it on the smoke Cube, so nothing of the user's is loaded or
-# changed. A plugin is judged by its own param read through get_param: the param's NAME carries the
-# build, so a reload is proven by the new name appearing and the old one going -- read before the
-# reload too, so the reload (not the file write) is what swapped it. The keybinding is judged by
-# the count it bumps. PLUGIN_DIR is ours: a folder there holding anything else is never touched,
-# and the remove check deletes our file and the folder at the end, after removing the plugin, even
-# when an earlier check failed or raised. (An interrupted run -- Ctrl-C -- leaves the plugin on the
-# smoke Cube and the folder behind, as it leaves the Cube itself; the next run reuses the folder.)
-# The deliberately broken source puts ONE compile error for VamMcpSmokePlugin.cs in VaM's log, and
-# the vam_log check has the plugin write one "vam_mcp smoke log <random>" line to each of VaM's
-# Message Log and Error Log (the plugin's own smokeLog / smokeLogError actions).
+# Reply shapes: tests/fixtures/smoke/live-shapes-plugins.json. The harness installs its OWN plugin
+# -- tests/fixtures/vam/VamMcpSmokePlugin.cs, copied to PLUGIN_DIR with its build number filled in
+# -- and hosts it on the smoke Cube, so nothing of the user's is loaded or changed. A plugin is
+# judged by its own param read through get_param: the param's NAME carries the build, so a reload is
+# proven by the new name appearing and the old one going -- read before the reload too, so the
+# reload (not the file write) is what swapped it. The keybinding is judged by the count it bumps.
+# PLUGIN_DIR is ours: a folder there holding anything else is never touched, and the remove check
+# deletes our file and the folder at the end, after removing the plugin, even when an earlier check
+# failed or raised. (An interrupted run -- Ctrl-C -- leaves the plugin on the smoke Cube and the
+# folder behind, as it leaves the Cube itself; the next run reuses the folder.) The deliberately
+# broken source puts ONE compile error for VamMcpSmokePlugin.cs in VaM's log, and the vam_log check
+# has the plugin write one "vam_mcp smoke log <random>" line to each of VaM's Message Log and Error
+# Log (the plugin's own smokeLog / smokeLogError actions).
 
 PLUGIN_DIR = "Custom/Scripts/vam_mcp_smoke"
 PLUGIN_FILE = "VamMcpSmokePlugin.cs"
 PLUGIN_URL = f"{PLUGIN_DIR}/{PLUGIN_FILE}"
 #: The fixture source, valid C# as committed; BUILD_LINE in it is replaced by the build number.
 PLUGIN_SOURCE = Path(__file__).resolve().parents[1] / "tests" / "fixtures" / "vam" / PLUGIN_FILE
-#: The plugin's storable is "<plugin uid>" + this (live: plugin#0_VamMcpSmoke.VamMcpSmokePlugin).
+#: The plugin's storable is "<plugin uid>" + this (e.g. plugin#0_VamMcpSmoke.VamMcpSmokePlugin).
 PLUGIN_STORABLE_SUFFIX = "_VamMcpSmoke.VamMcpSmokePlugin"
 #: The one command the plugin publishes through the Keybindings protocol.
 PLUGIN_COMMAND = "vam_mcp smoke bump"
@@ -3634,8 +3625,9 @@ async def check_add_plugin(call: Call, ctx: dict[str, Any]) -> dict:
     )
     uid = str(action.get("uid") or "") if isinstance(action, dict) and not err else ""
     after = await _plugin_rows(call, atom)
-    # A failed add can still leave an entry (live: "entry was created but no script controller
-    # appeared", its uid only in the error): find it by our URL, so the remove check cleans it up.
+    # A failed add can still leave an entry (the bridge says "entry was created but no script
+    # controller appeared", its uid only in the error): find it by our URL, so the remove check
+    # cleans it up.
     ours = [r for r in after or [] if r.get("url") == PLUGIN_URL]
     cleanup_uid = uid or (str(ours[0].get("uid") or "") if len(ours) == 1 else "")
     if cleanup_uid:
@@ -3910,12 +3902,12 @@ PLUGIN_CHECKS = [
 
 # --- ui family: plugin panels, widgets, scrolling, the file dialog, scene buttons ----------------
 #
-# Grounded live 2026-11-16 (tests/fixtures/smoke/live-shapes-ui.json). The harness
-# installs the repo's UI fixture plugin (tests/fixtures/vam/VamMcpUiFixture.cs) into UI_DIR and
-# hosts it on the smoke Cube at ATOM scope: a session-scope plugin's panel stays hidden on a profile
-# with BrowserAssist (scripts/ui_live.py). Every tool is judged by an independent reader -- the
-# panel by get_state.openPanels, a click or a set by get_param on the fixture's own params, the file
-# dialog by get_state.fileBrowserOpen, a scene button by the count its authored trigger bumps. Only
+# Reply shapes: tests/fixtures/smoke/live-shapes-ui.json. The harness installs the repo's UI fixture
+# plugin (tests/fixtures/vam/VamMcpUiFixture.cs) into UI_DIR and hosts it on the smoke Cube at ATOM
+# scope: another session plugin, such as BrowserAssist, can keep a session-scope plugin's panel
+# hidden (scripts/ui_live.py). Every tool is judged by an independent reader -- the panel by
+# get_state.openPanels, a click or a set by get_param on the fixture's own params, the file dialog
+# by get_state.fileBrowserOpen, a scene button by the count its authored trigger bumps. Only
 # ui_scroll has no second reader: it is judged by its read-back moving between, and agreeing across,
 # three modes. UI_DIR is ours (anything else there is never touched); the last check removes the
 # UIButton atom, the plugin and the folder in a finally. The file dialog is always cancelled in a
@@ -4377,8 +4369,8 @@ UI_CHECKS = [check_ui_panel, check_ui_click_set, check_ui_scroll, check_ui_file,
 
 # --- misc family: audio_info, command, add_light_rig (vam_log runs in the plugins family) ---------
 #
-# Grounded live 2026-11-16 (tests/fixtures/smoke/live-shapes-misc.json). Each is judged
-# by a reader other than its own reply:
+# Reply shapes: tests/fixtures/smoke/live-shapes-misc.json. Each is judged by a reader other than
+# its own reply:
 #   audio_info -- the smoke Person's head-audio PITCH set through set_param must read back through
 #     audio_info, then is put back. Pitch, not volume, and nothing is ever played.
 #   command -- get_state for the selection, hidden atoms and the physics hold (frozen while held,
@@ -4386,7 +4378,7 @@ UI_CHECKS = [check_ui_panel, check_ui_click_set, check_ui_scroll, check_ui_file,
 #     parent's move, and stops following once the parent is cleared. exit_isolate_edit has no
 #     reader beyond its own reply (nothing is isolated, and get_state does not show isolation).
 #   add_light_rig -- the rendered frame: the smoke Cube parked where the scene's lights do not
-#     reach gets brighter under the rig, while empty space beside it stays black; each light is
+#     reach gets brighter under the rig, and falls back with the rig's lights off; each light is
 #     listed as an InvisibleLight and reads ForcePixel. Lights, camera and Cube are put back.
 # Everything these change is put back in a finally (selection, hidden atoms, names, parents, the
 # Cube's place, the pitch, the camera), and atoms they add are removed and read back as gone --
@@ -4403,10 +4395,10 @@ RENAMED_CUBE = "SmokeCubeRenamed"
 PARENT_CUBE = "SmokeParentCube"
 PARENT_AT = (4.0, 1.0, 2.0)
 PARENT_SHIFT = (0.5, 0.0, 0.0)
-#: How far a child may stray from its parent's move. Live, a Cube parented to another Cube
-#: wobbles a few cm as physics settles (one probe drifted ~0.2 m while parented), so the child is
-#: read right before and right after each parent move, after PARENT_SETTLE_S, and judged by its
-#: displacement ALONG the move: about PARENT_SHIFT while parented, about nothing once cleared.
+#: How far a child may stray from its parent's move. A Cube parented to another Cube wobbles a few
+#: cm as physics settles (one probe drifted ~0.2 m while parented), so the child is read right
+#: before and right after each parent move, after PARENT_SETTLE_S, and judged by its displacement
+#: ALONG the move: about PARENT_SHIFT while parented, about nothing once cleared.
 FOLLOW_TOLERANCE_M = 0.1
 PARENT_SETTLE_S = 1.0
 #: Where a Cube put back must be, this closely.
@@ -4419,7 +4411,7 @@ RESET_POLLS = 15
 DARK_AT = (6.0, 1.0, 6.0)
 DARK_FROM = (6.0, 1.0, 7.5)
 LIGHT_PREFIX = "SmokeLight"
-#: The parked Cube must get at least this much brighter under the rig (live 0.187 -> 0.316).
+#: The parked Cube must get at least this much brighter under the rig (one run: 0.13).
 LIT_RISE = 0.05
 #: Every atom the misc checks add or rename starts with this, so ONE keyword listing (list_atoms
 #: is paged, and a big user scene can push the smoke atoms off its first page) sees them all.
@@ -4591,8 +4583,8 @@ async def _ui_row(call: Call, label: str) -> dict | None:
 
 @covers("vam_core_ui_tree")
 async def check_ui_refuses_network_toggle(call: Call, _ctx: dict[str, Any]) -> dict:
-    """VaM's plugin network-access toggle (Preferences > Security) is refused by the UI tools, by
-    name and place with no reflection: ui_set on it must be an error and the toggle must read the
+    """VaM's plugin network-access toggle (Preferences > Security) is refused by the UI tools, which
+    know it by its label and its place: ui_set on it must be an error and the toggle must read the
     same after. The Security sub-tab selector (a toggle labelled "Security") is set first, as it
     only switches the tab and must stay settable. Needs the preferences panel open."""
     row = await _ui_row(call, NETWORK_LABEL)
@@ -4767,7 +4759,7 @@ async def check_command_parent(call: Call, ctx: dict[str, Any]) -> dict:
         # A taken id is adjusted by add_atom: then this is not the Cube the check meant to add.
         errors["adjusted"] = parent != PARENT_CUBE
         # No settle here on purpose: an agent parents straight after adding, and add_atom must not
-        # reply before the new atom's body has arrived (bug B3 dragged the child 3.2 m).
+        # reply before the new atom's body has arrived, or the parenting drags the child metres off.
         got["childStart"] = await _listed_position(call, atom)
         parented = True  # before the call: a set_parent that raises after applying is undone
         errors["parent"], _ = await call(
@@ -4969,13 +4961,12 @@ MISC_CUBE_CHECKS = [check_command_select, check_command_parent, check_add_light_
 
 # --- scene family: save, overwrite, checkpoint/restore, freeze, mode, load, diagnose/repair -------
 #
-# Grounded live 2026-11-16 (tests/fixtures/smoke/live-shapes-scene.json); reworked after
-# the independent review (vam-mcp-scene-review-2026-11-16.md). These REPLACE the open scene, so:
-#   1. check_user_scene_saved runs FIRST in the whole run, before anything changes the scene. It
-#      records the open scene's name, mode and freeze, saves a copy under a NEW timestamped name in
-#      USER_COPY_DIR and checks that copy holds every atom listed. Without a good copy nothing is
-#      ever replaced. The copy is NEVER deleted (by this run or any later one): it is the user's.
-#      check_new_scene_first then opens VaM's New scene for every later family (G-044).
+# Reply shapes: tests/fixtures/smoke/live-shapes-scene.json. These REPLACE the open scene, so:
+#   1. check_user_scene_saved runs before anything changes the scene. It records the open scene's
+#      name, mode and freeze, saves a copy under a NEW timestamped name in USER_COPY_DIR and checks
+#      that copy holds every atom listed. Without a good copy nothing is ever replaced. The copy is
+#      NEVER deleted (by this run or any later one): it is the user's. check_new_scene_first then
+#      opens VaM's New scene for every later family.
 #   2. The scene family runs LAST and works on VaM's New scene plus one Cube, never the user's own
 #      content: diagnose then judges a scene we built, not the user's dependencies.
 #   3. check_put_back_user_scene is the very last check. It runs whenever anything was replaced,
@@ -5097,7 +5088,7 @@ def _same_scene(a: Any, b: str) -> bool:
     return str(a or "").replace("\\", "/").casefold() == b.replace("\\", "/").casefold()
 
 
-#: G-044: a Cube added to the open scene just before the New scene loads, so the load is judged by
+#: A Cube added to the open scene just before the New scene loads, so the load is judged by
 #: a transition (the marker gone) and not only by its own reply. Below the floor, out of sight.
 NEW_SCENE_MARKER = "SmokeNewSceneMarker"
 NEW_SCENE_MARKER_AT = (0.0, -2.0, 0.0)
@@ -5105,7 +5096,7 @@ NEW_SCENE_MARKER_AT = (0.0, -2.0, 0.0)
 
 @covers("vam_core_save", modes={"vam_core_save": ("scene",)})
 async def check_user_scene_saved(call: Call, ctx: dict[str, Any]) -> dict:
-    """FIRST: record the open scene's name, mode and freeze, and save a copy of it under a new
+    """Before any change: record the open scene's name, mode and freeze, and save a copy under a new
     name. The copy must hold every atom VaM lists, and its save must report nothing dropped. Only
     then may a later check replace the open scene."""
     _, state = await call("vam_core_get_state", {})
@@ -5117,8 +5108,8 @@ async def check_user_scene_saved(call: Call, ctx: dict[str, Any]) -> dict:
     }
     leftover = sorted({SCENE_CUBE, NEW_SCENE_MARKER} & set(atoms))
     if leftover:
-        # A marker too (G-044 review): saved into this copy, it would stop the New scene and come
-        # back with every put-back, run after run.
+        # A marker too: saved into this copy, it would stop the New scene and come back with every
+        # put-back, run after run.
         return _check(
             "the user's scene saved first",
             sorted(atoms),
@@ -5162,24 +5153,22 @@ async def check_user_scene_saved(call: Call, ctx: dict[str, Any]) -> dict:
 
 @covers("vam_core_load_scene", "vam_core_load_scene_commit")
 async def check_new_scene_first(call: Call, ctx: dict[str, Any]) -> dict:
-    """SECOND, right after the user's copy: open VaM's New scene, so every later check runs on
-    the scene it is placed for.
+    """Right after the user's copy: open VaM's New scene, so every later check runs on the scene
+    it is placed for.
 
-    G-044, why the harness does this itself rather than asking for the New scene in the usage:
-    the posing family puts a Person beside the New scene's own (PERSON_AT, a clear spot there),
-    the capture family aims at an empty spot of it and the light check parks the Cube out of
-    reach of its lights. Run live on a loaded scene, add_person found "the spot is not clear" and
-    the Person checks after it cascaded (G-044 report). The run already saves the user's scene
-    first and loads it back last, so opening the New scene costs one load (~11 s live: waitedSec
-    9.1 + uidSettleSec 1.9, docs/evidence/live-smoke-2026-11-28-g044-before.json) and puts every
-    run on the scene VaM opens as New -- its stock one unless the user changed it. With
-    --no-scene this does not run, and the usage asks for the New scene instead. D-066.
+    The posing family puts a Person beside the New scene's own (PERSON_AT, a clear spot there), the
+    capture family aims at an empty spot of it and the light check parks the Cube out of reach of
+    its lights. On another scene add_person can find "the spot is not clear", and every Person check
+    after it then fails too. The run saves the user's scene first and loads it back last anyway, so
+    opening the New scene costs one load (about 11 s) and puts every run on the scene VaM opens as
+    New -- its stock one unless the user changed it. With --no-scene this does not run, and the
+    usage asks for the New scene instead.
 
     Judged by a transition: a marker Cube is added and listed, the New scene loads (two-call),
     and the marker is then gone, VaM says the load finished and is not loading, and the scene has
     no file name. Nothing is done without the user's copy, or when a marker from an earlier run
     is already there. Whatever the load did, the marker is removed in a finally when it is still
-    listed (AGENTS rule 15): left in the scene, it would be saved into the next run's copy."""
+    listed: left in the scene, it would be saved into the next run's copy."""
     name = "the New scene loaded first"
     if not _user_scene(ctx):
         return _no_user_scene(name)
@@ -5214,7 +5203,7 @@ async def check_new_scene_first(call: Call, ctx: dict[str, Any]) -> dict:
         left = after if after is not None else await _atoms_listing(call, NEW_SCENE_MARKER)
         if left is None or NEW_SCENE_MARKER in left:
             await _remove_atom_two_call(call, NEW_SCENE_MARKER)
-            # Judged by a listing, not by the removal's own reply (AGENTS evidence rule 6).
+            # Judged by a listing, not by the removal's own reply.
             gone = await _atoms_listing(call, NEW_SCENE_MARKER)
             if gone is None:
                 removed = "unknown"
@@ -5388,7 +5377,7 @@ async def check_checkpoint_restore(call: Call, ctx: dict[str, Any]) -> dict:
     )
 
 
-#: Task 13 item 2: where vam_core_audio_import puts its copies (vam_mcp.audio_import.AUDIO_DIR).
+#: Where vam_core_audio_import puts its copies (vam_mcp.audio_import.AUDIO_DIR).
 AUDIO_IMPORT_DIR = "Saves/vam_mcp/audio"
 
 
@@ -5630,9 +5619,8 @@ async def check_load_diagnose_repair(call: Call, ctx: dict[str, Any]) -> dict:
         for p in (sick.get("plugins") or [])
         if isinstance(p, dict) and p.get("url") == STALLED_PLUGIN
     ]
-    # Review of the plugin comparison: VaM keeps an entry for a plugin whose package is missing,
-    # so it is a 'plugins' row whose reason says its file does not exist -- and it is NOT also
-    # reported as declared-but-not-loaded.
+    # VaM keeps an entry for a plugin whose package is missing, so it is a 'plugins' row whose
+    # reason says its file does not exist -- and it is NOT also reported as declared-but-not-loaded.
     passed = (
         not any(errors.values())
         and _load_finished(got["load"])
@@ -5750,8 +5738,7 @@ async def check_put_back_user_scene(call: Call, ctx: dict[str, Any]) -> dict:
     )
 
 
-#: Saved FIRST in the run, before anything changes the scene; then the New scene is opened for
-#: every later check (G-044).
+#: Run before anything changes the scene: the user's copy, then the New scene for every later check.
 SCENE_SETUP = [check_user_scene_saved, check_new_scene_first]
 #: The scene family, run LAST: it replaces the open scene; the put-back is the very last check.
 SCENE_CHECKS = [
@@ -5822,7 +5809,7 @@ CHECKS = [
 
 def checks_for(ctx: dict[str, Any]) -> list[Any]:
     """The checks a run makes: all of them, or with `no_scene` none that saves or replaces the open
-    scene (the user's copy, the scene family and the put-back)."""
+    scene (the user's copy, the New scene, the scene family and the put-back)."""
     if ctx.get("no_scene"):
         skip = {*SCENE_SETUP, *SCENE_CHECKS}
         return [fn for fn in CHECKS if fn not in skip]
@@ -5848,10 +5835,10 @@ async def run_these(call: Call, ctx: dict[str, Any], fns: list[Any]) -> list[dic
 async def run_checks(call: Call, ctx: dict[str, Any]) -> list[dict]:
     """Run every check the context asks for, in order.
 
-    G-044 review: the user's scene is replaced from the New-scene check on, for the whole run, so
-    a run that stops part-way (Ctrl-C, a cancelled task: not an Exception, so run_these does not
-    catch it) still loads their copy back here, and the copy's path is said on stderr as soon as
-    it is saved, before anything is replaced."""
+    The user's scene is replaced from the New-scene check on, for the whole run, so a run that stops
+    part-way (Ctrl-C, a cancelled task: not an Exception, so run_these does not catch it) still
+    loads their copy back here, and the copy's path is said on stderr as soon as it is saved, before
+    anything is replaced."""
     fns = checks_for(ctx)
     results: list[dict] = []
     try:
@@ -5862,13 +5849,12 @@ async def run_checks(call: Call, ctx: dict[str, Any]) -> list[dict]:
     finally:
         put_back = check_put_back_user_scene
         ran = {r.get("fn") for r in results}
-        # `scene_touched` is belt and braces: the put-back returns without loading when it is
-        # unset (and --no-scene never sets it), so a mutant dropping it here is equivalent.
+        # Without `scene_touched` the put-back returns without loading anyway; asking here keeps a
+        # run that replaced nothing from calling it.
         if put_back.__name__ not in ran and ctx.get("scene_touched"):
-            # An aborted run writes no evidence: the outcome is said here (review round 2). A
-            # put-back that raises (the session died) is said too, and swallowed, so the abort's
-            # own error is the one that propagates (review round 3). Only Exception: a second
-            # Ctrl-C during the put-back still stops it.
+            # An aborted run writes no evidence, so the outcome is said here. A put-back that raises
+            # (the session died) is said too, and swallowed, so the abort's own error is the one
+            # that propagates. Only Exception: a second Ctrl-C during the put-back still stops it.
             try:
                 back = await put_back(call, ctx)
                 failure = None if back["passed"] else ""
@@ -5893,9 +5879,9 @@ async def _live(vam_root: str, no_scene: bool = False) -> list[dict]:
     from mcp import ClientSession
     from mcp.client.stdio import StdioServerParameters, stdio_client
 
-    # The WHOLE environment, as `vam-mcp call` passes it (G-032 review): the SDK's default keeps a
-    # few variables only, so VAM_MCP_* set in the shell would reach the CLI check's proxy and not
-    # this one, and the two could attach to different hubs.
+    # The WHOLE environment, as `vam-mcp call` passes it: the SDK's default keeps a few variables
+    # only, so VAM_MCP_* set in the shell would reach the CLI check's proxy and not this one, and
+    # the two could attach to different hubs.
     params = StdioServerParameters(
         command=sys.executable, args=["-m", "vam_mcp"], env=dict(os.environ)
     )
@@ -5921,7 +5907,7 @@ async def _live(vam_root: str, no_scene: bool = False) -> list[dict]:
                 # The lease file as the hub resolves it (doctor.py does the same).
                 "lease_path": os.environ.get(ENV_LEASE_FILE, "").strip() or None,
                 "no_scene": no_scene,
-                # The Hub API read apart from the tool: the hub_resources observer (G-031).
+                # The Hub API read apart from the tool: the hub_resources observer.
                 "hub_api_detail": _hub_api_detail,
             }
             return await run_checks(call, ctx)
@@ -5937,10 +5923,9 @@ async def under_the_lease(
 ) -> list[dict]:
     """Take the lease, run `body`, and release it -- unless the caller already held it.
 
-    Extracted so the sequence is testable with a fake `call` (review of the Task 13 follow-up).
-    G-046 (1): a status that stays unknown (unreadable, an error, no object) stops the run before
-    the acquire, with the lease left exactly as it was: whether the caller held it cannot be told,
-    so neither taking it nor giving it back at the end is safe.
+    A status that stays unknown (unreadable, an error, no object) stops the run before the acquire,
+    with the lease left exactly as it was: whether the caller held it cannot be told, so neither
+    taking it nor giving it back at the end is safe.
     """
     before: Any = None
     for attempt in range(LEASE_STATUS_TRIES):
@@ -5956,15 +5941,12 @@ async def under_the_lease(
             f"the lease was left alone (whether this session holds it is unknown): {before}"
         )
     release = release_after_run(before)
-    lease_err, lease = await call(
-        "vam_lease", {"mode": "acquire", "label": "live smoke suite (P05-5)"}
-    )
+    lease_err, lease = await call("vam_lease", {"mode": "acquire", "label": "live smoke suite"})
     if not lease_granted(lease_err, lease):
         # Without the lease every mutating check fails with lease_held, which would read as a
         # regression. Stop and say why instead.
         raise SystemExit(f"lease not acquired, nothing was run: {lease}")
-    # Everything after the grant is inside the try, so a failure never leaves the lease held
-    # (review I-1).
+    # Everything after the grant is inside the try, so a failure never leaves the lease held.
     try:
         return await body()
     finally:
@@ -5986,9 +5968,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 
 def result_line(r: dict) -> str:
-    """One check's console line. A check that could not be graded says so, with why, and not
-    FAIL (AGENTS evidence rule 8: a cannot-grade is a result, and the prose agrees with the
-    record and the exit code)."""
+    """One check's console line. A check that could not be graded says so, with why, and not FAIL:
+    it is a result, and the line must agree with the record and the exit code."""
     if r.get("passed"):
         return f"PASS {r['check']}"
     if r.get("gradeable", True) is False:
@@ -6005,7 +5986,7 @@ def run_verdict(results: list[dict]) -> dict[str, Any]:
     graded = [r for r in results if r.get("gradeable", True)]
     return {
         "passed": all(r["passed"] for r in graded),
-        # Not `cannotGrade`: in a check's evidence that names its reason (review round 4).
+        # Not `cannotGrade`: in a check's evidence that names its reason.
         "cannotGradeChecks": [r["check"] for r in results if not r.get("gradeable", True)],
     }
 
@@ -6019,10 +6000,10 @@ def main(argv: list[str] | None = None) -> int:
     try:
         results = asyncio.run(_live(args.vam_root, args.no_scene))
     except BaseExceptionGroup as group:
-        # G-046 (5): a stop raised inside the MCP client (the lease checks' SystemExit) arrives
-        # wrapped once per task group -- stdio_client's and ClientSession's, so two deep. Exit
-        # with the first stop's own line, not a group traceback. Anything else in the group is a
-        # real error and propagates unchanged.
+        # A stop raised inside the MCP client (the lease checks' SystemExit) arrives wrapped once
+        # per task group -- stdio_client's and ClientSession's, so two deep. Exit with the first
+        # stop's own line, not a group traceback. Anything else in the group is a real error and
+        # propagates unchanged.
         stops, rest = group.split(SystemExit)
         if stops is None or rest is not None:
             raise
@@ -6043,7 +6024,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     verdict = run_verdict(results)
     doc = {
-        "suite": "live-smoke (P05-5)",
+        "suite": "live-smoke",
         "git_sha": sha,
         # True when scripts/ or src/ had uncommitted changes: the sha then does not name the code.
         "dirty": dirty,
