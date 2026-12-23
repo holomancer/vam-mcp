@@ -30,14 +30,6 @@ DECLARED_INTERNAL: dict[str, str] = {
         "tool). The bridge's SampleOp routes to it; the direct op is the unit tier's seam for the "
         "single reading, and it is off the batch allow-list"
     ),
-    "package_status": (
-        "read-only diagnostic (does VaM resolve this package?) for live-test drivers; no tool "
-        "sends it"
-    ),
-    "unregister_package": (
-        "Test fixture for the dropped-package path; refused unless armed in the plugin's "
-        "config (see ContentOps.cs)"
-    ),
 }
 
 
@@ -46,7 +38,7 @@ def test_the_readers_see_a_plausible_surface() -> None:
     # cases would make both checks below pass vacuously.
     plugin, hub = plugin_ops(), hub_ops()
     assert {"ping", "get_param", "set_param", "batch", "manifests", "ui"} <= plugin
-    assert {"ping", "get_param", "set_param", "batch", "plugin-call", "content-status"} <= hub
+    assert {"ping", "get_param", "set_param", "batch", "plugin-call", "find_morphs"} <= hub
     assert any(op.startswith("vam_adapter_vpb_") for op in plugin)
     assert len(plugin) >= 50 and len(hub) >= 45
 
@@ -79,4 +71,4 @@ def test_the_batchable_reader_ignores_names_that_stand_only_in_comments() -> Non
     ops = batchable_ops()
     assert "transform" not in ops and "engagement" not in ops and "batch" not in ops
     assert {"ping", "get_param", "set_param", "list_body_parts", "joint_limits"} <= set(ops)
-    assert len(ops) == len(set(ops)) == 20
+    assert len(ops) == len(set(ops)) == 19

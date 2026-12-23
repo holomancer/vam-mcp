@@ -10,6 +10,8 @@ release.
 
 ### Changed
 
+- The plugin's hidden developer setting `testing.allowUnregisterPackage` is gone, with the test
+  switch it turned on.
 - Messages and tool descriptions no longer cite internal reference numbers.
 - Many messages and tool descriptions were wrong, vague or pointed at names that don't exist. They now
   say what really happens and which tool to call next. No tool, argument, error code or reply

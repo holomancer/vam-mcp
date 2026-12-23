@@ -337,21 +337,6 @@ namespace VamMcp
             return RefreshPackagesOp(args);
         }
 
-        internal JSONNode T_PackageStatusOp(JSONNode args)
-        {
-            return PackageStatusOp(args);
-        }
-
-        internal JSONNode T_UnregisterPackageOp(JSONNode args)
-        {
-            return UnregisterPackageOp(args);
-        }
-
-        internal string T_LastUnregisterResult
-        {
-            get { return _lastUnregisterResult; }
-        }
-
         internal JSONNode T_DiagnoseSceneOp(JSONNode args)
         {
             return DiagnoseSceneOp(args);

@@ -38,23 +38,6 @@ namespace VamMcp
         ConfigEntry<int> cHeartbeatMs;
         ConfigEntry<int> cMaxOpsPerFrame;
         ConfigEntry<int> cStallMs;
-        ConfigEntry<bool> cAllowUnregisterPackage;
-
-        /// <summary>
-        /// Is the delayed-fire `unregister_package` TEST FIXTURE scheduled?
-        /// </summary>
-        /// <remarks>
-        /// Default FALSE and never an MCP tool. It breaks VaM's package index on purpose, to stage
-        /// the mid-hold catalog drop `wear_item`'s retry exists for.
-        /// <para>
-        /// A PLAIN FIELD MIRRORING THE CONFIG, not the ConfigEntry itself. BepInEx's real
-        /// <c>ConfigEntry&lt;T&gt;</c> has no public one-argument constructor -- only our stub
-        /// does -- so a property that built one would compile in tests and fail to build for VaM.
-        /// The consequence to know: the value is read ONCE at Awake, so editing the config file
-        /// needs a VaM restart to take effect.
-        /// </para>
-        /// </remarks>
-        internal bool AllowUnregisterPackage { get; set; }
 
         volatile bool _running;
         Thread _thread;
@@ -157,13 +140,6 @@ namespace VamMcp
                 "How often (ms) the link checks that the server is still there. Leave as is.")));
             cMaxOpsPerFrame = BindRetrying(() => Config.Bind("bridge", "maxOpsPerFrame", 8, HiddenSetting(
                 "How many requests are handled per frame (at least 1). Leave as is.")));
-            // Its own section, because "testing" is what it is: a fixture that deliberately breaks
-            // VaM's package index so `wear_item`'s drop-retry can be exercised. Off unless
-            // an operator turns it on, and never reachable as an MCP tool.
-            cAllowUnregisterPackage = BindRetrying(() => Config.Bind("testing", "allowUnregisterPackage", false,
-                HiddenSetting("Developer test switch. Leave it off: it removes a package from VaM's "
-                + "index on purpose and can break the open scene.")));
-            AllowUnregisterPackage = cAllowUnregisterPackage.Value;
             // A stall cannot be interrupted, only reported.
             cStallMs = BindRetrying(() => Config.Bind("bridge", "stallMs", 10000, HiddenSetting(
                 "A plugin tool that holds VaM up for longer than this (ms) is reported as a stall, and "
@@ -3510,7 +3486,7 @@ namespace VamMcp
                     // CATALOGUED IS NOT WORN, and conflating them would let a scene report HEALTHY
                     // while a declared item is not on the Person (after a fetch and a refresh the
                     // package can be resolved, enabled and usable, `missing` EMPTY and repair with
-                    // nothing to do, while `content-status` says the item is INACTIVE). A check of
+                    // nothing to do, while the item is INACTIVE). A check of
                     // `FindDynamicItem(...) != null` is catalog MEMBERSHIP, so once a refresh
                     // repopulates the catalog the gap becomes invisible to both diagnose and
                     // repair.
@@ -5175,68 +5151,6 @@ namespace VamMcp
             var st = atom.GetStorableByID(storableId);
             if (st == null) { err = "no storable '" + storableId + "' on atom '" + atom.uid + "'"; }
             return st;
-        }
-
-        // READ-ONLY batch check of whether the intended clothing/hair actually RENDERED. A bridge
-        // scene Load does not force the coalesced package refresh a launch does, so ENABLED content can
-        // register late and SILENTLY DROP (hair logs nothing at all).
-        JSONNode ContentStatus(JSONNode args)
-        {
-            // Resolved through FindDynamicItem, the one
-            // resolver the content check, wear and recovery use, so this op can never take a
-            // stand-in (a substring of the wanted path, an empty id, another relative path) that
-            // they would refuse. `active` is the item's own state, as the content check reads it.
-            var sc = SuperController.singleton;
-            if (sc == null) return Err("indeterminate", "SuperController not ready");
-            JSONNode items = args["items"];
-            var results = new JSONArray();
-            int missing = 0;
-            for (int i = 0; i < items.Count; i++)
-            {
-                JSONNode it = items[i];
-                string atomUid = it["atom"].Value;
-                string kind = (it["kind"].Value ?? "clothing").ToLowerInvariant();
-                var row = new JSONClass();
-                row["atom"] = atomUid;
-                row["item"] = it["item"].Value;
-                row["kind"] = kind;
-
-                var atom = sc.GetAtomByUid(atomUid);
-                DAZCharacterSelector dcs = null;
-                try { dcs = atom != null ? atom.GetStorableByID("geometry") as DAZCharacterSelector : null; }
-                catch (Exception) { }
-                if (dcs == null)
-                {
-                    row["found"].AsBool = false;
-                    row["active"].AsBool = false;
-                    row["reason"] = atom == null ? "no atom" : "no geometry storable";
-                    missing++;
-                    results.Add(row);
-                    continue;
-                }
-                DAZDynamicItem di = FindDynamicItem(dcs, kind == "hair", it["item"].Value ?? "");
-                if (di == null)
-                {
-                    row["found"].AsBool = false;
-                    row["active"].AsBool = false;
-                    row["reason"] = "not in the Person's catalog (package may not be installed)";
-                    missing++;
-                }
-                else
-                {
-                    bool on = ItemObjectActive(di);
-                    row["found"].AsBool = true;
-                    row["active"].AsBool = on;
-                    row["param"] = (kind == "hair" ? "hair:" : "clothing:") + di.uid;
-                    if (!on) missing++;
-                }
-                results.Add(row);
-            }
-            var content = new JSONClass();
-            content["results"] = results;
-            content["missing"].AsInt = missing;
-            content["checked"].AsInt = items.Count;
-            return Ok(content);
         }
 
         // --- result helpers (mirror map_op_result: {ok, content} | {ok:false, error, category}) --

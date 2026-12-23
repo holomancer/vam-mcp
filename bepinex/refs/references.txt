@@ -962,7 +962,6 @@ memberref method instance [mscorlib]System.Void [mscorlib]System.Comparison`1<va
 memberref method instance [mscorlib]System.Void [mscorlib]System.Comparison`1<valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<valuetype [mscorlib]System.Single,valuetype [mscorlib]System.Int32>>::.ctor([mscorlib]System.Object,valuetype [mscorlib]System.IntPtr)
 memberref method instance [mscorlib]System.Void [mscorlib]System.Comparison`1<valuetype [mscorlib]System.Int32>::.ctor([mscorlib]System.Object,valuetype [mscorlib]System.IntPtr)
 memberref method instance [mscorlib]System.Void [mscorlib]System.Diagnostics.DebuggableAttribute::.ctor(valuetype [mscorlib]System.Diagnostics.DebuggableAttribute/DebuggingModes)
-memberref method instance [mscorlib]System.Void [mscorlib]System.Diagnostics.DebuggerBrowsableAttribute::.ctor(valuetype [mscorlib]System.Diagnostics.DebuggerBrowsableState)
 memberref method instance [mscorlib]System.Void [mscorlib]System.Diagnostics.DebuggerHiddenAttribute::.ctor()
 memberref method instance [mscorlib]System.Void [mscorlib]System.Exception::.ctor([mscorlib]System.String)
 memberref method instance [mscorlib]System.Void [mscorlib]System.IDisposable::Dispose()
@@ -1438,7 +1437,6 @@ memberref method valuetype [mscorlib]System.Boolean valuetype [mscorlib]System.S
 memberref method valuetype [mscorlib]System.Boolean valuetype [mscorlib]System.Single::IsNaN(valuetype [mscorlib]System.Single)
 memberref method valuetype [mscorlib]System.Boolean valuetype [mscorlib]System.Single::IsPositiveInfinity(valuetype [mscorlib]System.Single)
 memberref method valuetype [mscorlib]System.Boolean valuetype [mscorlib]System.Single::TryParse([mscorlib]System.String,valuetype [mscorlib]System.Globalization.NumberStyles,[mscorlib]System.IFormatProvider,valuetype [mscorlib]System.Single&)
-memberref method valuetype [mscorlib]System.Boolean valuetype [mscorlib]System.Single::TryParse([mscorlib]System.String,valuetype [mscorlib]System.Single&)
 memberref method valuetype [mscorlib]System.Byte[] [UnityEngine.ImageConversionModule]UnityEngine.ImageConversion::EncodeToJPG([UnityEngine.CoreModule]UnityEngine.Texture2D,valuetype [mscorlib]System.Int32)
 memberref method valuetype [mscorlib]System.Byte[] [UnityEngine.ImageConversionModule]UnityEngine.ImageConversion::EncodeToPNG([UnityEngine.CoreModule]UnityEngine.Texture2D)
 memberref method valuetype [mscorlib]System.Char valuetype [mscorlib]System.Char::ToLowerInvariant(valuetype [mscorlib]System.Char)
@@ -1720,8 +1718,6 @@ typeref [mscorlib]System.DateTimeKind
 typeref [mscorlib]System.Delegate
 typeref [mscorlib]System.Diagnostics.DebuggableAttribute
 typeref [mscorlib]System.Diagnostics.DebuggableAttribute/DebuggingModes
-typeref [mscorlib]System.Diagnostics.DebuggerBrowsableAttribute
-typeref [mscorlib]System.Diagnostics.DebuggerBrowsableState
 typeref [mscorlib]System.Diagnostics.DebuggerHiddenAttribute
 typeref [mscorlib]System.Double
 typeref [mscorlib]System.Enum

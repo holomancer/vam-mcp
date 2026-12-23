@@ -44,7 +44,6 @@ namespace VamMcp
             new Op("list_atoms", true, (b, a, id) => b.ListAtoms(a)),
             new Op("gpu_info", true, (b, a, id) => b.GpuInfo()),
             new Op("set_atom_state", true, (b, a, id) => b.AtomStateOp(a)),
-            new Op("content-status", true, (b, a, id) => b.ContentStatus(a)),
             new Op("find_morphs", true, (b, a, id) => b.FindMorphsOp(a)),
             new Op("manifests", true, (b, a, id) => b.Manifests(a)),
             // One bounded synchronous pass over VaM state, no coroutine, no frame waits.
@@ -118,8 +117,6 @@ namespace VamMcp
             new Op("mount_package", false, (b, a, id) => b.MountPackageOp(a, id)),
             new Op("audio_import", false, (b, a, id) => b.AudioImportOp(a, id)),
             new Op("wear_item", false, (b, a, id) => b.WearItemOp(a, id)),
-            new Op("package_status", false, (b, a, id) => b.PackageStatusOp(a)),
-            new Op("unregister_package", false, (b, a, id) => b.UnregisterPackageOp(a)),
             // NOT batchable: sync for a single read but a coroutine for mode=window (like
             // `transform`); published only as sample's engagement metric.
             new Op("engagement", false, (b, a, id) => b.EngagementOp(a, id)),

@@ -847,18 +847,6 @@ namespace System.Diagnostics
             DisableOptimizations = 256,
         }
     }
-    [global::System.AttributeUsage((global::System.AttributeTargets)384)]
-    public sealed class DebuggerBrowsableAttribute : global::System.Attribute
-    {
-        protected DebuggerBrowsableAttribute(global::System.DBNull stand_in0, global::System.DBNull stand_in1, global::System.DBNull stand_in2) : base(null, null, null) { }
-        public DebuggerBrowsableAttribute(global::System.Diagnostics.DebuggerBrowsableState state) : base(null, null, null) { throw null; }
-    }
-    public enum DebuggerBrowsableState : global::System.Int32
-    {
-        Never = 0,
-        Collapsed = 2,
-        RootHidden = 3,
-    }
     [global::System.AttributeUsage((global::System.AttributeTargets)224, Inherited = false)]
     public sealed class DebuggerHiddenAttribute : global::System.Attribute
     {
