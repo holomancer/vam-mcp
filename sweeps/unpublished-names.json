@@ -91,7 +91,7 @@
     {
       "name": "ROUTER LAYER: the refusal loses its category",
       "file": "src/vam_mcp/router.py",
-      "find": "            raise HubToolError(unpublished_refusal(name), D011Category.NOT_FOUND.value)\n",
+      "find": "            raise HubToolError(unpublished_refusal(name), ErrorCategory.NOT_FOUND.value)\n",
       "replace": "            raise HubToolError(unpublished_refusal(name))\n",
       "within": "_refuse_unpublished"
     },
@@ -189,7 +189,7 @@
     {
       "name": "SCHEMA: a merged target's bad mode is not a bad request",
       "file": "src/vam_mcp/router.py",
-      "find": "            raise HubToolError(str(exc), D011Category.BAD_REQUEST.value) from exc\n        if resolved is None:\n",
+      "find": "            raise HubToolError(str(exc), ErrorCategory.BAD_REQUEST.value) from exc\n        if resolved is None:\n",
       "replace": "            raise HubToolError(str(exc)) from exc\n        if resolved is None:\n",
       "within": "_check_target_arguments"
     },

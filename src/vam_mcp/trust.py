@@ -45,7 +45,7 @@ from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
-from vam_mcp.errors import D011Category
+from vam_mcp.errors import ErrorCategory
 from vam_mcp.models import ProviderKind
 
 
@@ -162,7 +162,7 @@ class TrustDecision:
 
     allowed: bool
     needs_opt_in: bool = False  # True when the user must (re-)opt-in before this plugin is usable
-    category: D011Category | None = None
+    category: ErrorCategory | None = None
     reason: str = ""
 
 
@@ -437,6 +437,6 @@ def authorize_provider(
     return TrustDecision(
         False,
         needs_opt_in=True,
-        category=D011Category.PERMISSION_DENIED,
+        category=ErrorCategory.PERMISSION_DENIED,
         reason=f"plugin {provider_id!r} is off by default; user opt-in required for its tools",
     )

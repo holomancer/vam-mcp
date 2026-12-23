@@ -28,7 +28,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from vam_mcp.errors import D011Category
+from vam_mcp.errors import ErrorCategory
 from vam_mcp.hub_install import (
     HubDependency,
     HubInstallError,
@@ -204,11 +204,11 @@ def _install_one(
         outcome = install_package(found, addon_dir=addon_dir, opener=opener, ledger=ledger)
     except InstallClashError as exc:
         return DependencyResult(
-            label, "failed", f"{exc}", category=D011Category.PRECONDITION_FAILED.value
+            label, "failed", f"{exc}", category=ErrorCategory.PRECONDITION_FAILED.value
         )
     except HubInstallError as exc:
         return DependencyResult(
-            label, "failed", f"{exc}", category=D011Category.PROVIDER_ERROR.value
+            label, "failed", f"{exc}", category=ErrorCategory.PROVIDER_ERROR.value
         )
     except Exception as exc:  # noqa: BLE001 - a Hub answer of an odd shape, a locked file: the
         # package itself is already on disk, so one dependency must not lose the whole reply
@@ -216,7 +216,7 @@ def _install_one(
             label,
             "failed",
             f"unexpected {type(exc).__name__} while installing it",
-            category=D011Category.PROVIDER_ERROR.value,
+            category=ErrorCategory.PROVIDER_ERROR.value,
         )
     if outcome.installed:
         return DependencyResult(
@@ -230,5 +230,5 @@ def _install_one(
         label,
         "failed",
         f"refused -- {outcome.decision.reason}",
-        category=D011Category.PERMISSION_DENIED.value,
+        category=ErrorCategory.PERMISSION_DENIED.value,
     )

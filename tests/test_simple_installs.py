@@ -24,7 +24,7 @@ from tests.test_install_tool import PACKAGE, VAR_BYTES, CountingOpener, _make
 from tests.test_legacy_install import _var_bytes as _legacy_var
 from vam_mcp import hub_install
 from vam_mcp.core_tools import CoreToolError
-from vam_mcp.errors import D011Category
+from vam_mcp.errors import ErrorCategory
 from vam_mcp.hub_install import HubInstallError
 from vam_mcp.policy import TargetDenyList
 
@@ -179,7 +179,7 @@ class TestALocalFile:
             res = await _file(disp, tmp_path / "nope.var")
         finally:
             await queue.aclose()
-        assert not res.ok and res.category == D011Category.NOT_FOUND.value
+        assert not res.ok and res.category == ErrorCategory.NOT_FOUND.value
 
     async def test_exactly_one_of_package_or_file(self, tmp_path: Path) -> None:
         disp, queue, _o, _t = _make(tmp_path)
@@ -241,7 +241,7 @@ class TestTheEdges:
         finally:
             await queue.aclose()
         assert not res.ok
-        assert res.category == D011Category.PERMISSION_DENIED.value
+        assert res.category == ErrorCategory.PERMISSION_DENIED.value
         assert isinstance(res.content, dict) and res.content.get("denial")
         assert not list((tmp_path / "AddonPackages").glob("*.var"))
 
@@ -346,7 +346,7 @@ class TestTheLanesInDetail:
             res = await _hub(disp, "X.Y")
         finally:
             await queue.aclose()
-        assert res.category == D011Category.NOT_FOUND.value
+        assert res.category == ErrorCategory.NOT_FOUND.value
         assert isinstance(res.content, dict)
         note = res.content["note"]
         assert "paid" in note and "removed" in note
@@ -368,7 +368,7 @@ class TestTheLanesInDetail:
             res = await disp.install_hub_package("p", "c", {"file": path})
         finally:
             await queue.aclose()
-        assert not res.ok and res.category == D011Category.BAD_REQUEST.value
+        assert not res.ok and res.category == ErrorCategory.BAD_REQUEST.value
         assert touched == []
         network = path.startswith(("\\\\", "//"))
         assert ("network path" in (res.error or "")) == network
@@ -411,8 +411,8 @@ class TestTheLanesInDetail:
             local = await _file(disp, src)
         finally:
             await queue.aclose()
-        assert hub.category == D011Category.PRECONDITION_FAILED.value
-        assert local.category == D011Category.PRECONDITION_FAILED.value
+        assert hub.category == ErrorCategory.PRECONDITION_FAILED.value
+        assert local.category == ErrorCategory.PRECONDITION_FAILED.value
 
     async def test_a_local_unsafe_name_is_not_blamed_on_the_hub(self, tmp_path: Path) -> None:
         src = tmp_path / "con.var"
@@ -569,9 +569,9 @@ class TestANetworkShare:
     @pytest.mark.parametrize(
         ("winerror", "category"),
         [
-            (53, D011Category.NOT_FOUND),  # the network path was not found
-            (67, D011Category.NOT_FOUND),  # the network name cannot be found
-            (64, D011Category.BAD_REQUEST),  # the network name is no longer available
+            (53, ErrorCategory.NOT_FOUND),  # the network path was not found
+            (67, ErrorCategory.NOT_FOUND),  # the network name cannot be found
+            (64, ErrorCategory.BAD_REQUEST),  # the network name is no longer available
         ],
     )
     async def test_a_share_that_cannot_be_reached_is_refused_by_name(
@@ -580,7 +580,7 @@ class TestANetworkShare:
         monkeypatch: pytest.MonkeyPatch,
         answer: list[OSError],
         winerror: int,
-        category: D011Category,
+        category: ErrorCategory,
     ) -> None:
         answer[0] = OSError(0, "the share did not answer", SHARE_FILE, winerror)
 
@@ -607,7 +607,7 @@ class TestANetworkShare:
             )
         finally:
             await queue.aclose()
-        assert not res.ok and res.category == D011Category.BAD_REQUEST.value, res.error
+        assert not res.ok and res.category == ErrorCategory.BAD_REQUEST.value, res.error
         assert transport.sent_frames == [] and list(tmp_path.rglob("*")) == []
 
     async def test_the_refusal_says_how_to_read_from_the_share(self, tmp_path: Path) -> None:
@@ -666,7 +666,7 @@ class TestANetworkShare:
             res = await disp.install_hub_package("p", "c", {"file": "A.B.1.var", "network": True})
         finally:
             await queue.aclose()
-        assert not res.ok and res.category == D011Category.BAD_REQUEST.value
+        assert not res.ok and res.category == ErrorCategory.BAD_REQUEST.value
 
     async def test_network_goes_with_file_only(self, tmp_path: Path) -> None:
         disp, queue, _o, _t = _make(tmp_path)

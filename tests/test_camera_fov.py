@@ -17,7 +17,7 @@ import pytest
 
 from tests.test_camera_vr_gate import _disp, _rig
 from vam_mcp.app import build_hub
-from vam_mcp.errors import D011Category
+from vam_mcp.errors import ErrorCategory
 from vam_mcp.paths import WriteScope
 from vam_mcp.router import HubToolError, hub_tool_definitions
 from vam_mcp.testing import MockVamTransport
@@ -110,7 +110,7 @@ async def test_fov_in_vr_is_refused_before_the_view_moves(vr: str | None, vr_too
             tool=tool,
         )
         assert not res.ok
-        assert res.category == D011Category.PRECONDITION_FAILED.value
+        assert res.category == ErrorCategory.PRECONDITION_FAILED.value
         assert tool in (res.error or "") and "headset" in (res.error or "")
         assert "vam_core_capture" in (res.error or "")
         assert calls == []

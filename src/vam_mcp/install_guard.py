@@ -38,7 +38,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from enum import StrEnum, auto
 
-from vam_mcp.errors import D011Category
+from vam_mcp.errors import ErrorCategory
 
 #: Runs on the downloaded artifact; returns True if it is CLEAN (passes the malware scan).
 #:
@@ -75,12 +75,12 @@ class InstallDecision:
 
     allowed: bool
     denial: InstallDenial | None = None
-    category: D011Category | None = None
+    category: ErrorCategory | None = None
     reason: str = ""
 
 
 def _deny(denial: InstallDenial, reason: str) -> InstallDecision:
-    return InstallDecision(False, denial, D011Category.PERMISSION_DENIED, reason)
+    return InstallDecision(False, denial, ErrorCategory.PERMISSION_DENIED, reason)
 
 
 def authorize_install(

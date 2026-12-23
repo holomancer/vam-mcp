@@ -28,7 +28,7 @@ import pytest
 
 from tests.test_legacy_install_tool import SCENE, _make
 from vam_mcp import hub_install, legacy_install, private_files, shared_hub
-from vam_mcp.errors import D011Category
+from vam_mcp.errors import ErrorCategory
 from vam_mcp.transport import VamResponse
 
 TOKEN = "fake-token-0123456789"
@@ -98,7 +98,7 @@ class Rig:
         assert TOKEN not in f"{reply.error} {reply.content}"
         assert TOKEN not in self.log.text
         assert self.sent() == []
-        assert reply.category == D011Category.BAD_REQUEST
+        assert reply.category == ErrorCategory.BAD_REQUEST
         assert "private files" in str(reply.error), reply.error
         assert names in str(reply.error), reply.error
         return str(reply.error)
@@ -937,7 +937,7 @@ class TestAPathThatCannotBeResolved:
     async def test_a_file_that_is_not_there_is_not_found(self, rig: Rig) -> None:
         for name in ("gone.zip", "A.B.2.var"):
             reply = await rig.call({"file": str(rig.elsewhere / name)})
-            assert reply.category == D011Category.NOT_FOUND
+            assert reply.category == ErrorCategory.NOT_FOUND
 
 
 # --- every legitimate install works ---------------------------------------------------------------
@@ -1132,7 +1132,7 @@ class TestALiveTokenAnywhere:
         assert not reply.ok, f"installed: {reply.content}"
         assert rig.snapshot() == before, "something was written into the VaM folder"
         assert TOKEN not in f"{reply.error} {reply.content}" and TOKEN not in rig.log.text
-        assert rig.sent() == [] and reply.category == D011Category.BAD_REQUEST
+        assert rig.sent() == [] and reply.category == ErrorCategory.BAD_REQUEST
         assert "link token" in str(reply.error), reply.error
 
     @pytest.mark.parametrize("lane", LANES)
@@ -1310,7 +1310,7 @@ class TestAPackageTheScanCannotRead:
         source, args = _broken_source(rig, lane, how)
         before = rig.snapshot()
         reply = await rig.call({"file": str(source), **args})
-        assert not reply.ok and reply.category == D011Category.BAD_REQUEST.value, reply.error
+        assert not reply.ok and reply.category == ErrorCategory.BAD_REQUEST.value, reply.error
         assert "could not be read" in str(reply.error), reply.error
         assert rig.snapshot() == before and rig.sent() == []
 
@@ -1335,7 +1335,7 @@ class TestAPackageTheScanCannotRead:
         monkeypatch.setattr(zipfile.ZipFile, "open", tracking)
         before = rig.snapshot()
         reply = await rig.call({"file": str(source)})
-        assert not reply.ok and reply.category == D011Category.BAD_REQUEST.value, reply.error
+        assert not reply.ok and reply.category == ErrorCategory.BAD_REQUEST.value, reply.error
         assert "unpack" in str(reply.error) and rig.snapshot() == before
         assert "Custom/big.bin" not in opened  # refused from the index, before decompressing
 

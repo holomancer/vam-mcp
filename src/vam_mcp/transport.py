@@ -11,7 +11,7 @@ depends only on this Protocol so its logic is testable with zero VaM. Two direct
 Failure model: transport-level failures (link down, op over its timeout tier) are raised as
 typed exceptions; op-level failures (item missing, readback mismatch, ...) come back inside a
 ``VamResponse``. The closed error-category enum and the concrete per-op timeout-tier values
-are in ``vam_mcp.errors`` (``D011Category``, ``TIMEOUT_TIERS``), and the multi-frame
+are in ``vam_mcp.errors`` (``ErrorCategory``, ``TIMEOUT_TIERS``), and the multi-frame
 poll/progress protocol is defined by the wire layer - only their *shape* is fixed here.
 """
 
@@ -42,7 +42,7 @@ class VamResponse:
     """The result of a hub->VaM tool call. Callers verify by effect, never a bare success flag.
 
     ``category`` carries the op-level error category on failure (``ok is False``); the
-    closed enum of category values is ``vam_mcp.errors.D011Category``, so it is a free string here.
+    closed enum of category values is ``vam_mcp.errors.ErrorCategory``, so it is a free string here.
     """
 
     ok: bool

@@ -22,7 +22,7 @@ from typing import Any
 import pytest
 
 from vam_mcp.core_tools import IRREVERSIBLE_OPS, CoreDispatcher, CoreToolError
-from vam_mcp.errors import D011Category, is_retriable
+from vam_mcp.errors import ErrorCategory, is_retriable
 from vam_mcp.models import PermissionClass
 from vam_mcp.op_queue import SerialOpQueue
 from vam_mcp.paths import WriteScope
@@ -324,7 +324,7 @@ class TestTheLegitimateCaseActuallyWORKS:
         finally:
             await queue.aclose()
         assert not resp.ok
-        assert resp.category == D011Category.NOT_FOUND
+        assert resp.category == ErrorCategory.NOT_FOUND
         assert not is_retriable(resp.category)  # retrying will never make the Hub publish it
         body = resp.content if isinstance(resp.content, dict) else {}
         assert body["found"] is False

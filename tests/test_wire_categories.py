@@ -18,7 +18,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from vam_mcp.errors import RETRIABLE, D011Category
+from vam_mcp.errors import RETRIABLE, ErrorCategory
 
 BEPINEX = Path(__file__).resolve().parent.parent / "bepinex"
 
@@ -65,14 +65,14 @@ def test_the_plugin_sends_no_category_python_would_DISCARD() -> None:
     # A category missing from the enum would reach the agent as INTERNAL.
     wire = _wire_categories()
     assert wire, "no Err(...) calls found -- the extractor is broken, not the code"
-    known = {c.value for c in D011Category}
+    known = {c.value for c in ErrorCategory}
     assert wire <= known, f"the plugin sends categories python coerces to INTERNAL: {wire - known}"
 
 
 def test_python_defines_no_category_the_plugin_never_sends_without_saying_why() -> None:
     # The other direction, which catches a half-finished rename and dead weight. Anything that is
     # legitimately hub-only must be listed WITH a reason, so the exemption cannot grow silently.
-    known = {c.value for c in D011Category}
+    known = {c.value for c in ErrorCategory}
     accounted = set(_HUB_ONLY) | set(_DECLARED_BUT_UNEMITTED) | {"internal", "indeterminate"}
     unexplained = known - _wire_categories() - accounted
     assert not unexplained, (
@@ -83,7 +83,7 @@ def test_python_defines_no_category_the_plugin_never_sends_without_saying_why() 
 
 def test_the_exemption_list_itself_does_not_rot() -> None:
     # If a name is removed from the enum, its exemption must go too.
-    known = {c.value for c in D011Category}
+    known = {c.value for c in ErrorCategory}
     listed = set(_HUB_ONLY) | set(_DECLARED_BUT_UNEMITTED)
     assert listed <= known, f"the lists name non-existent categories: {listed - known}"
     # And the two lists must not overlap: each gives a different reason, so one of the two entries
@@ -96,10 +96,10 @@ def test_a_category_a_retry_cannot_change_is_not_advertised_RETRIABLE() -> None:
     # that does not exist. That is why "the Hub has no such package" is not `ITEM_MISSING`, which is
     # retriable.
     for category in (
-        D011Category.BAD_REQUEST,
-        D011Category.NOT_FOUND,
-        D011Category.PRECONDITION_FAILED,
-        D011Category.NOT_BATCHABLE,
+        ErrorCategory.BAD_REQUEST,
+        ErrorCategory.NOT_FOUND,
+        ErrorCategory.PRECONDITION_FAILED,
+        ErrorCategory.NOT_BATCHABLE,
     ):
         assert category not in RETRIABLE
 
@@ -108,7 +108,7 @@ def test_READBACK_MISMATCH_is_not_advertised_RETRIABLE() -> None:
     # A retry cannot change it: the param exists, the call was accepted, and VaM declined the value.
     # Advertised as retriable, it would put an agent in a loop re-sending a write that does not
     # take.
-    assert D011Category.READBACK_MISMATCH not in RETRIABLE
+    assert ErrorCategory.READBACK_MISMATCH not in RETRIABLE
 
 
 def test_the_set_param_READ_BACK_has_a_producer_in_the_plugin() -> None:

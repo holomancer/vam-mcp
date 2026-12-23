@@ -132,15 +132,15 @@
     {
       "name": "a clash is reported as a bad request",
       "file": "src/vam_mcp/core_tools.py",
-      "find": "            except AudioClashError as exc:\n                return _deny(D011Category.PRECONDITION_FAILED,",
-      "replace": "            except AudioClashError as exc:\n                return _deny(D011Category.BAD_REQUEST,",
+      "find": "            except AudioClashError as exc:\n                return _deny(ErrorCategory.PRECONDITION_FAILED,",
+      "replace": "            except AudioClashError as exc:\n                return _deny(ErrorCategory.BAD_REQUEST,",
       "within": "work"
     },
     {
       "name": "a disk failure is blamed on the caller",
       "file": "src/vam_mcp/core_tools.py",
-      "find": "            except AudioWriteError as exc:\n                return _deny(D011Category.INTERNAL,",
-      "replace": "            except AudioWriteError as exc:\n                return _deny(D011Category.BAD_REQUEST,",
+      "find": "            except AudioWriteError as exc:\n                return _deny(ErrorCategory.INTERNAL,",
+      "replace": "            except AudioWriteError as exc:\n                return _deny(ErrorCategory.BAD_REQUEST,",
       "within": "work"
     },
     {
@@ -160,7 +160,7 @@
     {
       "name": "a refused clip name leaves the copy behind",
       "file": "src/vam_mcp/core_tools.py",
-      "find": "            and response.category == D011Category.PRECONDITION_FAILED.value\n",
+      "find": "            and response.category == ErrorCategory.PRECONDITION_FAILED.value\n",
       "replace": "            and False\n",
       "within": "audio_import"
     },

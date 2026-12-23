@@ -29,7 +29,7 @@ import pytest
 
 from vam_mcp.app import build_hub
 from vam_mcp.core_tools import CORE_TOOLS, IRREVERSIBLE_OPS
-from vam_mcp.errors import D011Category
+from vam_mcp.errors import ErrorCategory
 from vam_mcp.paths import WriteScope
 from vam_mcp.testing.mock_transport import MockVamTransport
 from vam_mcp.transport import VamResponse
@@ -192,7 +192,7 @@ def test_an_UNREADABLE_scene_yields_a_hash_that_can_never_match_ITSELF() -> None
             ok=False,
             content={"items": [{"id": "Stale", "type": "Person"}], "partial": True},
             error="link down",
-            category=D011Category.VAM_NOT_CONNECTED,
+            category=ErrorCategory.VAM_NOT_CONNECTED,
         )
 
     t.on_call("list_atoms", broken)

@@ -17,7 +17,7 @@ import pytest
 
 from tests.test_core_tools import NOW, _counting
 from vam_mcp.core_tools import CoreDispatcher
-from vam_mcp.errors import D011Category
+from vam_mcp.errors import ErrorCategory
 from vam_mcp.op_queue import SerialOpQueue
 from vam_mcp.paths import PathScopeError, WriteScope
 from vam_mcp.policy import PolicyEngine
@@ -117,7 +117,7 @@ async def test_a_tool_cannot_write_into_the_hubs_folder(
         res = await disp.dispatch("p", "c", tool, {"path": path})
     finally:
         await queue.aclose()
-    assert not res.ok and res.category == D011Category.PERMISSION_DENIED.value
+    assert not res.ok and res.category == ErrorCategory.PERMISSION_DENIED.value
     assert calls == []
 
 
@@ -139,7 +139,7 @@ async def test_overwrite_scene_cannot_target_a_checkpoint(vam_root: Path) -> Non
         )
     finally:
         await queue.aclose()
-    assert not res.ok and res.category == D011Category.PERMISSION_DENIED.value
+    assert not res.ok and res.category == ErrorCategory.PERMISSION_DENIED.value
 
 
 async def test_a_screenshot_with_no_path_saves_beside_vams_own_screenshots(

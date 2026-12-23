@@ -23,7 +23,7 @@ from vam_mcp.core_tools import (
     IRREVERSIBLE_OPS,
     CoreDispatcher,
 )
-from vam_mcp.errors import D011Category, OpClass
+from vam_mcp.errors import ErrorCategory, OpClass
 from vam_mcp.op_queue import SerialOpQueue
 from vam_mcp.paths import WriteScope
 from vam_mcp.policy import PolicyEngine
@@ -96,7 +96,7 @@ async def test_save_scene_requires_a_configured_write_scope() -> None:
     res = await _run(
         disp.dispatch("p", "c", "vam_core_save_scene", {"path": "Saves/scene/A.json"}), queue
     )
-    assert not res.ok and res.category == D011Category.PERMISSION_DENIED.value
+    assert not res.ok and res.category == ErrorCategory.PERMISSION_DENIED.value
     assert calls == []
 
 
@@ -114,7 +114,7 @@ async def test_save_scene_path_is_scoped_and_an_escape_never_reaches_vam(tmp_pat
         escape = await disp.dispatch(
             "p", "c", "vam_core_save_scene", {"path": str(root / "AddonPackages" / "evil.json")}
         )
-        assert not escape.ok and escape.category == D011Category.PERMISSION_DENIED.value
+        assert not escape.ok and escape.category == ErrorCategory.PERMISSION_DENIED.value
         assert len(calls) == 1  # it was refused BEFORE the wire, not merely reported afterwards
     finally:
         await queue.aclose()
@@ -160,7 +160,7 @@ async def test_overwrite_PREVIEW_refuses_an_out_of_scope_path_and_mints_NO_token
         res = await disp.preview_irreversible(
             "p", "vam_core_overwrite_scene", {"path": str(root / "AddonPackages" / "evil.json")}
         )
-        assert not res.ok and res.category == D011Category.PERMISSION_DENIED.value
+        assert not res.ok and res.category == ErrorCategory.PERMISSION_DENIED.value
         assert not (isinstance(res.content, dict) and "commit_token" in res.content)
     finally:
         await queue.aclose()
@@ -193,7 +193,7 @@ async def test_overwrite_COMMIT_re_runs_the_scope_check(tmp_path: Path) -> None:
         disp.write_scope = WriteScope(vam_root=narrower)
 
         res = await disp.commit_irreversible("p", "c", "vam_core_overwrite_scene", args, token)
-        assert not res.ok and res.category == D011Category.PERMISSION_DENIED.value
+        assert not res.ok and res.category == ErrorCategory.PERMISSION_DENIED.value
         assert calls == []
     finally:
         await queue.aclose()

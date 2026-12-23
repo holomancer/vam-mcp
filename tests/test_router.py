@@ -9,7 +9,7 @@ import pytest
 
 from vam_mcp.commit_token import CommitTokenStore
 from vam_mcp.core_tools import CoreDispatcher
-from vam_mcp.errors import D011Category
+from vam_mcp.errors import ErrorCategory
 from vam_mcp.models import PermissionClass, ProviderKind, ToolDeclaration
 from vam_mcp.op_queue import SerialOpQueue
 from vam_mcp.policy import PolicyEngine
@@ -107,7 +107,7 @@ async def test_route_denial_raises_hub_tool_error() -> None:
                 "vam_core_set_param",
                 {"atom": "A", "storable": "AtomControl", "param": "enablePlugins", "value": True},
             )
-        assert ei.value.category == D011Category.PERMISSION_DENIED.value
+        assert ei.value.category == ErrorCategory.PERMISSION_DENIED.value
         assert calls == []  # denied before the transport
     finally:
         await queue.aclose()

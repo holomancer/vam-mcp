@@ -61,8 +61,8 @@
     {
       "name": "the VR refusal is a permission denial",
       "file": "src/vam_mcp/core_tools.py",
-      "find": "                D011Category.PRECONDITION_FAILED,\n                f\"{tool}: 'fov' sets the desktop",
-      "replace": "                D011Category.PERMISSION_DENIED,\n                f\"{tool}: 'fov' sets the desktop",
+      "find": "                ErrorCategory.PRECONDITION_FAILED,\n                f\"{tool}: 'fov' sets the desktop",
+      "replace": "                ErrorCategory.PERMISSION_DENIED,\n                f\"{tool}: 'fov' sets the desktop",
       "within": "camera"
     },
     {

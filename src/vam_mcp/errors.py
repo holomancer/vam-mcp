@@ -21,7 +21,7 @@ from typing import Any
 from vam_mcp.transport import VamResponse
 
 
-class D011Category(StrEnum):
+class ErrorCategory(StrEnum):
     """The closed set of op-level failure categories."""
 
     ITEM_MISSING = "item_missing"  # pre-refresh; retriable after a VPB force-refresh
@@ -72,13 +72,13 @@ class D011Category(StrEnum):
 # Categories the hub may safely retry (backpressure / transient readiness / pre-refresh).
 # NOT retriable: indeterminate (may double-apply a non-idempotent mutate), unrecoverable_hang,
 # timeout, permission/serialization failures, provider_error.
-RETRIABLE: frozenset[D011Category] = frozenset(
+RETRIABLE: frozenset[ErrorCategory] = frozenset(
     {
-        D011Category.QUEUE_FULL,
-        D011Category.RATE_LIMITED,
-        D011Category.VAM_NOT_CONNECTED,
-        D011Category.VAM_NOT_READY,
-        D011Category.ITEM_MISSING,  # retriable (content-load force-refreshes first)
+        ErrorCategory.QUEUE_FULL,
+        ErrorCategory.RATE_LIMITED,
+        ErrorCategory.VAM_NOT_CONNECTED,
+        ErrorCategory.VAM_NOT_READY,
+        ErrorCategory.ITEM_MISSING,  # retriable (content-load force-refreshes first)
     }
 )
 
@@ -259,10 +259,10 @@ def is_retriable(category: str | None) -> bool:
     return _coerce_category(category) in RETRIABLE
 
 
-def _coerce_category(raw: Any) -> D011Category:
+def _coerce_category(raw: Any) -> ErrorCategory:
     if raw is None:
-        return D011Category.INTERNAL
+        return ErrorCategory.INTERNAL
     try:
-        return D011Category(raw)
+        return ErrorCategory(raw)
     except ValueError:
-        return D011Category.INTERNAL
+        return ErrorCategory.INTERNAL

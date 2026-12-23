@@ -365,7 +365,7 @@
     {
       "name": "a never-bound write is refused as lease_held",
       "file": "src/vam_mcp/router.py",
-      "find": "                    raise HubToolError(str(exc), D011Category.PRECONDITION_FAILED.value) from exc\n",
+      "find": "                    raise HubToolError(str(exc), ErrorCategory.PRECONDITION_FAILED.value) from exc\n",
       "replace": "                    raise HubToolError(str(exc), LEASE_HELD) from exc\n",
       "within": "_route_raw"
     },

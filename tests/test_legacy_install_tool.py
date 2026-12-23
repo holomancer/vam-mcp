@@ -17,7 +17,7 @@ from tests.hub_prefs import write_hub_prefs
 # `_var_bytes` pins its entry time, so a test here can compare the bytes of two calls.
 from tests.test_legacy_install import _var_bytes
 from vam_mcp.core_tools import CoreDispatcher, CoreToolError
-from vam_mcp.errors import D011Category
+from vam_mcp.errors import ErrorCategory
 from vam_mcp.op_queue import SerialOpQueue
 from vam_mcp.paths import WriteScope
 from vam_mcp.policy import PolicyEngine
@@ -266,7 +266,7 @@ class TestALocalArchive:
             res = await _call(disp, {"file": str(src)})
         finally:
             await queue.aclose()
-        assert not res.ok and res.category == D011Category.BAD_REQUEST.value
+        assert not res.ok and res.category == ErrorCategory.BAD_REQUEST.value
         assert not (vam / "Custom" / "a.jpg").exists()
         assert _refreshes(transport) == 0
 
@@ -342,7 +342,7 @@ class TestAHubResource:
             res = await _call(disp, {"resource": "1"})
         finally:
             await queue.aclose()
-        assert not res.ok and res.category == D011Category.NOT_FOUND.value
+        assert not res.ok and res.category == ErrorCategory.NOT_FOUND.value
 
     async def test_an_attached_var_file_goes_through_the_var_checks(self, tmp_path: Path) -> None:
         hub = HubFake({"resource_id": "5"}, file=b"not a zip", filename="A.B.1.var")

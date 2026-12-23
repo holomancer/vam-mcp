@@ -6,7 +6,7 @@ import asyncio
 
 import pytest
 
-from vam_mcp.errors import D011Category, OpClass
+from vam_mcp.errors import ErrorCategory, OpClass
 from vam_mcp.models import ProviderKind
 from vam_mcp.op_queue import OpQueueError, SerialOpQueue
 from vam_mcp.trust import (
@@ -61,7 +61,7 @@ def test_un_opted_in_plugin_tool_is_refused() -> None:
     decision = authorize_provider(ProviderKind.PLUGIN, "acme", HASH_V1, TrustStore())
     assert not decision.allowed
     assert decision.needs_opt_in
-    assert decision.category is D011Category.PERMISSION_DENIED
+    assert decision.category is ErrorCategory.PERMISSION_DENIED
 
 
 def test_opted_in_plugin_is_allowed_for_that_hash() -> None:
@@ -125,7 +125,7 @@ async def test_a_hung_plugin_call_is_cancelled_by_the_queue_timeout() -> None:
 
     with pytest.raises(OpQueueError) as exc:
         await q.submit("agent", OpClass.MUTATE, hung_plugin_handler, timeout=0.05)
-    assert exc.value.category is D011Category.SERIAL_QUEUE_TIMEOUT
+    assert exc.value.category is ErrorCategory.SERIAL_QUEUE_TIMEOUT
     # the lane survives: a subsequent op still runs
     assert await q.submit("agent", OpClass.READ, _ok) == "ok"
     await q.aclose()

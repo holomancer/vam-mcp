@@ -23,7 +23,7 @@ from typing import Any
 import pytest
 
 from vam_mcp.core_tools import CoreDispatcher, CoreToolError, batchable_core_reads
-from vam_mcp.errors import D011Category
+from vam_mcp.errors import ErrorCategory
 from vam_mcp.models import PermissionClass
 from vam_mcp.op_queue import SerialOpQueue
 from vam_mcp.policy import PolicyEngine, TargetDenyList, WriteTarget
@@ -206,7 +206,7 @@ async def test_a_DENIED_op_is_dropped_from_the_frame_while_its_NEIGHBOURS_still_
     assert len(results) == 3
     denied = results[1]
     assert denied.ok is False
-    assert denied.category == D011Category.PERMISSION_DENIED
+    assert denied.category == ErrorCategory.PERMISSION_DENIED
     assert "plugin's MCP tool interface" in str(denied.error)
     # The neighbours ran, in ONE frame that never carried the denied op.
     assert results[0].ok and results[2].ok
@@ -277,7 +277,7 @@ def test_a_write_target_is_never_built_for_a_batched_read() -> None:
             continue
         assert _write_target(spec, {"atom": "A", "storable": "S", "param": "p"}) is None, name
     assert TargetDenyList().denies(WriteTarget(storable="anything", param="read")) is None
-    assert D011Category.PERMISSION_DENIED.value == "permission_denied"
+    assert ErrorCategory.PERMISSION_DENIED.value == "permission_denied"
 
 
 async def test_a_read_whose_WIRE_OP_is_shared_with_an_ASYNC_write_is_refused() -> None:

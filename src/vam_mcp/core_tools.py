@@ -59,7 +59,7 @@ from vam_mcp.errors import (
     MAX_OP_SECONDS,
     OP_DEADLINE_MARGIN_SECONDS,
     SCENE_LOAD_DETACH_MARGIN_S,
-    D011Category,
+    ErrorCategory,
     OpClass,
     _is_true,
     caller_budget,
@@ -1130,7 +1130,7 @@ def _plugin_interface_read_denial(name: str, arguments: Mapping[str, Any]) -> Va
     denial = plugin_interface_denial(_opt_param(arguments.get("param")))
     if denial is None:
         return None
-    return _deny(D011Category.PERMISSION_DENIED, f"{name}: {denial}")
+    return _deny(ErrorCategory.PERMISSION_DENIED, f"{name}: {denial}")
 
 
 #: These calls can create or remove plugins -- a plugin, session, general or full preset (VaM's
@@ -1665,7 +1665,7 @@ def _plugin_result(response: VamResponse, name: str) -> VamResponse:
         body = None
     if not isinstance(body, dict):
         return _deny(
-            D011Category.PROVIDER_ERROR,
+            ErrorCategory.PROVIDER_ERROR,
             f"{name}: the plugin's result is not a JSON object with a 'status' "
             '(the plugin-call ABI: {"status": "ok", "content": ...})',
         )
@@ -1675,7 +1675,7 @@ def _plugin_result(response: VamResponse, name: str) -> VamResponse:
     if status == "error":
         return _plugin_error(name, body)
     return _deny(
-        D011Category.PROVIDER_ERROR,
+        ErrorCategory.PROVIDER_ERROR,
         f"{name}: the plugin's result has status {status or '(none)'!r}; "
         "the plugin-call ABI allows 'ok' or 'error' (and 'pending' while it works)",
     )
@@ -1707,7 +1707,7 @@ def _plugin_error(name: str, body: dict[str, Any]) -> VamResponse:
         ok=False,
         content=content,
         error=f"{name}: the plugin reported an error{mark}: {text}",
-        category=D011Category.PROVIDER_ERROR.value,
+        category=ErrorCategory.PROVIDER_ERROR.value,
     )
 
 
@@ -1720,19 +1720,19 @@ def _batched_result(raw: Any) -> VamResponse:
     if not isinstance(raw, Mapping):
         # The bridge returned no entry for an op we sent. That is a wire/bridge defect, not an op
         # failure, and must not be reported as though the op itself was rejected.
-        return _deny(D011Category.INTERNAL, "batch: the bridge returned no result for this op")
+        return _deny(ErrorCategory.INTERNAL, "batch: the bridge returned no result for this op")
     if _is_true(raw.get("ok")):
         return VamResponse(ok=True, content=raw.get("content"))
     return VamResponse(
         ok=False,
         content=raw.get("content"),
         error=str(raw.get("error") or "batched op failed"),
-        category=str(raw.get("category") or D011Category.INTERNAL.value),
+        category=str(raw.get("category") or ErrorCategory.INTERNAL.value),
     )
 
 
-def _deny(category: D011Category | None, reason: str) -> VamResponse:
-    cat = (category or D011Category.INTERNAL).value
+def _deny(category: ErrorCategory | None, reason: str) -> VamResponse:
+    cat = (category or ErrorCategory.INTERNAL).value
     return VamResponse(ok=False, content=None, error=reason, category=cat)
 
 
@@ -1743,7 +1743,7 @@ class _DependencyBlock:
 
     content: dict[str, Any]
     error: str = ""
-    category: str = D011Category.PROVIDER_ERROR.value
+    category: str = ErrorCategory.PROVIDER_ERROR.value
 
 
 def _dependency_row(result: DependencyResult) -> dict[str, Any]:
@@ -2046,7 +2046,7 @@ def _bound_describe_page(
     content = resp.content
     items = content.get("items") if isinstance(content, dict) else None
     if not isinstance(items, list):
-        return _deny(D011Category.INTERNAL, "malformed page (no items list)")
+        return _deny(ErrorCategory.INTERNAL, "malformed page (no items list)")
     # Per-item char cap: an over-long string item is truncated so a few giant items can't
     # blow the budget past the item-COUNT cap. Structured (dict) items are bounded by VaM's schema.
     capped = [cap(item) for item in items[:limit]]
@@ -2143,16 +2143,16 @@ SAVE_LOOK_TOOL = "vam_core_save_look"
 #: (nothing sent) and when a hard stop preempts an op mid-flight, so a reset is the safe side.
 _CAMERA_REFUSED_BEFORE_MOVING = frozenset(
     {
-        D011Category.BAD_REQUEST.value,
-        D011Category.NOT_FOUND.value,
-        D011Category.PRECONDITION_FAILED.value,
-        D011Category.PERMISSION_DENIED.value,
-        D011Category.QUEUE_FULL.value,
-        D011Category.RATE_LIMITED.value,
-        D011Category.ITEM_MISSING.value,
-        D011Category.READBACK_MISMATCH.value,
-        D011Category.SANDBOX_BLOCKED.value,
-        D011Category.VAM_NOT_READY.value,
+        ErrorCategory.BAD_REQUEST.value,
+        ErrorCategory.NOT_FOUND.value,
+        ErrorCategory.PRECONDITION_FAILED.value,
+        ErrorCategory.PERMISSION_DENIED.value,
+        ErrorCategory.QUEUE_FULL.value,
+        ErrorCategory.RATE_LIMITED.value,
+        ErrorCategory.ITEM_MISSING.value,
+        ErrorCategory.READBACK_MISMATCH.value,
+        ErrorCategory.SANDBOX_BLOCKED.value,
+        ErrorCategory.VAM_NOT_READY.value,
         LEASE_HELD,
     }
 )
@@ -2163,13 +2163,13 @@ def framed_look_refusal(tool: str, arguments: dict[str, Any]) -> VamResponse | N
     commit share them), before anything moves. None when the call may frame."""
     if arguments.get("scope") == "session" or not arguments.get("atom"):
         return _deny(
-            D011Category.BAD_REQUEST,
+            ErrorCategory.BAD_REQUEST,
             f"{tool}: 'frame' frames the atom whose look is saved; pass 'atom' (a session "
             "preset has no one to frame), or drop 'frame'",
         )
     if arguments.get("thumbnail") is False:
         return _deny(
-            D011Category.BAD_REQUEST,
+            ErrorCategory.BAD_REQUEST,
             f"{tool}: 'frame' composes the thumbnail, and thumbnail is false; drop one",
         )
     settle = arguments.get("settle", 0)
@@ -2180,12 +2180,12 @@ def framed_look_refusal(tool: str, arguments: dict[str, Any]) -> VamResponse | N
         or not 0 <= settle <= LOOK_SETTLE_MAX_SEC
     ):
         return _deny(
-            D011Category.BAD_REQUEST,
+            ErrorCategory.BAD_REQUEST,
             f"{tool}: 'settle' is seconds to wait after framing, 0 to "
             f"{LOOK_SETTLE_MAX_SEC:g}; got {settle!r}",
         )
     if "liftLighting" in arguments and not isinstance(arguments["liftLighting"], bool):
-        return _deny(D011Category.BAD_REQUEST, f"{tool}: 'liftLighting' is true or false")
+        return _deny(ErrorCategory.BAD_REQUEST, f"{tool}: 'liftLighting' is true or false")
     return None
 
 
@@ -2200,7 +2200,7 @@ def _framed_overwrite_refusal(
     companions = sorted(k for k in LOOK_FRAMING_ARGS if k in arguments)
     if companions:
         return _deny(
-            D011Category.BAD_REQUEST,
+            ErrorCategory.BAD_REQUEST,
             f"{name}: {companions} shape the framed thumbnail; pass frame:true, or drop them",
         )
     return None
@@ -2348,18 +2348,18 @@ class CoreDispatcher:
             return None
         if self.write_scope is None:
             return _deny(
-                D011Category.PERMISSION_DENIED,
+                ErrorCategory.PERMISSION_DENIED,
                 f"{name}: no write scope configured; a path-bearing tool is refused unscoped",
             )
         try:
             self.write_scope.validate(str(arguments["path"]), hub_owned=hub_chosen)
         except PathScopeError as exc:
-            return _deny(D011Category.PERMISSION_DENIED, f"{name}: {exc}")
+            return _deny(ErrorCategory.PERMISSION_DENIED, f"{name}: {exc}")
         if name in _CAPTURE_PATH_TOOLS and not str(arguments["path"]).lower().endswith(
             _IMAGE_SUFFIXES
         ):
             return _deny(
-                D011Category.PERMISSION_DENIED,
+                ErrorCategory.PERMISSION_DENIED,
                 f"{name}: a capture path must name an image file (.png, .jpg or .jpeg), not "
                 f"{arguments['path']!r} -- it is written over whatever is there",
             )
@@ -2479,7 +2479,7 @@ class CoreDispatcher:
             for field_name in ("label", "value", "current", "row"):
                 interface = plugin_interface_denial(_opt_param(arguments.get(field_name)))
                 if interface is not None:
-                    return _deny(D011Category.PERMISSION_DENIED, f"{name}: {interface}")
+                    return _deny(ErrorCategory.PERMISSION_DENIED, f"{name}: {interface}")
         if guarded_fields:
             # The bridge's own copy reads what this hub cannot (an unlabelled dropdown's choices);
             # the flag keeps its wire name and means "route audio output state to its tool".
@@ -2493,7 +2493,7 @@ class CoreDispatcher:
                     break
             if match is not None:
                 return _deny(
-                    D011Category.PERMISSION_DENIED,
+                    ErrorCategory.PERMISSION_DENIED,
                     f"{name}: refused -- the control named "
                     f"{arguments.get(matched_field)!r} looks "
                     f"like it controls audio OUTPUT STATE (matched {match!r}: mute/volume/"
@@ -2511,11 +2511,11 @@ class CoreDispatcher:
             for field_name in ("label", "value", "current", "row"):
                 interface = plugin_interface_denial(_opt_param(arguments.get(field_name)))
                 if interface is not None:
-                    return _deny(D011Category.PERMISSION_DENIED, f"{name}: {interface}")
+                    return _deny(ErrorCategory.PERMISSION_DENIED, f"{name}: {interface}")
             label = arguments.get("label")
             if isinstance(label, str) and label.strip() and _ui_audio_state_match(label) is None:
                 return _deny(
-                    D011Category.BAD_REQUEST,
+                    ErrorCategory.BAD_REQUEST,
                     f"{AUDIO_OUTPUT_TOOL} (mode {mode!r}): {label!r} does not name a sound "
                     f"control (mute/volume/speaker/audio device) -- use {ordinary}",
                 )
@@ -2532,7 +2532,7 @@ class CoreDispatcher:
             # never runs. Unset still means REFUSE, inherited from it.
             if self.write_scope is None:
                 return _deny(
-                    D011Category.PERMISSION_DENIED,
+                    ErrorCategory.PERMISSION_DENIED,
                     f"{name}: no scope configured; a path-bearing tool is refused unscoped",
                 )
             try:
@@ -2542,7 +2542,7 @@ class CoreDispatcher:
                 if name == "vam_core_ui_file":
                     _check_dialog_goto(self.write_scope, str(arguments["path"]))
             except PathScopeError as exc:
-                return _deny(D011Category.PERMISSION_DENIED, f"{name}: {exc}")
+                return _deny(ErrorCategory.PERMISSION_DENIED, f"{name}: {exc}")
         target = _write_target(spec, arguments)
         if spec.wire_tool == "mount_package" and "packages" in arguments:
             # EVERY package of a batch meets the deny list as its own target, before
@@ -2673,7 +2673,7 @@ class CoreDispatcher:
         force = arguments.get("force", False)
         if force is not False and mode != "revert":
             return _deny(
-                D011Category.BAD_REQUEST,
+                ErrorCategory.BAD_REQUEST,
                 f"{UNDO_TOOL}: 'force' applies to mode 'revert' only; nothing was changed",
             )
         if mode == "list":
@@ -2709,7 +2709,7 @@ class CoreDispatcher:
                 ok=False,
                 content={"depth": 0},
                 error=NOTHING_TO_UNDO,
-                category=D011Category.NOT_FOUND.value,
+                category=ErrorCategory.NOT_FOUND.value,
             )
         if mode == "discard":
             self.undo_ledger.pop(owner, entry.id)
@@ -3181,7 +3181,7 @@ class CoreDispatcher:
         try:
             content_hash = self.provider_content_hash(target_def.provider_id)
         except Exception as exc:  # fail closed: never leak an untyped resolver error
-            return _deny(D011Category.INTERNAL, f"{name}: content-hash resolver failed: {exc}")
+            return _deny(ErrorCategory.INTERNAL, f"{name}: content-hash resolver failed: {exc}")
         # Authorized by the provider's SUBJECT (its package), as visibility is.
         subject = self.registry.subject_of(target_def.provider_id)
         verdict = authorize_provider(kind, subject, content_hash, self.trust)
@@ -3255,7 +3255,7 @@ class CoreDispatcher:
             if isinstance(candidate, str):
                 deny = self.policy.deny_list.denies(WriteTarget(storable=storable, param=candidate))
                 if deny is not None:
-                    return _deny(D011Category.PERMISSION_DENIED, deny)
+                    return _deny(ErrorCategory.PERMISSION_DENIED, deny)
 
         # (a) Audio: a non-read invoke can produce sound. A keyable target is routed
         # like any write (output state only via the audio tool).
@@ -3287,14 +3287,14 @@ class CoreDispatcher:
                 # bridge dispatches on; the mode itself is not sent.
                 vpb_call = vpb_adapter.resolve(target_def.name, arguments)
             except vpb_adapter.ModeError as exc:
-                return _deny(D011Category.BAD_REQUEST, str(exc))
+                return _deny(ErrorCategory.BAD_REQUEST, str(exc))
             if vpb_call is not None:
                 wire_tool, wire_args = vpb_call[0], vpb_call[1]
         if kind is ProviderKind.PLUGIN:
             routes = self.plugin_routes.get(target_def.provider_id)
             if not routes:
                 return _deny(
-                    D011Category.PROVIDER_ERROR,
+                    ErrorCategory.PROVIDER_ERROR,
                     f"{name}: no invocation route for provider "
                     f"{target_def.provider_id!r} (not discovered, or not callable)",
                 )
@@ -3307,7 +3307,7 @@ class CoreDispatcher:
             copies = ", ".join(sorted(routes))
             if instance is None and len(routes) > 1:
                 return _deny(
-                    D011Category.BAD_REQUEST,
+                    ErrorCategory.BAD_REQUEST,
                     f"{name}: this plugin is loaded {len(routes)} times ({copies}); "
                     f"say which with '{INSTANCE_ARG}'",
                 )
@@ -3315,7 +3315,7 @@ class CoreDispatcher:
                 (route,) = routes.values()
             elif not isinstance(instance, str) or instance not in routes:
                 return _deny(
-                    D011Category.BAD_REQUEST,
+                    ErrorCategory.BAD_REQUEST,
                     f"{name}: no loaded copy of this plugin is called {instance!r}; "
                     f"'{INSTANCE_ARG}' is one of: {copies}",
                 )
@@ -3483,7 +3483,7 @@ class CoreDispatcher:
             )
         if self.write_scope is None:
             return _deny(
-                D011Category.PERMISSION_DENIED,
+                ErrorCategory.PERMISSION_DENIED,
                 "no VaM install is known; refused rather than guessing where AddonPackages is",
             )
         vam_root = self.write_scope.vam_root
@@ -3505,7 +3505,7 @@ class CoreDispatcher:
         # Downloader" switch. A file on this computer never reaches here, so it is not gated.
         gate = await hub_gate.refusal(self.transport, vam_root, hub_gate.DOWNLOAD_HUB)
         if gate is not None:
-            return _deny(D011Category.PRECONDITION_FAILED, gate)
+            return _deny(ErrorCategory.PRECONDITION_FAILED, gate)
         opener = self.hub_opener if self.hub_opener is not None else consent_opener()
         if resource:
             return await self._install_resource(
@@ -3523,14 +3523,14 @@ class CoreDispatcher:
         try:
             found = await asyncio.to_thread(query_package, package, opener=opener)
         except HubInstallError as exc:
-            return _deny(D011Category.PROVIDER_ERROR, f"{exc}")
+            return _deny(ErrorCategory.PROVIDER_ERROR, f"{exc}")
         if found is None:
             # A typed NOT_FOUND. The Hub answers the same way for a name it does not
             # know, a paid package nobody bought and a removed one, so all three are named.
             return VamResponse(
                 ok=False,
                 error=f"the Hub does not serve a package named {package!r}",
-                category=D011Category.NOT_FOUND,
+                category=ErrorCategory.NOT_FOUND,
                 content={
                     "package": package,
                     "found": False,
@@ -3551,9 +3551,9 @@ class CoreDispatcher:
                 replace=replace,
             )
         except InstallClashError as exc:
-            return _deny(D011Category.PRECONDITION_FAILED, f"{exc}")
+            return _deny(ErrorCategory.PRECONDITION_FAILED, f"{exc}")
         except HubInstallError as exc:
-            return _deny(D011Category.PROVIDER_ERROR, f"{exc}")
+            return _deny(ErrorCategory.PROVIDER_ERROR, f"{exc}")
         block: _DependencyBlock | None = None
         if dependencies and (outcome.installed or outcome.already_installed):
             block = await self._package_dependencies(found, opener, addon_dir)
@@ -3654,25 +3654,25 @@ class CoreDispatcher:
             # The path is checked before anything touches it (no network or relative paths).
             check_local_path(file, network=network)
         except HubInstallError as exc:
-            return _deny(D011Category.BAD_REQUEST, f"{exc}")
+            return _deny(ErrorCategory.BAD_REQUEST, f"{exc}")
         path = Path(file)
         try:
             is_dir = source_is_folder(path)
         except OSError as exc:  # an unreachable share, a locked folder: refused by name
             found = isinstance(exc, FileNotFoundError)
             return _deny(
-                D011Category.NOT_FOUND if found else D011Category.BAD_REQUEST,
+                ErrorCategory.NOT_FOUND if found else ErrorCategory.BAD_REQUEST,
                 f"could not open {file!r} ({exc.strerror or exc}); nothing was installed",
             )
         is_var = path.suffix.lower() == ".var" and not is_dir
         if is_var and into is not None:
             return _deny(
-                D011Category.BAD_REQUEST,
+                ErrorCategory.BAD_REQUEST,
                 _INTO_IS_FOR_ARCHIVES,
             )
         if is_var and is_well_named_var(path.name) and version is not None:
             return _deny(
-                D011Category.BAD_REQUEST,
+                ErrorCategory.BAD_REQUEST,
                 f"{path.name} already names its version; 'version' is only for "
                 "a .var saved under another name. Nothing was installed.",
             )
@@ -3680,23 +3680,23 @@ class CoreDispatcher:
             try:
                 base = await asyncio.to_thread(renamed_var_base, path, vam_root=vam_root)
             except HubInstallError as exc:
-                return _deny(D011Category.BAD_REQUEST, f"{path.name}: {exc}")
+                return _deny(ErrorCategory.BAD_REQUEST, f"{path.name}: {exc}")
             if base is None and version is not None:
                 return _deny(
-                    D011Category.BAD_REQUEST,
+                    ErrorCategory.BAD_REQUEST,
                     "'version' is only for a .var package saved under another "
                     f"name, and {path.name} is not one; nothing was installed",
                 )
             if base is not None and version is None:
                 return _deny(
-                    D011Category.BAD_REQUEST,
+                    ErrorCategory.BAD_REQUEST,
                     f"{path.name} is the .var package {base} saved under "
                     f"another name. Resend with its version (version: N installs it as "
                     f"{base}.N.var); the Hub page or the original download name shows it. "
                     "Nothing was installed.",
                 )
             if base is not None and into is not None:
-                return _deny(D011Category.BAD_REQUEST, _INTO_IS_FOR_ARCHIVES)
+                return _deny(ErrorCategory.BAD_REQUEST, _INTO_IS_FOR_ARCHIVES)
             if base is not None and version is not None:
                 try:
                     outcome, installed_as = await asyncio.to_thread(
@@ -3709,9 +3709,9 @@ class CoreDispatcher:
                         replace=replace,
                     )
                 except InstallClashError as exc:
-                    return _deny(D011Category.PRECONDITION_FAILED, f"{exc}")
+                    return _deny(ErrorCategory.PRECONDITION_FAILED, f"{exc}")
                 except (HubInstallError, OSError) as exc:
-                    return _deny(D011Category.BAD_REQUEST, f"{exc}")
+                    return _deny(ErrorCategory.BAD_REQUEST, f"{exc}")
                 return await self._var_install_response(
                     principal,
                     client_id,
@@ -3736,11 +3736,11 @@ class CoreDispatcher:
                 install_archive, path, vam_root=vam_root, replace=replace, into=into
             )
         except FileNotFoundError:
-            return _deny(D011Category.NOT_FOUND, f"no file at {file!r}")
+            return _deny(ErrorCategory.NOT_FOUND, f"no file at {file!r}")
         except (InstallClashError, ArchiveClashError) as exc:
-            return _deny(D011Category.PRECONDITION_FAILED, f"{exc}")
+            return _deny(ErrorCategory.PRECONDITION_FAILED, f"{exc}")
         except (HubInstallError, LegacyInstallError, OSError) as exc:
-            return _deny(D011Category.BAD_REQUEST, f"{exc}")
+            return _deny(ErrorCategory.BAD_REQUEST, f"{exc}")
         return await self._archive_response(principal, client_id, archive, {"file": file}, timeout)
 
     async def _install_resource(
@@ -3759,22 +3759,22 @@ class CoreDispatcher:
         """A Hub resource id: the package lane, an attached file, or a refusal with the link."""
         if not resource.isdigit() or not resource.isascii():
             return _deny(
-                D011Category.BAD_REQUEST,
+                ErrorCategory.BAD_REQUEST,
                 f"a Hub resource id is digits only, got {resource!r}",
             )
         try:
             found = await asyncio.to_thread(query_resource, resource, opener=opener)
         except HubInstallError as exc:
-            return _deny(D011Category.PROVIDER_ERROR, f"{exc}")
+            return _deny(ErrorCategory.PROVIDER_ERROR, f"{exc}")
         if found is None:
             return _deny(
-                D011Category.NOT_FOUND,
+                ErrorCategory.NOT_FOUND,
                 f"the Hub has no resource {resource}; nothing was installed",
             )
         addon_dir = vam_root / "AddonPackages"
         if found.var_files and into is not None:
             return _deny(
-                D011Category.BAD_REQUEST,
+                ErrorCategory.BAD_REQUEST,
                 _INTO_IS_FOR_ARCHIVES,
             )
         if found.var_files:
@@ -3793,14 +3793,14 @@ class CoreDispatcher:
                         replace=replace,
                     )
                 except InstallClashError as exc:
-                    failure = _deny(D011Category.PRECONDITION_FAILED, f"{exc}")
+                    failure = _deny(ErrorCategory.PRECONDITION_FAILED, f"{exc}")
                     break
                 except HubInstallError as exc:
-                    failure = _deny(D011Category.PROVIDER_ERROR, f"{exc}")
+                    failure = _deny(ErrorCategory.PROVIDER_ERROR, f"{exc}")
                     break
                 if not outcome.installed and not outcome.already_installed:
                     failure = _deny(
-                        D011Category.PERMISSION_DENIED,
+                        ErrorCategory.PERMISSION_DENIED,
                         f"a file of resource {resource} was refused -- {outcome.decision.reason}",
                     )
                     break
@@ -3832,7 +3832,7 @@ class CoreDispatcher:
         if found.hosted_elsewhere:
             where = f": {found.external_url}" if found.external_url else ""
             return _deny(
-                D011Category.BAD_REQUEST,
+                ErrorCategory.BAD_REQUEST,
                 f"resource {resource} is hosted outside the Hub{where}. Download "
                 "it yourself, then install the file with 'file'.",
             )
@@ -3842,11 +3842,11 @@ class CoreDispatcher:
         try:
             got = await asyncio.to_thread(fetch_resource_file, resource, opener=file_opener)
         except HubInstallError as exc:
-            return _deny(D011Category.PROVIDER_ERROR, f"{exc}")
+            return _deny(ErrorCategory.PROVIDER_ERROR, f"{exc}")
         source = {"resource": resource}
         if got.filename.lower().endswith(".var") and into is not None:
             return _deny(
-                D011Category.BAD_REQUEST,
+                ErrorCategory.BAD_REQUEST,
                 _INTO_IS_FOR_ARCHIVES,
             )
         try:
@@ -3873,9 +3873,9 @@ class CoreDispatcher:
                 into=into,
             )
         except (InstallClashError, ArchiveClashError) as exc:
-            return _deny(D011Category.PRECONDITION_FAILED, f"{exc}")
+            return _deny(ErrorCategory.PRECONDITION_FAILED, f"{exc}")
         except (HubInstallError, LegacyInstallError, OSError) as exc:
-            return _deny(D011Category.BAD_REQUEST, f"{exc}")
+            return _deny(ErrorCategory.BAD_REQUEST, f"{exc}")
         return await self._archive_response(principal, client_id, archive, source, timeout)
 
     async def _var_install_response(
@@ -3904,7 +3904,7 @@ class CoreDispatcher:
             return VamResponse(
                 ok=False,
                 error=f"refused -- {outcome.decision.reason}",
-                category=D011Category.PERMISSION_DENIED,
+                category=ErrorCategory.PERMISSION_DENIED,
                 content=content,
             )
         if dependencies is not None:
@@ -4010,7 +4010,7 @@ class CoreDispatcher:
             raise CoreToolError("'file' is required: a .wav, .mp3 or .ogg file on this computer")
         if self.write_scope is None:
             return _deny(
-                D011Category.PERMISSION_DENIED,
+                ErrorCategory.PERMISSION_DENIED,
                 "no VaM install is known; refused rather than guessing where Saves/ is",
             )
         # Authorized as a write, then the COPY runs inside the queued work: a
@@ -4037,15 +4037,15 @@ class CoreDispatcher:
             try:
                 placed.append(await asyncio.to_thread(place_audio_file, Path(file), scope=scope))
             except FileNotFoundError:
-                return _deny(D011Category.NOT_FOUND, f"no file at {file!r}")
+                return _deny(ErrorCategory.NOT_FOUND, f"no file at {file!r}")
             except AudioClashError as exc:
-                return _deny(D011Category.PRECONDITION_FAILED, f"{exc}")
+                return _deny(ErrorCategory.PRECONDITION_FAILED, f"{exc}")
             except AudioWriteError as exc:
-                return _deny(D011Category.INTERNAL, f"{exc}")
+                return _deny(ErrorCategory.INTERNAL, f"{exc}")
             except AudioImportError as exc:
-                return _deny(D011Category.BAD_REQUEST, f"{exc}")
+                return _deny(ErrorCategory.BAD_REQUEST, f"{exc}")
             except OSError as exc:  # reading the user's file failed (permissions, a lock)
-                return _deny(D011Category.INTERNAL, f"could not read {file!r}: {exc}")
+                return _deny(ErrorCategory.INTERNAL, f"could not read {file!r}: {exc}")
             return await self.transport.call(
                 "audio_import", {"path": placed[0].path}, timeout=deadline
             )
@@ -4065,7 +4065,7 @@ class CoreDispatcher:
         removed = False
         if (
             not copy.already
-            and response.category == D011Category.PRECONDITION_FAILED.value
+            and response.category == ErrorCategory.PRECONDITION_FAILED.value
             and scope is not None
         ):
             try:
@@ -4217,7 +4217,7 @@ class CoreDispatcher:
                 ok=False,
                 content=content,
                 error="no lights were created",
-                category=D011Category.INTERNAL.value,
+                category=ErrorCategory.INTERNAL.value,
             )
         return VamResponse(ok=True, content=content)
 
@@ -4287,7 +4287,7 @@ class CoreDispatcher:
         if "path" in arguments:
             if str(arguments.get("mode", "place")) in ("get", "reset"):
                 return _deny(
-                    D011Category.BAD_REQUEST,
+                    ErrorCategory.BAD_REQUEST,
                     f"{tool}: 'path' captures a move (place, orbit, frame, view-set); get and "
                     "reset move nothing to capture -- vam_core_capture (mode view) captures the "
                     "current view",
@@ -4329,7 +4329,7 @@ class CoreDispatcher:
         if "path" in arguments and vr_active:
             detail = "" if vr_detected else undetectable
             return _deny(
-                D011Category.PERMISSION_DENIED,
+                ErrorCategory.PERMISSION_DENIED,
                 f"{tool}: a camera capture is refused in VR{detail} (each placement would flash "
                 "in the headset, and the frame read is the monitor mirror); move without 'path'. "
                 "To capture one placed view, place it with vam_core_camera_vr and "
@@ -4345,7 +4345,7 @@ class CoreDispatcher:
         if "fov" in arguments and vr_active and moves:
             detail = "" if vr_detected else undetectable
             return _deny(
-                D011Category.PRECONDITION_FAILED,
+                ErrorCategory.PRECONDITION_FAILED,
                 f"{tool}: 'fov' sets the desktop view's field of view; in VR the headset sets it"
                 f"{detail}. Drop 'fov', or render a chosen fov off-screen with vam_core_capture "
                 "(mode zoom, fov)",
@@ -4358,7 +4358,7 @@ class CoreDispatcher:
         if wants_dof and vr_active and moves:
             detail = "" if vr_detected else undetectable
             return _deny(
-                D011Category.PRECONDITION_FAILED,
+                ErrorCategory.PRECONDITION_FAILED,
                 f"{tool}: 'dof' focuses the desktop view's depth of field; in VR the headset "
                 f"renders through its own camera{detail}. Drop 'dof' and 'aperture'",
             )
@@ -4490,7 +4490,7 @@ class CoreDispatcher:
             if why is not None:
                 if lift_asked is True:
                     return _deny(
-                        D011Category.PRECONDITION_FAILED,
+                        ErrorCategory.PRECONDITION_FAILED,
                         f"{tool}: liftLighting could not read the scene lighting ({why}); nothing "
                         "moved or was saved. Drop liftLighting (or pass false) to save without it",
                     )
@@ -4557,7 +4557,7 @@ class CoreDispatcher:
             # A thumbnail without her head is worse than none.
             blocker = _framing_blocker(frame_report, unseen)
             return _deny(
-                D011Category.PRECONDITION_FAILED,
+                ErrorCategory.PRECONDITION_FAILED,
                 f"{tool}: the framing could not see her {' and '.join(unseen)}"
                 + (f" (blocked by {blocker})" if blocker else "")
                 + " even after a yaw sweep, so nothing was saved and "
@@ -4632,7 +4632,7 @@ class CoreDispatcher:
                     self.now(),
                 )
             except CommitTokenError as exc:
-                return _deny(D011Category.PERMISSION_DENIED, f"{name}: {exc}")
+                return _deny(ErrorCategory.PERMISSION_DENIED, f"{name}: {exc}")
             return await self._gated_submit(
                 principal,
                 client_id,
@@ -4773,7 +4773,7 @@ class CoreDispatcher:
         if not reply.ok or str(content.get("exists", "")).lower() != "false":
             return None
         return _deny(
-            D011Category.NOT_FOUND,
+            ErrorCategory.NOT_FOUND,
             f"{name}: VaM has no scene file {scene!r}. Give the path VaM loads, such as "
             "Saves/scene/MyScene.json or Creator.Package.1:/Saves/scene/MyScene.json "
             "(vam_find_content lists installed scenes). Nothing was changed.",
@@ -4907,7 +4907,7 @@ class CoreDispatcher:
         )
         if hidden:
             return _deny(
-                D011Category.PERMISSION_DENIED,
+                ErrorCategory.PERMISSION_DENIED,
                 f"{name}: the preview set {', '.join(hidden)}, which changes what is being "
                 "approved; give it on the commit too, so your client shows it. The token is "
                 "still valid.",
@@ -4928,7 +4928,7 @@ class CoreDispatcher:
                 commit_token, principal, _op_identity(spec.wire_tool, arguments), self.now()
             )
         except CommitTokenError as exc:
-            return _deny(D011Category.PERMISSION_DENIED, f"{name}: {exc}")
+            return _deny(ErrorCategory.PERMISSION_DENIED, f"{name}: {exc}")
         # Again here, before the checkpoint: the file may have gone since the preview, and a
         # refusal after the checkpoint would already have written one (and maybe pruned an old one).
         missing = await self._missing_scene(name, arguments)
@@ -4963,7 +4963,7 @@ class CoreDispatcher:
             cp = await self.dispatch(principal, client_id, "vam_core_checkpoint", cp_args)
             if not cp.ok:
                 return _deny(
-                    D011Category.PRECONDITION_FAILED,
+                    ErrorCategory.PRECONDITION_FAILED,
                     f"{name}: could not checkpoint the open scene first ({cp.error}), so nothing "
                     "was changed. Retry, or preview again with autoCheckpoint:false to proceed "
                     "without an undo point.",
@@ -4980,7 +4980,7 @@ class CoreDispatcher:
                 self.now(),
             )
         except CommitTokenError as exc:
-            return _deny(D011Category.PERMISSION_DENIED, f"{name}: {exc}")
+            return _deny(ErrorCategory.PERMISSION_DENIED, f"{name}: {exc}")
         # The flag is the hub's; the bridge never sees it.
         wire_args = {k: v for k, v in arguments.items() if k != "autoCheckpoint"}
         if spec.wire_tool in AUTO_CHECKPOINT_OPS and self.scene_load is not None:
@@ -5037,11 +5037,11 @@ class CoreDispatcher:
         # only the echo tells THIS call's answer from a stale one an abandoned earlier call finished
         # writing later. Every result, the first and each re-read, must echo the call's id.
         if response.ok and not _echoes(response, call_id):
-            return _deny(D011Category.PROVIDER_ERROR, NO_ECHO_REFUSAL)
+            return _deny(ErrorCategory.PROVIDER_ERROR, NO_ECHO_REFUSAL)
         while _pending_status(response):
             if loop.time() >= deadline or polls >= self.plugin_poll_max:
                 return _deny(
-                    D011Category.TIMEOUT,
+                    ErrorCategory.TIMEOUT,
                     f"plugin still reported 'pending' after {polls} polls; "
                     "giving up rather than reporting an unfinished call as a result",
                 )
@@ -5057,7 +5057,7 @@ class CoreDispatcher:
                 # not: another writer replaced the single result slot while the call was pending.
                 # Passing it on would hand this call someone else's answer.
                 return _deny(
-                    D011Category.PROVIDER_ERROR,
+                    ErrorCategory.PROVIDER_ERROR,
                     f"{NO_ECHO_REFUSAL}; its result slot was overwritten while the call was "
                     "pending, so check the plugin's effect before retrying",
                 )
@@ -5078,7 +5078,7 @@ class CoreDispatcher:
         payload = arguments.get("json")
         if not isinstance(payload, dict) or not payload:
             return _deny(
-                D011Category.BAD_REQUEST,
+                ErrorCategory.BAD_REQUEST,
                 "vam_core_storable_json: restore needs 'json', an object of the storable's keys",
             )
         # A reset of an AUDIO storable restores its volume/mute, and a
@@ -5096,7 +5096,7 @@ class CoreDispatcher:
             split_audio or is_audio_storable(storable) or await self._holds_output_state(arguments)
         ):
             return _deny(
-                D011Category.PERMISSION_DENIED,
+                ErrorCategory.PERMISSION_DENIED,
                 f"vam_core_storable_json: resetMissing on {storable!r} would reset its audio "
                 f"OUTPUT state (volume, mute) to defaults: change those with {AUDIO_OUTPUT_TOOL} "
                 "(mode 'param'), and restore the rest without resetMissing. Nothing was changed.",
@@ -5105,7 +5105,7 @@ class CoreDispatcher:
             interface = plugin_interface_denial(target)
             if interface is not None:
                 return _deny(
-                    D011Category.PERMISSION_DENIED,
+                    ErrorCategory.PERMISSION_DENIED,
                     f"vam_core_storable_json: a trigger action here targets {receiver}.{target}: "
                     f"{interface}. Nothing was changed.",
                 )
@@ -5124,7 +5124,7 @@ class CoreDispatcher:
                 )
                 if not any(isinstance(v, list) for v in lists):
                     return _deny(
-                        D011Category.BAD_REQUEST,
+                        ErrorCategory.BAD_REQUEST,
                         f"{AUDIO_OUTPUT_TOOL} (mode 'trigger'): {key!r} is not a trigger (an "
                         "object with startActions/transitionActions/endActions); restore other "
                         "keys with vam_core_storable_json",
@@ -5135,14 +5135,14 @@ class CoreDispatcher:
             targets = trigger_output_targets(payload)
         if audio_trigger and not targets:
             return _deny(
-                D011Category.BAD_REQUEST,
+                ErrorCategory.BAD_REQUEST,
                 f"{AUDIO_OUTPUT_TOOL} (mode 'trigger'): no trigger action here targets audio "
                 "output state -- use vam_core_storable_json",
             )
         if targets and not audio_trigger:
             receiver, name = targets[0]
             return _deny(
-                D011Category.PERMISSION_DENIED,
+                ErrorCategory.PERMISSION_DENIED,
                 f"vam_core_storable_json: a trigger action here targets {receiver}.{name}, audio "
                 f"OUTPUT state: a trigger would change it when fired, and only {AUDIO_OUTPUT_TOOL} "
                 "(mode 'trigger') may write it, so the user's client can gate it. "
@@ -5223,14 +5223,14 @@ class CoreDispatcher:
             mode, ordinary = _AUDIO_MODE_BY_WIRE.get(wire, ("param", "vam_core_set_param"))
             if output_state and not audio_output_tool:
                 return eff_class, _deny(
-                    D011Category.PERMISSION_DENIED,
+                    ErrorCategory.PERMISSION_DENIED,
                     f"{target.storable}.{target.param} is audio OUTPUT state (mute/volume/device): "
                     f"change it with {AUDIO_OUTPUT_TOOL} (mode {mode!r}), the one tool that can, "
                     "so the user's client can gate it on its own. Nothing was changed.",
                 )
             if audio_output_tool and not output_state:
                 return eff_class, _deny(
-                    D011Category.BAD_REQUEST,
+                    ErrorCategory.BAD_REQUEST,
                     f"{AUDIO_OUTPUT_TOOL} (mode {mode!r}): {target.storable}.{target.param} is not "
                     f"audio output state (a mute, volume or audio device) -- use {ordinary}",
                 )
@@ -5303,7 +5303,7 @@ class CoreDispatcher:
         if load_id is None:
             return None
         return _deny(
-            D011Category.VAM_NOT_READY,
+            ErrorCategory.VAM_NOT_READY,
             f"{name}: a scene load is in progress ({load_id}), and VaM loads one scene at a time. "
             "vam_process {mode: 'wait'} returns when it ends; then retry. Nothing was changed and "
             "the commit token, if any, is still valid.",
@@ -5353,12 +5353,12 @@ class CoreDispatcher:
             other = tracker.in_flight()
             if other is not None:
                 return _deny(
-                    D011Category.VAM_NOT_READY,
+                    ErrorCategory.VAM_NOT_READY,
                     f"{label}: a scene load is in progress ({other}); vam_process {{mode: 'wait'}} "
                     "returns when it ends, then retry.",
                 )
             if not self.transport.connected:  # nothing would be sent
-                return _deny(D011Category.VAM_NOT_CONNECTED, f"{label}: VaM not connected")
+                return _deny(ErrorCategory.VAM_NOT_CONNECTED, f"{label}: VaM not connected")
             tracker.begin(load_id, wire_tool, scene)
             task = asyncio.ensure_future(self.transport.call(wire_tool, wire_args, timeout=listen))
             task.add_done_callback(lambda t: _record_scene_load(tracker, load_id, t))
@@ -5413,7 +5413,7 @@ class CoreDispatcher:
             load_id = tracker.in_flight()
             if load_id is not None and not await tracker.wait_done(deadline):
                 return _deny(
-                    D011Category.VAM_NOT_READY,
+                    ErrorCategory.VAM_NOT_READY,
                     f"{label}: a scene load is in progress ({load_id}) and did not finish within "
                     f"{deadline:g}s; vam_process {{mode: 'wait'}} returns when it ends, then "
                     "retry. Nothing was sent.",
@@ -5426,7 +5426,7 @@ class CoreDispatcher:
                 began = tracker.in_flight()
                 if began is not None:
                     return _deny(
-                        D011Category.VAM_NOT_READY,
+                        ErrorCategory.VAM_NOT_READY,
                         f"{label}: a scene load began ({began}) while this waited for its turn; "
                         "vam_process {mode: 'wait'} returns when it ends, then retry. Nothing was "
                         "sent.",
@@ -5438,11 +5438,11 @@ class CoreDispatcher:
         except OpQueueError as exc:
             return _deny(exc.category, f"op-queue refused/evicted: {exc.category.value}")
         except VamTimeout:
-            return _deny(D011Category.TIMEOUT, f"{label}: VaM call timed out")
+            return _deny(ErrorCategory.TIMEOUT, f"{label}: VaM call timed out")
         except VamUnavailable:
-            return _deny(D011Category.VAM_NOT_CONNECTED, f"{label}: VaM not connected")
+            return _deny(ErrorCategory.VAM_NOT_CONNECTED, f"{label}: VaM not connected")
         except TransportError as exc:  # any other typed wire failure -> fail closed, never raise
-            return _deny(D011Category.INTERNAL, f"{label}: transport error: {exc}")
+            return _deny(ErrorCategory.INTERNAL, f"{label}: transport error: {exc}")
         return result  # type: ignore[no-any-return]  # work() returns VamResponse
 
 

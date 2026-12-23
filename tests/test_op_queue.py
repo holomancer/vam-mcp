@@ -7,7 +7,7 @@ from collections.abc import Awaitable, Callable
 
 import pytest
 
-from vam_mcp.errors import D011Category, OpClass
+from vam_mcp.errors import ErrorCategory, OpClass
 from vam_mcp.op_queue import OpQueueError, SerialOpQueue
 from vam_mcp.stop import StopState
 
@@ -106,7 +106,7 @@ async def test_queue_full_is_rejected() -> None:
     await _settle()
     with pytest.raises(OpQueueError) as exc:
         await q.submit("c", OpClass.READ, _recorder([], "overflow"))
-    assert exc.value.category is D011Category.QUEUE_FULL
+    assert exc.value.category is ErrorCategory.QUEUE_FULL
     assert exc.value.retry_after is not None
     lane.release.set()
     await asyncio.gather(blocker, filler)
@@ -125,7 +125,7 @@ async def test_per_client_cap_is_rate_limited() -> None:
     await _settle()
     with pytest.raises(OpQueueError) as exc:
         await q.submit("hog", OpClass.READ, _recorder([], "h3"))
-    assert exc.value.category is D011Category.RATE_LIMITED
+    assert exc.value.category is ErrorCategory.RATE_LIMITED
     # a DIFFERENT client is unaffected by hog's cap
     other = asyncio.create_task(q.submit("other", OpClass.READ, _recorder([], "o1")))
     await _settle()
@@ -143,7 +143,7 @@ async def test_hung_op_is_evicted_on_timeout() -> None:
 
     with pytest.raises(OpQueueError) as exc:
         await q.submit("c", OpClass.READ, hang, timeout=0.05)
-    assert exc.value.category is D011Category.SERIAL_QUEUE_TIMEOUT
+    assert exc.value.category is ErrorCategory.SERIAL_QUEUE_TIMEOUT
     # the lane survives eviction: a normal op still runs
     assert await q.submit("c", OpClass.READ, _recorder([], "after")) == "after"
     await q.aclose()
@@ -260,7 +260,7 @@ async def test_submit_after_close_is_rejected() -> None:
     await q.aclose()
     with pytest.raises(OpQueueError) as exc:
         await q.submit("c", OpClass.READ, _recorder([], "x"))
-    assert exc.value.category is D011Category.VAM_NOT_CONNECTED
+    assert exc.value.category is ErrorCategory.VAM_NOT_CONNECTED
 
 
 # --- a hard human stop preempts the serial queue -----------------------------------------------
@@ -278,7 +278,7 @@ async def test_hard_stop_preempts_in_flight_and_queued() -> None:
     for task in (in_flight, queued):
         with pytest.raises(OpQueueError) as exc:
             await asyncio.wait_for(task, 1.0)
-        assert exc.value.category is D011Category.HARD_STOP_ACTIVE
+        assert exc.value.category is ErrorCategory.HARD_STOP_ACTIVE
     assert q.stop_state is StopState.HUMAN_STOPPED
     await q.aclose()
 
@@ -289,7 +289,7 @@ async def test_submit_is_rejected_while_hard_stopped() -> None:
     q.hard_stop()
     with pytest.raises(OpQueueError) as exc:
         await q.submit("c", OpClass.READ, _recorder([], "x"))
-    assert exc.value.category is D011Category.HARD_STOP_ACTIVE
+    assert exc.value.category is ErrorCategory.HARD_STOP_ACTIVE
     await q.aclose()
 
 
@@ -314,7 +314,7 @@ async def test_agent_pause_gates_the_lane_and_agent_can_resume() -> None:
     assert q.stop_state is StopState.AGENT_PAUSED
     with pytest.raises(OpQueueError) as exc:
         await q.submit("c", OpClass.READ, _recorder([], "x"))
-    assert exc.value.category is D011Category.HARD_STOP_ACTIVE
+    assert exc.value.category is ErrorCategory.HARD_STOP_ACTIVE
     assert q.agent_resume() is True  # the agent MAY clear its own pause
     assert await q.submit("c", OpClass.READ, _recorder([], "ok")) == "ok"
     await q.aclose()
@@ -356,7 +356,7 @@ async def test_agent_pause_preempts_a_running_op() -> None:
     q.agent_pause()
     with pytest.raises(OpQueueError) as exc:
         await asyncio.wait_for(in_flight, 1.0)
-    assert exc.value.category is D011Category.HARD_STOP_ACTIVE
+    assert exc.value.category is ErrorCategory.HARD_STOP_ACTIVE
     await q.aclose()
 
 

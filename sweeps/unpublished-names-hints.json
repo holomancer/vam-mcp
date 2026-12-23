@@ -45,8 +45,8 @@
     {
       "name": "HINT: a direct refusal names a sibling member",
       "file": "src/vam_mcp/router.py",
-      "find": "            raise HubToolError(unpublished_refusal(name), D011Category.NOT_FOUND.value)\n",
-      "replace": "            raise HubToolError(\n                unpublished_refusal(name) + \"; see vam_core_sample\", D011Category.NOT_FOUND.value\n            )\n",
+      "find": "            raise HubToolError(unpublished_refusal(name), ErrorCategory.NOT_FOUND.value)\n",
+      "replace": "            raise HubToolError(\n                unpublished_refusal(name) + \"; see vam_core_sample\", ErrorCategory.NOT_FOUND.value\n            )\n",
       "within": "_refuse_unpublished"
     },
     {

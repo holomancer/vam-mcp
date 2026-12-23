@@ -147,7 +147,7 @@
     {
       "name": "a scene-load refusal is reset",
       "file": "src/vam_mcp/core_tools.py",
-      "find": "        D011Category.VAM_NOT_READY.value,\n",
+      "find": "        ErrorCategory.VAM_NOT_READY.value,\n",
       "replace": "",
       "within": "_CAMERA_REFUSED_BEFORE_MOVING"
     }

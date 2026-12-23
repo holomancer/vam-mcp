@@ -42,15 +42,15 @@
     {
       "name": "an unreachable share is never not-found",
       "file": "src/vam_mcp/core_tools.py",
-      "find": "D011Category.NOT_FOUND if found else D011Category.BAD_REQUEST",
-      "replace": "D011Category.BAD_REQUEST",
+      "find": "ErrorCategory.NOT_FOUND if found else ErrorCategory.BAD_REQUEST",
+      "replace": "ErrorCategory.BAD_REQUEST",
       "within": "_install_local"
     },
     {
       "name": "an error opening the share is never a bad request",
       "file": "src/vam_mcp/core_tools.py",
-      "find": "D011Category.NOT_FOUND if found else D011Category.BAD_REQUEST",
-      "replace": "D011Category.NOT_FOUND",
+      "find": "ErrorCategory.NOT_FOUND if found else ErrorCategory.BAD_REQUEST",
+      "replace": "ErrorCategory.NOT_FOUND",
       "within": "_install_local"
     }
   ]

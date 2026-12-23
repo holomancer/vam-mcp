@@ -6,7 +6,7 @@ import json
 from typing import Any
 
 from vam_mcp.core_tools import CoreDispatcher
-from vam_mcp.errors import D011Category
+from vam_mcp.errors import ErrorCategory
 from vam_mcp.models import PermissionClass, ProviderKind, ToolDeclaration
 from vam_mcp.op_queue import SerialOpQueue
 from vam_mcp.policy import PolicyEngine
@@ -117,7 +117,7 @@ async def test_a_never_settling_plugin_times_out_instead_of_returning_pending() 
     try:
         res = await disp.invoke("p", "c", "vam_plugin_acme_slow", {})
         assert not res.ok
-        assert res.category == D011Category.TIMEOUT.value
+        assert res.category == ErrorCategory.TIMEOUT.value
         assert len(calls) <= 6  # bounded by plugin_poll_max, not spinning
     finally:
         await queue.aclose()
@@ -172,7 +172,7 @@ async def test_an_uncorrelated_pending_is_refused_not_polled_blind() -> None:
     try:
         res = await disp.invoke("p", "c", "vam_plugin_acme_slow", {})
         assert not res.ok
-        assert res.category == D011Category.PROVIDER_ERROR.value
+        assert res.category == ErrorCategory.PROVIDER_ERROR.value
         assert len(calls) == 1  # refused BEFORE any blind re-read
     finally:
         await queue.aclose()
@@ -185,7 +185,7 @@ async def test_an_unechoed_result_is_refused_even_without_pending() -> None:
     disp, queue = _dispatcher(transport)
     try:
         res = await disp.invoke("p", "c", "vam_plugin_acme_slow", {})
-        assert not res.ok and res.category == D011Category.PROVIDER_ERROR.value
+        assert not res.ok and res.category == ErrorCategory.PROVIDER_ERROR.value
         assert "does not echo this call's callId" in (res.error or "")
     finally:
         await queue.aclose()
@@ -211,7 +211,7 @@ async def test_a_final_result_that_lost_the_correlation_is_refused() -> None:
     try:
         res = await disp.invoke("p", "c", "vam_plugin_acme_slow", {})
         assert not res.ok
-        assert res.category == D011Category.PROVIDER_ERROR.value
+        assert res.category == ErrorCategory.PROVIDER_ERROR.value
         assert "callId" in (res.error or "")
     finally:
         await queue.aclose()

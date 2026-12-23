@@ -16,7 +16,7 @@ import pytest
 
 from vam_mcp.commit_token import CommitTokenStore
 from vam_mcp.core_tools import CoreDispatcher, CoreToolError
-from vam_mcp.errors import D011Category
+from vam_mcp.errors import ErrorCategory
 from vam_mcp.op_queue import SerialOpQueue
 from vam_mcp.policy import PolicyEngine
 from vam_mcp.testing.mock_transport import MockVamTransport
@@ -228,7 +228,7 @@ async def test_an_option_GIVEN_differently_at_commit_is_still_refused() -> None:
         res = await _commit(disp, "vam_core_load_scene", {"path": SCENE, "strict": False}, token)
     finally:
         await queue.aclose()
-    assert not res.ok and res.category == D011Category.PERMISSION_DENIED.value
+    assert not res.ok and res.category == ErrorCategory.PERMISSION_DENIED.value
     assert "wrong_op" in (res.error or "")
     assert _sent(transport, "load_scene") == []
 

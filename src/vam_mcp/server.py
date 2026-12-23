@@ -30,7 +30,7 @@ from mcp.shared.exceptions import MCPError
 
 from vam_mcp.annotations import tool_annotations
 from vam_mcp.core_tools import CORE_TOOLS, IRREVERSIBLE_OPS, CoreToolError, UnknownToolError
-from vam_mcp.errors import D011Category, is_retriable
+from vam_mcp.errors import ErrorCategory, is_retriable
 from vam_mcp.list_changed import ToolListAttachment
 from vam_mcp.models import ProviderKind
 from vam_mcp.output_types import coerce
@@ -530,7 +530,7 @@ def build_gated_server(
                 params.name,
                 HubToolError(
                     f"{params.name}: {type(unexpected).__name__}: {unexpected}",
-                    D011Category.INTERNAL.value,
+                    ErrorCategory.INTERNAL.value,
                 ),
             )
             return types.CallToolResult(
@@ -551,9 +551,9 @@ def build_gated_server(
                 # renders it as bare text with no category. It is a categorised tool error like
                 # every other refusal.
                 category = (
-                    D011Category.NOT_FOUND
+                    ErrorCategory.NOT_FOUND
                     if isinstance(caller_error, UnknownToolError)
-                    else D011Category.BAD_REQUEST
+                    else ErrorCategory.BAD_REQUEST
                 )
                 # Scanned like every refusal (its message often echoes the argument).
                 raise _scanned_error(
@@ -600,7 +600,7 @@ def build_gated_server(
                     "schema does not describe. The raw result is in details.raw. The plugin may "
                     "already have "
                     "acted: check its effect before retrying.",
-                    D011Category.PROVIDER_ERROR.value,
+                    ErrorCategory.PROVIDER_ERROR.value,
                     {"raw": _jsonable(content)},
                 )
                 return types.CallToolResult(
@@ -637,7 +637,7 @@ def build_gated_server(
                     f"({mismatch}); "
                     "the hub will not pass on a value of the wrong type. The raw result is in "
                     f"details.raw.{said}",
-                    D011Category.INTERNAL.value,
+                    ErrorCategory.INTERNAL.value,
                     {"raw": _jsonable(content), "applied": applied},
                 )
                 return types.CallToolResult(

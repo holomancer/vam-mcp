@@ -67,7 +67,7 @@
     {
       "name": "a refused redeem still runs the operation",
       "file": "src/vam_mcp/core_tools.py",
-      "find": "                _op_identity(spec.wire_tool, arguments),\n                self.now(),\n            )\n        except CommitTokenError as exc:\n            return _deny(D011Category.PERMISSION_DENIED, f\"{name}: {exc}\")",
+      "find": "                _op_identity(spec.wire_tool, arguments),\n                self.now(),\n            )\n        except CommitTokenError as exc:\n            return _deny(ErrorCategory.PERMISSION_DENIED, f\"{name}: {exc}\")",
       "replace": "                _op_identity(spec.wire_tool, arguments),\n                self.now(),\n            )\n        except CommitTokenError:\n            pass",
       "within": "_commit_irreversible"
     },
