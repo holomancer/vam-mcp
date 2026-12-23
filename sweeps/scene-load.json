@@ -22,7 +22,7 @@
       "within": "work"
     },
     {
-      "name": "the reply is not awaited after detaching",
+      "name": "the reply is cancelled when the load detaches",
       "file": "src/vam_mcp/core_tools.py",
       "find": "                return await asyncio.wait_for(asyncio.shield(task), budget)\n",
       "replace": "                return await asyncio.wait_for(task, budget)\n",

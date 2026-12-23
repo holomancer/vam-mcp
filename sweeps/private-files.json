@@ -1,5 +1,5 @@
 {
-  "why": "An install or a sound import must never copy vam-mcp's own private files, the link token among them, into the VaM folder. There is a mutant per lane (the check on the path, and the check on the open file), per private place and per spelling. A live link token in any file an install would place is found too, after decompression and inside a .var. A file the scan cannot read is a clean refusal, a package that unpacks to too much is refused, and a named private file that is a link still protects its target.",
+  "why": "An install or a sound import must never copy vam-mcp's own private files, the link token among them, into the VaM folder. There is a mutant per lane (the check on the path, and the check on the open file), per private place and per spelling. A live link token in any file an install would place is found too, after decompression and inside a .var. A file the scan cannot read is a clean refusal, a package that would unpack to too much is refused before anything is written, and a named private file that is a link still protects its target.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",

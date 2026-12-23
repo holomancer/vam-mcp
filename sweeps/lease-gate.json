@@ -1,5 +1,5 @@
 {
-  "why": "The hub's half of the VaM lease: WHICH calls need it, on whose behalf, and when it is let go. Each mutation is a way for sessions to trample each other: a write that skips the lease, a read that blocks, a vam_invoke that carries a write past it, a lease that outlives the session that took it or dies while another proxy still carries that session, a wait with no ceiling. The daemon and proxy tests are included, because a session's identity is bound on the wire.",
+  "why": "The hub's half of the VaM lease: WHICH calls need it, on whose behalf, and when it is let go. Each mutation is a way for sessions to trample each other: a write that skips the lease, a read that blocks, a vam_invoke that carries a write past it, a lease that outlives the session that took it or dies while another proxy still carries that session, a wait with no ceiling. An agent cannot claim the user's lease through vam_lease. The daemon and proxy tests are included, because a session's identity is bound on the wire.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",
@@ -82,7 +82,7 @@
       "within": "unbind"
     },
     {
-      "name": "an unknown vam_lease action (e.g. 'human') is silently accepted",
+      "name": "an unknown vam_lease mode (e.g. 'human') is silently accepted",
       "file": "src/vam_mcp/lease_gate.py",
       "find": "        raise ValueError(\n            f\"vam_lease: unknown mode {mode!r}",
       "replace": "        return {}\n        raise ValueError(\n            f\"vam_lease: unknown mode {mode!r}",
@@ -131,7 +131,7 @@
       "within": "status"
     },
     {
-      "name": "vam_invoke drops its target's arguments (a per-action read is classed as a write)",
+      "name": "vam_invoke drops its target's arguments (a per-mode read is classed as a write)",
       "file": "src/vam_mcp/router.py",
       "find": "                return self._needs_lease(target, inner if isinstance(inner, Mapping) else {})\n",
       "replace": "                return self._needs_lease(target, {})\n",

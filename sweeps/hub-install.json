@@ -431,7 +431,7 @@
       "within": "_var_base_from_zip"
     },
     {
-      "name": "a renamed var's name is read from another read",
+      "name": "a renamed var's source path is not checked (a share or device path passes)",
       "file": "src/vam_mcp/hub_install.py",
       "find": "    check_local_path(str(source), network=network)\n    private = PrivateFiles(addon_dir.parent, HubInstallError)\n    private.check(source)\n    if not source.is_file():\n",
       "replace": "    private = PrivateFiles(addon_dir.parent, HubInstallError)\n    private.check(source)\n    if not source.is_file():\n",

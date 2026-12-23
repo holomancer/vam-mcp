@@ -1,5 +1,5 @@
 {
-  "why": "Launch and close respect the VaM lease and the user's processes. There is never a second instance, nothing happens over another session's hold OR queue, and close without force stops only the VaM this session launched or may adopt, matched on pid AND creation time. The previous log is kept BEFORE launching, the log path stays inside the VaM root and the scene under Saves/. A kill that did not take keeps the record, and a lease file newer than this version refuses before anything is spawned.",
+  "why": "Launch and close respect the VaM lease and the user's processes. There is never a second instance, nothing happens over another session's hold OR queue, and close without force stops only the VaM this session launched or may adopt, matched on pid AND creation time. A session without a real identity may not launch, because no later close could match it. A launch moves the lease's generation on, which tells a session that held VaM before that it was restarted. The previous log is kept BEFORE launching, the log path stays inside the VaM root and the scene under Saves/. A kill that did not take keeps the record, and a lease file newer than this version refuses before anything is spawned.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",

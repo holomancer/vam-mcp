@@ -327,7 +327,7 @@
       "within": "_needs_lease"
     },
     {
-      "name": "LEASE: a vam_invoke whose arguments say 'action' is answered False",
+      "name": "LEASE: a vam_invoke whose arguments hold 'action' is said to need no lease",
       "file": "src/vam_mcp/router.py",
       "find": "            inner = arguments.get(\"arguments\")\n            # `!=",
       "replace": "            inner = arguments.get(\"arguments\")\n            if isinstance(inner, Mapping) and \"action\" in inner:\n                return False\n            # `!=",

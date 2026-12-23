@@ -20,7 +20,7 @@
       "within": "_route_raw"
     },
     {
-      "name": "tool_count stays the registry count",
+      "name": "tool_count is the registry count",
       "file": "src/vam_mcp/router.py",
       "find": "            out[\"tool_count\"] = n_published\n",
       "replace": "",
@@ -69,7 +69,7 @@
       "within": "_finite_number"
     },
     {
-      "name": "the schema still says list",
+      "name": "the schema says list",
       "file": "src/vam_mcp/tools/posing.py",
       "find": "\"position\": {**_VEC3, \"description\": \"{x,y,z} metres.\"},",
       "replace": "\"position\": {\"type\": \"array\", \"required\": [\"x\", \"y\", \"z\"]},",

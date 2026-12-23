@@ -1,5 +1,5 @@
 {
-  "why": "A press in VaM reaches the hub only as a checked update_requested, and only from the attached connection that was offered the controls. Floors on check, apply and set, and GitHub's own rate limit, bound what a plugin that presses without stopping can cause. One apply runs at a time, off the event loop, and downloads nothing that is already staged or switched. Every press the hub accepts gets an answer from a fixed list, and none ends in a traceback. Turning update_check off stops only the automatic requests, so a person's own Check now still asks and is shown.",
+  "why": "A press in VaM reaches the hub only as a checked update_requested, and only from a connection that was offered the controls (the attached link, or a link for updates only). Floors on check, apply and set, and GitHub's own rate limit, bound what a plugin that presses without stopping can cause. One apply runs at a time, off the event loop, and downloads nothing that is already staged or switched. Every press the hub accepts is answered, with a word from a fixed list or by the update state on the heartbeat, and none ends in an unhandled error. Turning update_check off stops only the automatic requests, so a person's own Check now still asks and is shown.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",

@@ -1,5 +1,5 @@
 {
-  "why": "Memory readings and the launch monitor work from outside VaM. A figure that cannot be read is absent with a reason, never 0. The watchdog stops VaM only after three readings in a row over one limit, never because VaM hangs and never under the user's own lease, and it checks pid and creation time again right before the stop, after the logs were copied. A failed tick is retried and an unreadable lease never reads as a closed run. Kept logs are bounded copies from inside the VaM folder, and each reply reports only its own run.",
+  "why": "Memory readings and the launch monitor work from outside VaM. A figure that cannot be read is absent with a reason, never 0. The watchdog stops VaM only after three readings in a row over one limit, never because VaM hangs and never under the user's own lease, and it checks pid and creation time again right before the stop, after the logs were copied. A failed tick is retried and an unreadable lease never reads as a closed run. Kept logs are copies, never moves: the recorded log path must lie inside the VaM folder, and Unity's crash folder (in the user's TEMP folder) is copied up to a cap without following links. Each reply reports only its own run.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",

@@ -16,14 +16,14 @@
       "within": "MountCoreCo"
     },
     {
-      "name": "refusal waits out the timeout",
+      "name": "the not-in-package refusal waits out the timeout",
       "file": "bepinex/ContentOps.cs",
       "find": "                            + \"the exact path inside the .var\" + OtherVersionsNote(pkg, verifyItem));\n                        break;\n",
       "replace": "                            + \"the exact path inside the .var\" + OtherVersionsNote(pkg, verifyItem));\n                        yield return new WaitForEndOfFrame();\n",
       "within": "MountCoreCo"
     },
     {
-      "name": "refusal drops the round's own failures",
+      "name": "the not-in-package refusal drops the round's own failures",
       "file": "bepinex/ContentOps.cs",
       "find": "                        failures.AddRange(roundFailures);\n                        failures.Add(\"'\" + pkg + \"' does not contain '\"",
       "replace": "                        failures.Add(\"'\" + pkg + \"' does not contain '\"",

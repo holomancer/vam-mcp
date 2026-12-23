@@ -26,14 +26,14 @@
       "within": "build_instructions"
     },
     {
-      "name": "the README miscounts the tools",
+      "name": "DEVELOPMENT.md miscounts the tools",
       "file": "docs/DEVELOPMENT.md",
       "find": "publishes 81 tools (85 with VPB installed)",
       "replace": "publishes 80 tools (85 with VPB installed)",
       "within": "<file>"
     },
     {
-      "name": "the README miscounts the VPB tools",
+      "name": "DEVELOPMENT.md miscounts the tools with VPB",
       "file": "docs/DEVELOPMENT.md",
       "find": "publishes 81 tools (85 with VPB installed)",
       "replace": "publishes 81 tools (84 with VPB installed)",

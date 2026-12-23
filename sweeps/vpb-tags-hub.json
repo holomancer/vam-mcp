@@ -77,7 +77,7 @@
       "within": "_CATEGORY"
     },
     {
-      "name": "tag_edit does not say a new name stays until tag_delete removes it",
+      "name": "tag_edit says a new name 'is kept', not 'stays', until tag_delete removes it",
       "file": "src/vam_mcp/vpb_adapter.py",
       "find": "                \"read back. add_tags/remove_tags: on one item (a new name stays until \"\n",
       "replace": "                \"read back. add_tags/remove_tags: on one item (a new name is kept until \"\n",
