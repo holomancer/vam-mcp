@@ -1,80 +1,80 @@
-# excerpt of a real SteamVR log, serial and user name replaced (make_vr_fixtures.py)
-Sat Oct 17 2026 23:28:20.191 [Info] - vrserver 2.17.10 startup with PID=20348, config=C:\Program Files (x86)\Steam\config, runtime=C:\Program Files (x86)\Steam\steamapps\common\SteamVR, arch=win64
-Sat Oct 17 2026 23:28:20.898 [Info] - VirtualDesktop: Failed to open DriverData (is the Streamer running?)
-Sat Oct 17 2026 23:28:20.898 [Error] - Unable to load driver VirtualDesktop because of error VRInitError_Init_HmdNotFound(108). Skipping.
-Sat Oct 17 2026 23:28:20.911 [Info] - Loaded server driver vrlink (IServerTrackedDeviceProvider_004) from C:\Program Files (x86)\Steam\steamapps\common\SteamVR\drivers\vrlink\bin\win64\driver_vrlink.dll
-Sat Oct 17 2026 23:28:20.911 [Warning] - Driver vrlink has no suitable devices.
-Sat Oct 17 2026 23:28:20.990 [Info] - Loaded server driver lighthouse (IServerTrackedDeviceProvider_004) from C:\Program Files (x86)\Steam\steamapps\common\SteamVR\drivers\lighthouse\bin\win64\driver_lighthouse.dll
-Sat Oct 17 2026 23:28:20.990 [Warning] - Driver lighthouse has no suitable devices.
-Sat Oct 17 2026 23:28:20.992 [Info] - Loaded server driver oculus (IServerTrackedDeviceProvider_004) from C:\Program Files (x86)\Steam\steamapps\common\SteamVR\drivers\oculus\bin\win64\driver_oculus.dll
-Sat Oct 17 2026 23:28:20.992 [Warning] - Driver oculus has no suitable devices.
-Sat Oct 17 2026 23:28:20.995 [Info] - Loaded server driver oculus_legacy (IServerTrackedDeviceProvider_004) from C:\Program Files (x86)\Steam\steamapps\common\SteamVR\drivers\oculus_legacy\bin\win64\driver_oculus_legacy.dll
-Sat Oct 17 2026 23:28:20.995 [Warning] - Driver oculus_legacy has no suitable devices.
-Sat Oct 17 2026 23:28:20.997 [Info] - VirtualDesktop: Failed to open DriverData (is the Streamer running?)
-Sat Oct 17 2026 23:28:20.997 [Error] - Unable to load driver VirtualDesktop because of error VRInitError_Init_HmdNotFound(108). Skipping.
-Sat Oct 17 2026 23:28:20.997 [Info] - No connected devices found. Returning best error VRInitError_Init_HmdNotFound
-Sat Oct 17 2026 23:28:26.874 [Info] - vrserver 2.17.10 startup with PID=1324, config=C:\Program Files (x86)\Steam\config, runtime=C:\Program Files (x86)\Steam\steamapps\common\SteamVR, arch=win64
-Sat Oct 17 2026 23:28:27.099 [Info] - VirtualDesktop: Failed to open DriverData (is the Streamer running?)
-Sat Oct 17 2026 23:28:27.099 [Error] - Unable to load driver VirtualDesktop because of error VRInitError_Init_HmdNotFound(108). Skipping.
-Sat Oct 17 2026 23:28:27.139 [Info] - Loaded server driver vrlink (IServerTrackedDeviceProvider_004) from C:\Program Files (x86)\Steam\steamapps\common\SteamVR\drivers\vrlink\bin\win64\driver_vrlink.dll
-Sat Oct 17 2026 23:28:27.139 [Warning] - Driver vrlink has no suitable devices.
-Sat Oct 17 2026 23:28:27.217 [Info] - Loaded server driver lighthouse (IServerTrackedDeviceProvider_004) from C:\Program Files (x86)\Steam\steamapps\common\SteamVR\drivers\lighthouse\bin\win64\driver_lighthouse.dll
-Sat Oct 17 2026 23:28:27.217 [Warning] - Driver lighthouse has no suitable devices.
-Sat Oct 17 2026 23:28:27.219 [Info] - Loaded server driver oculus (IServerTrackedDeviceProvider_004) from C:\Program Files (x86)\Steam\steamapps\common\SteamVR\drivers\oculus\bin\win64\driver_oculus.dll
-Sat Oct 17 2026 23:28:27.219 [Warning] - Driver oculus has no suitable devices.
-Sat Oct 17 2026 23:28:27.222 [Info] - Loaded server driver oculus_legacy (IServerTrackedDeviceProvider_004) from C:\Program Files (x86)\Steam\steamapps\common\SteamVR\drivers\oculus_legacy\bin\win64\driver_oculus_legacy.dll
-Sat Oct 17 2026 23:28:27.222 [Warning] - Driver oculus_legacy has no suitable devices.
-Sat Oct 17 2026 23:28:27.224 [Info] - VirtualDesktop: Failed to open DriverData (is the Streamer running?)
-Sat Oct 17 2026 23:28:27.224 [Error] - Unable to load driver VirtualDesktop because of error VRInitError_Init_HmdNotFound(108). Skipping.
-Sat Oct 17 2026 23:28:27.224 [Info] - No connected devices found. Returning best error VRInitError_Init_HmdNotFound
-Fri Oct 30 2026 22:48:51.308 [Info] - vrserver 2.18.4 startup with PID=17236, config=C:\Program Files (x86)\Steam\config, runtime=C:\Program Files (x86)\Steam\steamapps\common\SteamVR, arch=win64
-Fri Oct 30 2026 22:48:52.049 [Info] - VirtualDesktop: Loaded injector successfully
-Fri Oct 30 2026 22:48:52.083 [Info] - VirtualDesktop: Loaded Virtual Desktop runtime
-Fri Oct 30 2026 22:48:52.083 [Info] - VirtualDesktop: Installing IVRServerDriverHost::TrackedDeviceAdded hook
-Fri Oct 30 2026 22:48:52.083 [Info] - Loaded server driver VirtualDesktop (IServerTrackedDeviceProvider_004) from C:\Program Files\Virtual Desktop Streamer\OpenVRDriver\bin\win64\driver_VirtualDesktop.dll
-Fri Oct 30 2026 22:48:52.084 [Info] - VirtualDesktop: Hello from CDriverDataWatcher::SyncThread
-Fri Oct 30 2026 22:48:52.130 [Info] - Loaded server driver vrlink (IServerTrackedDeviceProvider_004) from C:\Program Files (x86)\Steam\steamapps\common\SteamVR\drivers\vrlink\bin\win64\driver_vrlink.dll
-Fri Oct 30 2026 22:48:52.130 [Warning] - Driver vrlink has no suitable devices.
-Fri Oct 30 2026 22:48:52.283 [Info] - Loaded server driver lighthouse (IServerTrackedDeviceProvider_004) from C:\Program Files (x86)\Steam\steamapps\common\SteamVR\drivers\lighthouse\bin\win64\driver_lighthouse.dll
-Fri Oct 30 2026 22:48:52.283 [Warning] - Driver lighthouse has no suitable devices.
-Fri Oct 30 2026 22:48:52.501 [Info] - oculus: Initialized Oculus device 1FAKESERIAL0042
-Fri Oct 30 2026 22:48:52.501 [Info] - VirtualDesktop: Shimming new TrackedDeviceClass_HMD with CHMDShimDriver
-Fri Oct 30 2026 22:48:52.501 [Info] - Driver 'oculus' started activation of tracked device with serial number '1FAKESERIAL0042'
-Fri Oct 30 2026 22:48:52.502 [Info] - Loaded server driver oculus (IServerTrackedDeviceProvider_004) from C:\Program Files (x86)\Steam\steamapps\common\SteamVR\drivers\oculus\bin\win64\driver_oculus.dll
-Fri Oct 30 2026 22:48:52.542 [Info] - Active HMD set to oculus.1FAKESERIAL0042
-Fri Oct 30 2026 22:48:52.542 [Info] - VirtualDesktop: Hello from CHMDShimDriver::UpdateThread
-Fri Oct 30 2026 22:48:52.543 [Info] - Driver 'oculus' finished adding tracked device with serial number '1FAKESERIAL0042'
-Fri Oct 30 2026 22:48:58.189 [Info] - VirtualDesktop: Shimming new TrackedDeviceClass_Controller with CHandSkeletonShimDriver
-Fri Oct 30 2026 22:48:58.190 [Info] - VirtualDesktop: Installing CHandSkeletonShimDriver hooks
-Fri Oct 30 2026 22:48:58.190 [Info] - Driver 'oculus' started activation of tracked device with serial number '1FAKESERIAL0042_Controller_Left'
-Fri Oct 30 2026 22:48:58.190 [Info] - VirtualDesktop: Shimming new TrackedDeviceClass_Controller with CHandSkeletonShimDriver
-Fri Oct 30 2026 22:48:58.190 [Info] - VirtualDesktop: Installing CHandSkeletonShimDriver hooks
-Fri Oct 30 2026 22:48:58.190 [Info] - Driver 'oculus' started activation of tracked device with serial number '1FAKESERIAL0042_Controller_Right'
-Fri Oct 30 2026 22:48:58.307 [Info] - Driver 'oculus' finished adding tracked device with serial number '1FAKESERIAL0042_Controller_Left'
-Fri Oct 30 2026 22:48:58.319 [Info] - Driver 'oculus' finished adding tracked device with serial number '1FAKESERIAL0042_Controller_Right'
-Fri Oct 30 2026 22:48:58.381 [Info] - VirtualDesktop: Enabling VRChat hand mode
-Fri Oct 30 2026 22:48:58.381 [Info] - Driver 'VirtualDesktop' started activation of tracked device with serial number 'HANDL'
-Fri Oct 30 2026 22:48:58.392 [Info] - VirtualDesktop: Hello from CHandSkeletonShimDriver::InputThread
-Fri Oct 30 2026 22:48:58.414 [Info] - Driver 'VirtualDesktop' finished adding tracked device with serial number 'HANDL'
-Fri Oct 30 2026 22:48:58.748 [Info] - VirtualDesktop: Enabling VRChat hand mode
-Fri Oct 30 2026 22:48:58.748 [Info] - Driver 'VirtualDesktop' started activation of tracked device with serial number 'HANDR'
-Fri Oct 30 2026 22:48:58.751 [Info] - VirtualDesktop: Hello from CHandSkeletonShimDriver::InputThread
-Fri Oct 30 2026 22:48:58.752 [Info] - Driver 'VirtualDesktop' finished adding tracked device with serial number 'HANDR'
-Fri Oct 30 2026 23:43:27.076 [Info] - 3 - entering standby
-Fri Oct 30 2026 23:43:27.076 [Info] - 4 - entering standby
-Fri Oct 30 2026 23:48:02.233 [Info] - 0 - entering standby
-Fri Oct 30 2026 23:48:28.621 [Info] - 0 - leaving standby
-Fri Oct 30 2026 23:48:33.624 [Info] - 0 - entering standby
-Fri Oct 30 2026 23:52:58.946 [Info] - 1 - entering standby
-Fri Oct 30 2026 23:52:58.973 [Info] - 2 - entering standby
-Fri Oct 30 2026 23:53:17.446 [Info] - 0 - leaving standby
-Fri Oct 30 2026 23:53:18.140 [Info] - VirtualDesktop: Bye from CHandSkeletonShimDriver::InputThread
-Fri Oct 30 2026 23:53:18.141 [Info] - VirtualDesktop: Deactivated device shimmed with CHandSkeletonShimDriver
-Fri Oct 30 2026 23:53:18.240 [Info] - VirtualDesktop: Bye from CHandSkeletonShimDriver::InputThread
-Fri Oct 30 2026 23:53:18.240 [Info] - VirtualDesktop: Deactivated device shimmed with CHandSkeletonShimDriver
-Fri Oct 30 2026 23:53:18.243 [Info] - VirtualDesktop: Deactivated device shimmed with CHandSkeletonShimDriver
-Fri Oct 30 2026 23:53:18.254 [Info] - VirtualDesktop: Deactivated device shimmed with CHandSkeletonShimDriver
-Fri Oct 30 2026 23:53:18.255 [Info] - VirtualDesktop: Bye from CHMDShimDriver::UpdateThread
-Fri Oct 30 2026 23:53:18.255 [Info] - VirtualDesktop: Deactivated device shimmed with CHMDShimDriver
-Fri Oct 30 2026 23:53:18.404 [Info] - VirtualDesktop: Bye from CDriverDataWatcher::SyncThread
-Fri Oct 30 2026 23:53:18.486 [Info] - [vrserver] Graceful exit
+# a SteamVR log excerpt; times, process ids, serial and user name are made up
+Thu Jan 01 2026 10:00:00.000 [Info] - vrserver 2.17.10 startup with PID=1001, config=C:\Program Files (x86)\Steam\config, runtime=C:\Program Files (x86)\Steam\steamapps\common\SteamVR, arch=win64
+Thu Jan 01 2026 10:00:00.707 [Info] - VirtualDesktop: Failed to open DriverData (is the Streamer running?)
+Thu Jan 01 2026 10:00:00.707 [Error] - Unable to load driver VirtualDesktop because of error VRInitError_Init_HmdNotFound(108). Skipping.
+Thu Jan 01 2026 10:00:00.720 [Info] - Loaded server driver vrlink (IServerTrackedDeviceProvider_004) from C:\Program Files (x86)\Steam\steamapps\common\SteamVR\drivers\vrlink\bin\win64\driver_vrlink.dll
+Thu Jan 01 2026 10:00:00.720 [Warning] - Driver vrlink has no suitable devices.
+Thu Jan 01 2026 10:00:00.799 [Info] - Loaded server driver lighthouse (IServerTrackedDeviceProvider_004) from C:\Program Files (x86)\Steam\steamapps\common\SteamVR\drivers\lighthouse\bin\win64\driver_lighthouse.dll
+Thu Jan 01 2026 10:00:00.799 [Warning] - Driver lighthouse has no suitable devices.
+Thu Jan 01 2026 10:00:00.801 [Info] - Loaded server driver oculus (IServerTrackedDeviceProvider_004) from C:\Program Files (x86)\Steam\steamapps\common\SteamVR\drivers\oculus\bin\win64\driver_oculus.dll
+Thu Jan 01 2026 10:00:00.801 [Warning] - Driver oculus has no suitable devices.
+Thu Jan 01 2026 10:00:00.804 [Info] - Loaded server driver oculus_legacy (IServerTrackedDeviceProvider_004) from C:\Program Files (x86)\Steam\steamapps\common\SteamVR\drivers\oculus_legacy\bin\win64\driver_oculus_legacy.dll
+Thu Jan 01 2026 10:00:00.804 [Warning] - Driver oculus_legacy has no suitable devices.
+Thu Jan 01 2026 10:00:00.806 [Info] - VirtualDesktop: Failed to open DriverData (is the Streamer running?)
+Thu Jan 01 2026 10:00:00.806 [Error] - Unable to load driver VirtualDesktop because of error VRInitError_Init_HmdNotFound(108). Skipping.
+Thu Jan 01 2026 10:00:00.806 [Info] - No connected devices found. Returning best error VRInitError_Init_HmdNotFound
+Thu Jan 01 2026 10:00:06.683 [Info] - vrserver 2.17.10 startup with PID=1002, config=C:\Program Files (x86)\Steam\config, runtime=C:\Program Files (x86)\Steam\steamapps\common\SteamVR, arch=win64
+Thu Jan 01 2026 10:00:06.908 [Info] - VirtualDesktop: Failed to open DriverData (is the Streamer running?)
+Thu Jan 01 2026 10:00:06.908 [Error] - Unable to load driver VirtualDesktop because of error VRInitError_Init_HmdNotFound(108). Skipping.
+Thu Jan 01 2026 10:00:06.948 [Info] - Loaded server driver vrlink (IServerTrackedDeviceProvider_004) from C:\Program Files (x86)\Steam\steamapps\common\SteamVR\drivers\vrlink\bin\win64\driver_vrlink.dll
+Thu Jan 01 2026 10:00:06.948 [Warning] - Driver vrlink has no suitable devices.
+Thu Jan 01 2026 10:00:07.026 [Info] - Loaded server driver lighthouse (IServerTrackedDeviceProvider_004) from C:\Program Files (x86)\Steam\steamapps\common\SteamVR\drivers\lighthouse\bin\win64\driver_lighthouse.dll
+Thu Jan 01 2026 10:00:07.026 [Warning] - Driver lighthouse has no suitable devices.
+Thu Jan 01 2026 10:00:07.028 [Info] - Loaded server driver oculus (IServerTrackedDeviceProvider_004) from C:\Program Files (x86)\Steam\steamapps\common\SteamVR\drivers\oculus\bin\win64\driver_oculus.dll
+Thu Jan 01 2026 10:00:07.028 [Warning] - Driver oculus has no suitable devices.
+Thu Jan 01 2026 10:00:07.031 [Info] - Loaded server driver oculus_legacy (IServerTrackedDeviceProvider_004) from C:\Program Files (x86)\Steam\steamapps\common\SteamVR\drivers\oculus_legacy\bin\win64\driver_oculus_legacy.dll
+Thu Jan 01 2026 10:00:07.031 [Warning] - Driver oculus_legacy has no suitable devices.
+Thu Jan 01 2026 10:00:07.033 [Info] - VirtualDesktop: Failed to open DriverData (is the Streamer running?)
+Thu Jan 01 2026 10:00:07.033 [Error] - Unable to load driver VirtualDesktop because of error VRInitError_Init_HmdNotFound(108). Skipping.
+Thu Jan 01 2026 10:00:07.033 [Info] - No connected devices found. Returning best error VRInitError_Init_HmdNotFound
+Thu Jan 01 2026 11:00:07.033 [Info] - vrserver 2.18.4 startup with PID=1003, config=C:\Program Files (x86)\Steam\config, runtime=C:\Program Files (x86)\Steam\steamapps\common\SteamVR, arch=win64
+Thu Jan 01 2026 11:00:07.774 [Info] - VirtualDesktop: Loaded injector successfully
+Thu Jan 01 2026 11:00:07.808 [Info] - VirtualDesktop: Loaded Virtual Desktop runtime
+Thu Jan 01 2026 11:00:07.808 [Info] - VirtualDesktop: Installing IVRServerDriverHost::TrackedDeviceAdded hook
+Thu Jan 01 2026 11:00:07.808 [Info] - Loaded server driver VirtualDesktop (IServerTrackedDeviceProvider_004) from C:\Program Files\Virtual Desktop Streamer\OpenVRDriver\bin\win64\driver_VirtualDesktop.dll
+Thu Jan 01 2026 11:00:07.809 [Info] - VirtualDesktop: Hello from CDriverDataWatcher::SyncThread
+Thu Jan 01 2026 11:00:07.855 [Info] - Loaded server driver vrlink (IServerTrackedDeviceProvider_004) from C:\Program Files (x86)\Steam\steamapps\common\SteamVR\drivers\vrlink\bin\win64\driver_vrlink.dll
+Thu Jan 01 2026 11:00:07.855 [Warning] - Driver vrlink has no suitable devices.
+Thu Jan 01 2026 11:00:08.008 [Info] - Loaded server driver lighthouse (IServerTrackedDeviceProvider_004) from C:\Program Files (x86)\Steam\steamapps\common\SteamVR\drivers\lighthouse\bin\win64\driver_lighthouse.dll
+Thu Jan 01 2026 11:00:08.008 [Warning] - Driver lighthouse has no suitable devices.
+Thu Jan 01 2026 11:00:08.226 [Info] - oculus: Initialized Oculus device 1FAKESERIAL0042
+Thu Jan 01 2026 11:00:08.226 [Info] - VirtualDesktop: Shimming new TrackedDeviceClass_HMD with CHMDShimDriver
+Thu Jan 01 2026 11:00:08.226 [Info] - Driver 'oculus' started activation of tracked device with serial number '1FAKESERIAL0042'
+Thu Jan 01 2026 11:00:08.227 [Info] - Loaded server driver oculus (IServerTrackedDeviceProvider_004) from C:\Program Files (x86)\Steam\steamapps\common\SteamVR\drivers\oculus\bin\win64\driver_oculus.dll
+Thu Jan 01 2026 11:00:08.267 [Info] - Active HMD set to oculus.1FAKESERIAL0042
+Thu Jan 01 2026 11:00:08.267 [Info] - VirtualDesktop: Hello from CHMDShimDriver::UpdateThread
+Thu Jan 01 2026 11:00:08.268 [Info] - Driver 'oculus' finished adding tracked device with serial number '1FAKESERIAL0042'
+Thu Jan 01 2026 11:00:13.914 [Info] - VirtualDesktop: Shimming new TrackedDeviceClass_Controller with CHandSkeletonShimDriver
+Thu Jan 01 2026 11:00:13.915 [Info] - VirtualDesktop: Installing CHandSkeletonShimDriver hooks
+Thu Jan 01 2026 11:00:13.915 [Info] - Driver 'oculus' started activation of tracked device with serial number '1FAKESERIAL0042_Controller_Left'
+Thu Jan 01 2026 11:00:13.915 [Info] - VirtualDesktop: Shimming new TrackedDeviceClass_Controller with CHandSkeletonShimDriver
+Thu Jan 01 2026 11:00:13.915 [Info] - VirtualDesktop: Installing CHandSkeletonShimDriver hooks
+Thu Jan 01 2026 11:00:13.915 [Info] - Driver 'oculus' started activation of tracked device with serial number '1FAKESERIAL0042_Controller_Right'
+Thu Jan 01 2026 11:00:14.032 [Info] - Driver 'oculus' finished adding tracked device with serial number '1FAKESERIAL0042_Controller_Left'
+Thu Jan 01 2026 11:00:14.044 [Info] - Driver 'oculus' finished adding tracked device with serial number '1FAKESERIAL0042_Controller_Right'
+Thu Jan 01 2026 11:00:14.106 [Info] - VirtualDesktop: Enabling VRChat hand mode
+Thu Jan 01 2026 11:00:14.106 [Info] - Driver 'VirtualDesktop' started activation of tracked device with serial number 'HANDL'
+Thu Jan 01 2026 11:00:14.117 [Info] - VirtualDesktop: Hello from CHandSkeletonShimDriver::InputThread
+Thu Jan 01 2026 11:00:14.139 [Info] - Driver 'VirtualDesktop' finished adding tracked device with serial number 'HANDL'
+Thu Jan 01 2026 11:00:14.473 [Info] - VirtualDesktop: Enabling VRChat hand mode
+Thu Jan 01 2026 11:00:14.473 [Info] - Driver 'VirtualDesktop' started activation of tracked device with serial number 'HANDR'
+Thu Jan 01 2026 11:00:14.476 [Info] - VirtualDesktop: Hello from CHandSkeletonShimDriver::InputThread
+Thu Jan 01 2026 11:00:14.477 [Info] - Driver 'VirtualDesktop' finished adding tracked device with serial number 'HANDR'
+Thu Jan 01 2026 11:54:42.801 [Info] - 3 - entering standby
+Thu Jan 01 2026 11:54:42.801 [Info] - 4 - entering standby
+Thu Jan 01 2026 11:59:17.958 [Info] - 0 - entering standby
+Thu Jan 01 2026 11:59:44.346 [Info] - 0 - leaving standby
+Thu Jan 01 2026 11:59:49.349 [Info] - 0 - entering standby
+Thu Jan 01 2026 12:04:14.671 [Info] - 1 - entering standby
+Thu Jan 01 2026 12:04:14.698 [Info] - 2 - entering standby
+Thu Jan 01 2026 12:04:33.171 [Info] - 0 - leaving standby
+Thu Jan 01 2026 12:04:33.865 [Info] - VirtualDesktop: Bye from CHandSkeletonShimDriver::InputThread
+Thu Jan 01 2026 12:04:33.866 [Info] - VirtualDesktop: Deactivated device shimmed with CHandSkeletonShimDriver
+Thu Jan 01 2026 12:04:33.965 [Info] - VirtualDesktop: Bye from CHandSkeletonShimDriver::InputThread
+Thu Jan 01 2026 12:04:33.965 [Info] - VirtualDesktop: Deactivated device shimmed with CHandSkeletonShimDriver
+Thu Jan 01 2026 12:04:33.968 [Info] - VirtualDesktop: Deactivated device shimmed with CHandSkeletonShimDriver
+Thu Jan 01 2026 12:04:33.979 [Info] - VirtualDesktop: Deactivated device shimmed with CHandSkeletonShimDriver
+Thu Jan 01 2026 12:04:33.980 [Info] - VirtualDesktop: Bye from CHMDShimDriver::UpdateThread
+Thu Jan 01 2026 12:04:33.980 [Info] - VirtualDesktop: Deactivated device shimmed with CHMDShimDriver
+Thu Jan 01 2026 12:04:34.129 [Info] - VirtualDesktop: Bye from CDriverDataWatcher::SyncThread
+Thu Jan 01 2026 12:04:34.211 [Info] - [vrserver] Graceful exit
