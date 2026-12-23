@@ -24,7 +24,8 @@ BEPINEX = Path(__file__).resolve().parent.parent / "bepinex"
 
 #: The plugin's failure helper: `Err("category", "message")`. Only a literal first argument is seen
 #: here. Some calls pass a variable, and a category sent only that way would go unnoticed.
-_ERR_CALL = re.compile(r'\bErr\(\s*"([a-z_]+)"')
+#: An Err(...) call's first argument: a literal, or an expression choosing between literals.
+_ERR_CALL = re.compile(r"\bErr\(([^,;]*),")
 
 #: Categories the HUB produces, so the plugin never needs to send them. Check `src/` for the
 #: producer before adding one.
@@ -41,8 +42,6 @@ _HUB_ONLY: dict[str, str] = {
 #:
 #: `readback_mismatch` does not belong here: `set_param` sends it for a write that VaM did not keep.
 _DECLARED_BUT_UNEMITTED: dict[str, str] = {
-    "vam_not_ready": "KEEP: both sides send it (the bridge while SuperController is missing, the "
-    "hub while a scene loads), so this entry exempts nothing",
     "un_serializable_storable": "KEEP: no producer; a save reports a storable it had to drop in "
     "its content, not as a category",
     "sandbox_blocked": "KEEP: no producer; names a plugin blocked by MVRScript's sandbox",
@@ -56,7 +55,9 @@ _DECLARED_BUT_UNEMITTED: dict[str, str] = {
 def _wire_categories() -> set[str]:
     found: set[str] = set()
     for source in sorted(BEPINEX.glob("*.cs")):
-        found |= set(_ERR_CALL.findall(source.read_text(encoding="utf-8", errors="replace")))
+        text = source.read_text(encoding="utf-8", errors="replace")
+        for first in _ERR_CALL.findall(text):
+            found |= set(re.findall(r'"([a-z_]+)"', first))
     return found
 
 
@@ -85,6 +86,8 @@ def test_the_exemption_list_itself_does_not_rot() -> None:
     known = {c.value for c in ErrorCategory}
     listed = set(_HUB_ONLY) | set(_DECLARED_BUT_UNEMITTED)
     assert listed <= known, f"the lists name non-existent categories: {listed - known}"
+    # An entry for a category the plugin does send exempts nothing.
+    assert not (listed & _wire_categories())
     # And the two lists must not overlap: each gives a different reason, so one of the two entries
     # would be wrong.
     assert not (set(_HUB_ONLY) & set(_DECLARED_BUT_UNEMITTED))

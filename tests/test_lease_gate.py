@@ -221,12 +221,12 @@ class TestTheLeaseTool:
             await rig.call("vam_lease", {"mode": "human"})
         assert read_doc(rig.path)["holder"] is None
 
-    @pytest.mark.parametrize("action", ["human", "grant", ""])
-    def test_the_GATE_itself_refuses_an_unknown_action(self, rig: Rig, action: str) -> None:
+    @pytest.mark.parametrize("mode", ["human", "grant", ""])
+    def test_the_GATE_itself_refuses_an_unknown_mode(self, rig: Rig, mode: str) -> None:
         # The published schema refuses an unknown mode on the route, so only this test reaches the
         # gate's own refusal, the layer that holds if the schema ever loosens.
         with pytest.raises(ValueError):
-            rig.gate.tool("session-1", {"mode": action})
+            rig.gate.tool("session-1", {"mode": mode})
         assert read_doc(rig.path)["holder"] is None
 
 

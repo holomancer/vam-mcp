@@ -106,12 +106,12 @@ def test_what_the_reader_reports_missing_reaches_the_result(
 
 
 VAM = Path("C:/Games/VaMX")
-_LOCAL = not (VAM / "VaM_Data" / "Managed" / "Assembly-CSharp.dll").is_file() or (
+_NO_LOCAL_VAM = not (VAM / "VaM_Data" / "Managed" / "Assembly-CSharp.dll").is_file() or (
     shutil.which("dotnet") is None
 )
 
 
-@pytest.mark.skipif(_LOCAL, reason="needs a local VaM install and the .NET SDK")
+@pytest.mark.skipif(_NO_LOCAL_VAM, reason="needs a local VaM install and the .NET SDK")
 def test_the_reader_REPORTS_a_name_that_does_not_exist() -> None:
     # Validate the instrument: a reader that called everything present would pass the check below.
     dll = VAM / rn.ASSEMBLIES["Assembly-CSharp"]
@@ -144,7 +144,9 @@ def test_the_public_members_of_a_type_are_read() -> None:
     assert not {"md", ".ctor"} & found["Program+Names"]
 
 
-@pytest.mark.skipif(_LOCAL, reason="needs a local VaM install and the .NET SDK (like build_plugin)")
+@pytest.mark.skipif(
+    _NO_LOCAL_VAM, reason="needs a local VaM install and the .NET SDK (like build_plugin)"
+)
 def test_every_target_exists_in_the_installed_assemblies() -> None:
     missing = rn.check(VAM)
     assert missing == {}, rn.report(missing)

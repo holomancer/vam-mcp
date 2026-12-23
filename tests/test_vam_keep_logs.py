@@ -205,19 +205,23 @@ def test_the_crash_copy_stops_at_its_cap_and_says_so(
     assert {"file": "crash/b_crash.dmp", "error": "over the copy cap"} in out["failed"]
 
 
-def test_the_crash_copy_never_follows_a_link(root: Path, tmp_path: Path) -> None:
-    # A junction or symlink inside the crash folder could point at anything.
+@pytest.mark.parametrize("plant", ["junction", "symlink"])
+def test_the_crash_copy_never_follows_a_link(root: Path, tmp_path: Path, plant: str) -> None:
+    # A junction or symlink inside the crash folder could point at anything. A junction needs no
+    # privilege, so it is the likelier plant, and is checked where a symlink cannot be made.
     target = tmp_path / "private"
     _file(target / "secret.txt", "not a crash", LAUNCHED_AT)
     folder = _crash(tmp_path / "Temp", {"error.log": b"crash"})
-    try:
-        os.symlink(target, folder / "link", target_is_directory=True)
-        os.symlink(target / "secret.txt", folder / "secret_link.txt")
-    except OSError:
-        pytest.skip("this account cannot make a symlink")
-    import _winapi  # a junction needs no privilege, so it is the likelier plant
+    if plant == "junction":
+        import _winapi
 
-    _winapi.CreateJunction(str(target), str(folder / "junction"))
+        _winapi.CreateJunction(str(target), str(folder / "junction"))
+    else:
+        try:
+            os.symlink(target, folder / "link", target_is_directory=True)
+            os.symlink(target / "secret.txt", folder / "secret_link.txt")
+        except OSError:
+            pytest.skip("this account cannot make a symlink")
     os.utime(folder, (LAUNCHED_AT + 50, LAUNCHED_AT + 50))
     out = _keep(root, "r", tmp_path / "Temp")
     crash = Path(out["folder"]) / "crash" / "Crash_2027-01-15_075900000"
@@ -425,11 +429,13 @@ def test_close_writes_last_run_and_status_reports_it(root: Path) -> None:
     _launch_with(root, fake)
     summary = {"peakPrivateBytes": 7 * 2**30, "durationS": 30.0}
     detail = {"curve": [{"at": 1}], "limits": {}}
-    _close_with(root, fake, keep_logs_label="r", monitor_summary=summary, monitor_detail=detail)
+    out = _close_with(
+        root, fake, keep_logs_label="r", monitor_summary=summary, monitor_detail=detail
+    )
     status = vam_status(_lease(root), fake.ops())
     last = status["lastRun"]
     assert last["monitor"] == summary
-    assert last["logs"]["folder"].endswith(tuple(f"{c}" for c in "0123456789Z"))
+    assert last["logs"]["folder"] == out["logs"]["folder"]
     assert last["vamWasRunning"] is True
     # The full curve rides in the kept folder, the summary in the lease.
     kept = json.loads((Path(last["logs"]["folder"]) / "monitor.json").read_text(encoding="utf-8"))

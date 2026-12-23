@@ -556,6 +556,7 @@ def test_ranges_of_different_types_or_extra_keys_are_NOT_merged() -> None:
 def test_no_agent_facing_string_names_a_merges_member() -> None:
     # "Use vam_core_screenshot" would send the agent to a name it cannot call. A prose literal (one
     # with a space) in the hub or the bridge that names a merge's member fails here.
+    import ast
     import io
     import re
     import tokenize
@@ -571,6 +572,12 @@ def test_no_agent_facing_string_names_a_merges_member() -> None:
         for tok in tokenize.generate_tokens(io.StringIO(source).readline):
             if tok.type == tokenize.STRING and " " in tok.string and pat.search(tok.string):
                 hits.append(f"{f.name}:{tok.start[0]}")
+        # From Python 3.12 an f-string is no STRING token, so its text is read from the tree.
+        for node in ast.walk(ast.parse(source)):
+            if isinstance(node, ast.JoinedStr):
+                said = "".join(str(v.value) for v in node.values if isinstance(v, ast.Constant))
+                if " " in said and pat.search(said):
+                    hits.append(f"{f.name}:{node.lineno}")
     literal = re.compile(r'"((?:[^"\\]|\\.)*)"')
     for f in sorted((root / "bepinex").glob("*.cs")):
         for i, line in enumerate(f.read_text(encoding="utf-8").splitlines(), 1):

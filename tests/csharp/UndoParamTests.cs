@@ -463,16 +463,20 @@ namespace VamMcp.Tests
             }
         }
 
-        [Fact]
-        public void AnExpectedValueAtZeroMatchesZero()
+        [Theory]
+        [InlineData(0f, true)]
+        [InlineData(0.00005f, true)]
+        [InlineData(0.001f, false)]
+        public void AnExpectedValueOfZeroMatchesWithinTheFloor(float now, bool matches)
         {
             // The tolerance has an absolute floor (1e-4), so it does not shrink to nothing at 0.
             using (var w = new VamWorld())
             {
-                StageFloat(w, 0f);
+                JSONStorableFloat f = StageFloat(w, 0f);
                 JSONClass a = Revert(w, "0", "0");
+                f.val = now;
                 a["value"] = "0.5";
-                Assert.True(Ok(Set(w, a)));
+                Assert.Equal(matches, Ok(Set(w, a)));
             }
         }
 
@@ -666,7 +670,9 @@ namespace VamMcp.Tests
                 StageFloat(w, 0.5f);
                 JSONClass a = Revert(w, "0.5", null);
                 a["undoExpectMorph"] = "Pkg.1:/x/Wide.vmi";
-                Assert.False(Ok(Set(w, a)));
+                JSONNode r = Set(w, a);
+                Assert.Equal("precondition_failed", r["category"].Value);
+                Assert.Contains("reaches no morph now, not 'Pkg.1:/x/Wide.vmi'", r["error"].Value);
             }
         }
 

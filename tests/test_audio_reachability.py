@@ -116,9 +116,12 @@ def test_irreversible_ops_carry_no_target_at_all() -> None:
     # (storable, param) pair, so none can express an audio write. (A scene it LOADS may of course
     # contain audio -- that is content, governed by the destructive two-call flow, not a targeted
     # audio write.)
+    #
+    # The one `storable` is overwrite_look's: a clothing item's own storable, saved to a file.
     for name, spec in IRREVERSIBLE_OPS.items():
-        assert "storable" not in spec.required, name
-        assert "param" not in spec.required, name
+        named = {"storable", "param"} & (set(spec.required) | set(spec.optional))
+        allowed = {"storable"} if name == "vam_core_overwrite_look" else set()
+        assert named <= allowed, name
 
 
 # --- 2. what the deny refuses ---------------------------------------------------------------------

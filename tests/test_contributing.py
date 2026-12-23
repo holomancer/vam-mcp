@@ -61,9 +61,10 @@ def test_the_dev_extra_it_installs_exists() -> None:
 
 
 def test_every_project_file_it_names_exists() -> None:
-    for rel in ("bepinex/PluginCompileCheck.csproj", "tests/csharp", "SECURITY.md"):
-        assert (ROOT / rel).exists(), rel
-        assert rel in _text(CONTRIBUTING)
+    folders = "|".join(re.escape(p.name) for p in ROOT.iterdir() if p.is_dir())
+    named = set(re.findall(rf"(?<![\w./-])(?:{folders})/[\w./-]*\w", _text(CONTRIBUTING)))
+    assert {"bepinex/PluginCompileCheck.csproj", "scripts/build_plugin.py"} <= named
+    assert [rel for rel in sorted(named) if not (ROOT / rel).exists()] == []
 
 
 def _missing_files(text: str) -> list[str]:

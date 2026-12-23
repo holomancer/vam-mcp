@@ -72,11 +72,9 @@ _ARMING = re.compile(
 
 
 def _says_it_is_not_read(line: str) -> bool:
-    """A line may name such a setting only to say it is no longer read (as docs/PERMISSIONS.md
-    does), or as a bare entry in a list of setting names."""
-    return (
-        "no longer" in line.lower() or re.fullmatch(r'\s*"VAM_MCP_[A-Z_]+",\s*', line) is not None
-    )
+    """A line may name such a setting only to say it is no longer read, as docs/PERMISSIONS.md
+    does."""
+    return "no longer" in line.lower()
 
 
 @pytest.mark.parametrize("path", _CURRENT, ids=lambda p: str(p.relative_to(ROOT)))

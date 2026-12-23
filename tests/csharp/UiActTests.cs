@@ -965,7 +965,7 @@ namespace VamMcp.Tests
         [Theory]
         [InlineData("Delete profile")]
         [InlineData("Remove clothing")]
-        [InlineData("Overwrite save")]
+        [InlineData("Overwrite file")]
         [InlineData("Save scene")]
         [InlineData("Reset pose")]
         [InlineData("Clear all")]
@@ -980,8 +980,7 @@ namespace VamMcp.Tests
         [InlineData("Merge Load Scene")]
         public void EveryDestructivePatternWordRequiresConfirmation(string label)
         {
-            // Labels from across the pattern list, so more than "delete" is exercised. ("Overwrite
-            // save" matches "save" as well, so it does not show that "overwrite" matches by itself.)
+            // Labels from across the pattern list, each with one destructive word.
             using (var w = new VamWorld())
             {
                 var b = UiTreeTests.StageButton(w, label);
@@ -1348,17 +1347,17 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void AClickThatPlaysAClipWithoutTheAudioFlagGoesAhead()
+        public void AClickThatPlaysAClipGoesAheadWithTheAudioGuardOn()
         {
             // Playing a clip is an ordinary control: only OUTPUT STATE belongs to
-            // vam_core_audio_output. This click sends no blockAudioOutput, so the audio guard does
-            // not run here and the label is not judged.
+            // vam_core_audio_output, so the guard lets this label through.
             using (var w = new VamWorld())
             {
                 var b = UiTreeTests.StageButton(w, "Play Ambient Audio");
                 string r = w.Bridge.T_RefOf(b);
 
-                JSONNode reply = Act(w, Args.Of("mode", "click", "ref", r, "label", "Play Ambient Audio"));
+                JSONNode reply = Act(w, Args.Of("mode", "click", "ref", r, "label", "Play Ambient Audio",
+                    "blockAudioOutput", "true"));
 
                 Assert.True(reply["ok"].AsBool, reply.ToString(""));
                 Assert.Equal(1, b.button.onClick.Stub_InvokeCount);

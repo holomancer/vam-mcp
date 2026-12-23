@@ -49,13 +49,16 @@ def test_the_bundle_carries_the_package_and_nothing_it_should_not(tmp_path: Path
     assert all(n.startswith(allowed) or n in {"uv.lock", ".python-version"} for n in names)
 
 
-def test_only_committed_package_files_ship() -> None:
+def test_only_committed_package_files_ship(tmp_path: Path) -> None:
     # An untracked scratch file in src/vam_mcp must never reach users.
-    tracked = subprocess.run(
-        ["git", "ls-files", "src/vam_mcp"], cwd=ROOT, capture_output=True, text=True, check=True
-    ).stdout.split()
-    shipped = [p.relative_to(ROOT).as_posix() for p in build_mcpb.package_files()]
-    assert shipped and set(shipped) <= set(tracked)
+    package = tmp_path / "src" / "vam_mcp"
+    package.mkdir(parents=True)
+    (package / "a.py").write_text("x = 1\n", encoding="utf-8")
+    for args in (["init", "-q"], ["add", "."]):
+        subprocess.run(["git", *args], cwd=tmp_path, check=True)
+    (package / "scratch.py").write_text("x = 2\n", encoding="utf-8")
+    assert build_mcpb.package_files(tmp_path) == [package / "a.py"]
+    assert build_mcpb.package_files(), "the real package lists nothing"
 
 
 def test_a_dirty_tree_is_reported(tmp_path: Path) -> None:

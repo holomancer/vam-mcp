@@ -392,6 +392,27 @@ namespace VamMcp.Tests
         }
 
         [Fact]
+        public void ACaptureThatThrowsStillPutsTheRigAndTheUiBack()
+        {
+            using (var w = new VamWorld())
+            {
+                w.RigOffsetX = 0.42f;
+                Assert.True(w.MonitorUiVisible);
+                Texture2D.Stub_OnReadPixels = () => { throw new System.InvalidOperationException("no frame"); };
+                try
+                {
+                    JSONNode reply = CaptureWith(w, includeUi: false);
+
+                    Assert.False(reply["ok"].AsBool, reply.ToString(""));
+                }
+                finally { Texture2D.Stub_OnReadPixels = null; }
+                Assert.Equal(0.42f, w.RigOffsetX, 3);
+                Assert.True(w.MonitorUiVisible);
+                Assert.False(w.Bridge.T_CaptureBusy);
+            }
+        }
+
+        [Fact]
         public void APlaceReportsTheHudOffsetItsDriftCannotSee()
         {
             // The drift is measured at the canonical rig; the user's view then gets VaM's HUD

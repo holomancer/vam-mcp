@@ -279,18 +279,30 @@ namespace VamMcp.Tests
         [Fact]
         public void ANewSceneOrAMergeSaysWhyRecoveryDidNotRun()
         {
-            // Both force recovery off; the caller never passed recover:false.
+            // Both force recovery off; the caller never passed recover:false. A load that never
+            // finishes says that first.
+            foreach (bool finishes in new[] { false, true })
+            {
+                using (var w = new VamWorld())
+                {
+                    var payload = new JSONClass();
+                    payload["tool"] = "load_scene";
+                    payload["arguments"] = Args.Of("new", "true", "timeout", "1.0");
+                    SuperController.singleton.isLoading = false;
+                    w.Bridge.T_ObserveFrame();   // subscribes to VaM's scene-loaded event
+                    w.Bridge.T_Dispatch(payload, "r-new");
+                    System.Collections.IEnumerator routine =
+                        w.Bridge.Stub_StartedCoroutines[w.Bridge.Stub_StartedCoroutines.Count - 1];
+                    Assert.True(routine.MoveNext());
+                    if (finishes) w.Controller.onSceneLoadedHandlers();
+                    Coro.RunToCompletion(routine);
+                    Assert.Equal(finishes ? "a new scene" : "the scene did not commit",
+                        w.Bridge.LastReply["content"]["recoveryNotRun"].Value);
+                }
+            }
             using (var w = new VamWorld())
             {
-                var payload = new JSONClass();
-                payload["tool"] = "load_scene";
-                payload["arguments"] = Args.Of("new", "true", "timeout", "1.0");
                 SuperController.singleton.isLoading = false;
-                SuperController.singleton.LoadedSceneName = "";
-                w.Bridge.T_Dispatch(payload, "r-new");
-                Coro.RunToCompletion(w.Bridge.Stub_StartedCoroutines[w.Bridge.Stub_StartedCoroutines.Count - 1]);
-                string newReason = w.Bridge.LastReply["content"]["recoveryNotRun"].Value;
-                Assert.True(newReason == "a new scene" || newReason == "the scene did not commit", newReason);
 
                 FileManager.Stub_FileText[ScenePath] = SceneWanting(Dress);
                 SuperController.singleton.LoadedSceneName = "MyScene";

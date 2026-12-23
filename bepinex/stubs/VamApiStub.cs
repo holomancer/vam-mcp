@@ -5246,8 +5246,12 @@ public class DAZCharacterSelector : JSONStorable
         Stub_SetActive(uid, active, true);
     }
 
+    /// <summary>When set, VaM's own activation call throws this.</summary>
+    public string Stub_SetActiveThrows;
+
     void Stub_SetActive(string uid, bool active, bool hair)
     {
+        if (Stub_SetActiveThrows != null) throw new System.Exception(Stub_SetActiveThrows);
         DAZDynamicItem[] src = hair ? (DAZDynamicItem[])hairItems : (DAZDynamicItem[])clothingItems;
         if (src == null) return;
         foreach (DAZDynamicItem di in src)

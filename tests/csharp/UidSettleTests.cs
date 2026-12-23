@@ -55,9 +55,21 @@ namespace VamMcp.Tests
             }
         }
 
+        static int SamplesWithNoRename()
+        {
+            using (var w = new VamWorld())
+            {
+                w.AddPersonWithGeometry("Person");
+                IEnumerator routine = StartLoad(w);
+                while (routine.MoveNext()) Time.frameCount++;
+                return w.Bridge.LastReply["content"]["uidSamples"].AsInt;
+            }
+        }
+
         [Fact]
         public void ARenameMIDLOADIsWaitedOutAndReadsAsStable()
         {
+            int quiet = SamplesWithNoRename();
             // The atom is renamed while the load is still running, and the op must not return until
             // the set has stopped changing.
             using (var w = new VamWorld())
@@ -83,9 +95,9 @@ namespace VamMcp.Tests
                 Assert.True(renamed, "the fixture never staged the rename; the test proves nothing");
                 JSONNode content = w.Bridge.LastReply["content"];
                 Assert.True(content["uidStable"].AsBool);
-                // It sampled more than twice, so the set was compared more than once.
-                Assert.True(content["uidSamples"].AsInt > 2,
-                    "expected extra samples after the rename, got " + content["uidSamples"].AsInt);
+                Assert.True(quiet > 0 && content["uidSamples"].AsInt > quiet,
+                    "expected more than the " + quiet + " samples of a load with no rename, got "
+                    + content["uidSamples"].AsInt);
                 Assert.True(w.Controller.Stub_Atoms.ContainsKey("Girl"));
             }
         }

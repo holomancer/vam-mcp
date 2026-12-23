@@ -1729,7 +1729,7 @@ def test_check_run_cannot_grade_evidence_from_another_hub(
 
 # Only `hub serve` runs are test hubs; other boot.py runs are listed.
 
-CLI_PID, OLD_PID = 4300, 4400
+CLI_PID = 4300
 
 
 def test_the_override_records_the_runs_own_command_words(

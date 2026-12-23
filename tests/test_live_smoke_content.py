@@ -631,6 +631,7 @@ def test_nothing_is_stripped_without_a_way_to_see_it_put_back(tmp_path: Path, fa
         ("save_look_second_errs_other", "check_look_round_trip"),
         ("save_look_reports_other_path", "check_look_round_trip"),
         ("apply_noop", "check_look_round_trip"),
+        ("overwrite_look_moves_nothing", "check_overwrite_look"),
     ],
 )
 def test_a_single_fault_FAILS_its_check(tmp_path: Path, fault: str, check: str) -> None:
@@ -657,13 +658,26 @@ def test_a_single_fault_FAILS_its_check(tmp_path: Path, fault: str, check: str) 
 )
 def test_a_tool_reporting_an_error_FAILS_a_check_that_uses_it(tmp_path: Path, tool: str) -> None:
     vam = ContentVaM(tmp_path)
+    used = 0
 
     async def erring(name: str, args: dict[str, Any]) -> tuple[bool, Any]:
+        nonlocal used
         err, data = await vam.call(name, args)
-        return (True if dispatched(name, args)[0] == tool else err), data
+        hit = dispatched(name, args)[0] == tool
+        used += hit
+        return hit or err, data
 
-    results = asyncio.run(smoke.run_these(erring, vam.ctx(), smoke.CONTENT_CHECKS))
-    assert not all(r["passed"] for r in results), tool
+    ctx = vam.ctx()
+    failed = []
+    for check in smoke.CONTENT_CHECKS:
+        used = 0
+        [result] = asyncio.run(smoke.run_these(erring, ctx, [check]))
+        if used:
+            failed.append((check.__name__, not result["passed"]))
+    if tool == "vam_core_get_param":
+        # Reads the Person's character to pick an item that fits, and takes a failed read as female.
+        failed.remove(("check_find_content", False))
+    assert failed and all(bad for _name, bad in failed), failed
 
 
 # --- put back ------------------------------------------------------------------------------------

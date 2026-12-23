@@ -16,7 +16,7 @@ from typing import Any
 
 import pytest
 
-from tests.test_legacy_install import SCENE, _vam, _var_bytes, _written, _zip
+from tests.test_legacy_install import SCENE, _vam, _var_bytes, _zip
 from tests.test_legacy_install_tool import HubFake, _call, _make, _refreshes
 from vam_mcp import content_index as ci
 from vam_mcp import hub_install as hi
@@ -457,11 +457,6 @@ def test_the_attached_file_opener_carries_the_https_redirect_check() -> None:
         if isinstance(cell.cell_contents, ur.OpenerDirector):
             handlers = list(cell.cell_contents.handlers)  # type: ignore[attr-defined]
     assert any(type(h).__name__ == "_ValidatingRedirects" for h in handlers)
-
-
-def test_the_written_helper_finds_nothing_in_a_fresh_vam_folder(tmp_path: Path) -> None:
-    # `_written` is shared with test_legacy_install.py.
-    assert _written(_vam(tmp_path)) == []
 
 
 class TestEachGuardOnItsOwn:

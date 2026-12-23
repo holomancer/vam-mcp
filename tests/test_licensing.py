@@ -231,7 +231,6 @@ class TestTheHeadersAgreeWithTheLicence:
             rel
             for rel in tracked
             if rel
-            and not rel.startswith("archive/")
             and f"SPDX-License-Identifier: {AGPL_ID}"
             in (ROOT / rel).read_text(encoding="utf-8", errors="replace")[:300]
         ]

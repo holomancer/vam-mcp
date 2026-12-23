@@ -195,7 +195,7 @@ namespace VamMcp.Tests
 
                 JSONNode r = w.Bridge.T_RepairSceneOp(Args.Of("path", "Saves/scene/gone.json"), "r1");
 
-                Assert.False(VamMcpBridge.T_IsAsyncPending(r) && false);
+                Assert.True(VamMcpBridge.T_IsAsyncPending(r), r.ToString(""));
                 Coro.RunToCompletion(w.Bridge.Stub_StartedCoroutines[0]);
                 JSONNode sent = w.Bridge.LastReply;
                 Assert.False(sent["ok"].AsBool);

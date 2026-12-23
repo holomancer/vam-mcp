@@ -552,24 +552,16 @@ namespace VamMcp.Tests
                 Atom atom;
                 DAZCharacterSelector geo = Dressed(w, "Person", out atom);
                 geo.Stub_BoolParams.Clear();
-                geo.clothingItems = new DAZClothingItem[0];   // native has nothing to flip either
-                // The item is still resolvable through the catalog the mount rebuilt.
-                geo.Stub_PendingClothing.Add(new DAZClothingItem
-                {
-                    uid = RegUid,
-                    dynamicRuntimeLoadPath = ItemPath,
-                    displayName = "Heels",
-                    packageUid = Pkg,
-                });
+                geo.Stub_SetActiveThrows = "no such item";
+                MeshArrivesAt(atom, Time.frameCount + 5);
                 var args = Args_("Person", ItemPath);
                 args["timeout"] = "1.0";
 
                 JSONNode c = Run(w, args)["content"];
 
-                // Either it could not activate, or it activated and no mesh came -- both are
-                // honest failures, and neither may claim the item is worn.
                 Assert.False(c["worn"].AsBool, c.ToString(""));
-                Assert.NotEqual("worn", c["status"].Value);
+                Assert.Equal("activation_failed", c["status"].Value);
+                Assert.Contains("native: no such item", c["failures"].ToString(""));
             }
         }
 

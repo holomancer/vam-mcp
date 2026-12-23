@@ -77,7 +77,7 @@ async def test_the_pov_and_dof_arguments_reach_the_bridge_unchanged() -> None:
         "viewer": "Guy",
         "subject": "Girl",
         "dof": True,
-        "aperture": 12,
+        "aperture": 0.5,
     }
     try:
         res = await disp.camera("p", "c", dict(args))
