@@ -302,17 +302,17 @@ namespace VamMcp
             // move would happen inside the routine AFTER it normalised VaM's UI-open rig offset
             // (and maybe hid the UI), recording the view without the offset -- so every later reset
             // would land shifted. Take it now, from the user's view as it is.
-            EnsureViewSnapshot();
             // The fov, set now that the lane is ours and before anything is placed.
-            if (!float.IsNaN(fov))
+            JSONNode refused = null;
+            bool ready = false;
+            try
             {
-                JSONNode applied = ApplyFov(fov);
-                if (applied != null)
-                {
-                    _captureBusy = false;
-                    return applied;
-                }
+                EnsureViewSnapshot();
+                if (!float.IsNaN(fov)) refused = ApplyFov(fov);
+                ready = refused == null;
             }
+            finally { if (!ready) _captureBusy = false; }
+            if (refused != null) return refused;
             _viewSetCapturing = true;
             _viewSetAbort = false;
             var reply = new AsyncReply(this, requestId);
@@ -503,21 +503,6 @@ namespace VamMcp
                 ClearSpecRules();
                 RestoreMonitorRig(rigPrevX);
                 _viewSetCapturing = false;
-                if (_viewSetAbort)
-                {
-                    // After the rig offset is back, so the view lands where the user had it.
-                    _viewSetAbort = false;
-                    JSONNode back = ResetView();
-                    if (stopped != null)
-                    {
-                        // ResetView keeps its snapshot exactly when the view did not come back.
-                        bool restored = !_viewSnapshotTaken;
-                        stoppedContent["viewRestored"].AsBool = restored;
-                        reply.Send(Err("indeterminate", stopped + "; " + (restored
-                            ? "the user's view is restored" : back["content"]["reason"].Value),
-                            stoppedContent));
-                    }
-                }
                 if (weHidIt)
                 {
                     try { SuperController.singleton.ShowMonitorUI(); }
@@ -529,6 +514,22 @@ namespace VamMcp
                     if (!MonitorUiVisible())
                         Logger.LogError("[vam-mcp] monitor UI is STILL hidden after ShowMonitorUI; "
                                         + "the user must re-enable it manually.");
+                }
+                if (_viewSetAbort)
+                {
+                    // After the rig offset is back and the UI is shown (which moves the view sideways), so
+                    // the view lands where the user had it.
+                    _viewSetAbort = false;
+                    JSONNode back = ResetView();
+                    if (stopped != null)
+                    {
+                        // ResetView keeps its snapshot exactly when the view did not come back.
+                        bool restored = !_viewSnapshotTaken;
+                        stoppedContent["viewRestored"].AsBool = restored;
+                        reply.Send(Err("indeterminate", stopped + "; " + (restored
+                            ? "the user's view is restored" : back["content"]["reason"].Value),
+                            stoppedContent));
+                    }
                 }
                 ReleaseCaptureLane(reply);
                 reply.Send(Err("internal", "view-set capture ended without producing a result"));

@@ -243,6 +243,23 @@ namespace VamMcp.Tests
         }
 
         [Fact]
+        public void ARebuildThatWorksClearsTheErrorOfAnEarlierMountInTheSameReply()
+        {
+            // A wear mounts again after a drop, into the same reply.
+            using (var w = new VamWorld())
+            {
+                FileManager.Stub_Install(Pkg, OnDemandPath, true, 0);
+                var content = new JSONClass();
+                content["recoveryError"] = "from the first mount";
+
+                Coro.RunToCompletion(w.Bridge.T_MountCore(Pkg, 1f, content));
+
+                Assert.True(content["recoveryAttempted"].AsBool);
+                Assert.False(content.HasKey("recoveryError"), content.ToString(""));
+            }
+        }
+
+        [Fact]
         public void AMountClaimIsKeptForSecondsNotForANumberOfFrames()
         {
             // At a high frame rate thousands of frames pass inside one legal wear.

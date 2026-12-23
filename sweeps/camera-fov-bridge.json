@@ -207,7 +207,7 @@
     {
       "name": "a view-set capture never applies the fov",
       "file": "bepinex/ViewSetCaptureOps.cs",
-      "find": "                JSONNode applied = ApplyFov(fov);\n",
+      "find": "                if (!float.IsNaN(fov)) refused = ApplyFov(fov);\n",
       "replace": "                JSONNode applied = null;\n",
       "within": "StartCameraCapture"
     },

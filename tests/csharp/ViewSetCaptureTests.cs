@@ -344,6 +344,50 @@ namespace VamMcp.Tests
         }
 
         [Fact]
+        public void AStoppedCapturePutsTheViewBackOnlyOnceTheUiItHidIsShownAgain()
+        {
+            // Showing the UI moves VaM's desktop view sideways, and the view it goes back to was
+            // recorded with the UI open.
+            using (var w = new VamWorld())
+            {
+                w.StageCameraRig();
+                JSONClass args = ViewSet(w.SavesPath("u.jpg"), "front", "back");
+                args["includeUi"] = "false";
+                w.Bridge.T_CameraOp(args);
+                Coro.Step(w.Bridge.Stub_StartedCoroutines[0], 1);
+                Assert.False(w.MonitorUiVisible);
+                var reset = new JSONClass();
+                reset["mode"] = "reset";
+                w.Bridge.T_CameraOp(reset);
+                bool? shown = null;
+                w.Controller.navigationRig.Stub_OnPositionSet = v => { shown = w.MonitorUiVisible; return v; };
+
+                Coro.RunToCompletion(w.Bridge.Stub_StartedCoroutines[0]);
+
+                Assert.True(shown, "the view was put back while the UI was still hidden");
+            }
+        }
+
+        [Fact]
+        public void AfterAStuckCaptureIsReclaimedTheCameraCanMoveAgain()
+        {
+            using (var w = new VamWorld())
+            {
+                w.StageCameraRig();
+                w.Bridge.T_CameraOp(ViewSet(w.SavesPath("s.jpg"), "front", "back"));   // never resumes
+                w.Bridge.T_BackdateCaptureBusy(120000);
+                w.Bridge.T_ScreenshotAsync(Args.Of("path", w.SavesPath("b.jpg")), "next");
+
+                var reset = new JSONClass();
+                reset["mode"] = "reset";
+                JSONNode r = w.Bridge.T_CameraOp(reset);
+
+                Assert.True(r["ok"].AsBool, r.ToString(""));
+                Assert.DoesNotContain("deferred", r.ToString(""));
+            }
+        }
+
+        [Fact]
         public void AStoppedCaptureThatCannotPutTheViewBackSaysSo()
         {
             using (var w = new VamWorld())

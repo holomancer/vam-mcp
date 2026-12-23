@@ -1434,6 +1434,7 @@ namespace VamMcp
                             try { if (string.IsNullOrEmpty(varPath)) varPath = now.Path; }
                             catch (Exception) { }
                         }
+                        content.Remove("recoveryError");   // an earlier mount's, on a wear's retry
                         RebuildPackageEntries(pkg, varPath, content);
                         recoveryTried = true;
                     }
@@ -2281,7 +2282,9 @@ namespace VamMcp
                 bool activeWithoutMaterials = worn && !settled && !droppedAfterApply && lastActive
                     && subs.Count == 0;
                 content["activeWithoutMaterials"].AsBool = activeWithoutMaterials;
-                if (!settled)
+                bool vanished = content["reverified"] != null
+                    && content["reverified"].Value != "" && !_Truthy(content["reverified"]);
+                if (!settled && !vanished)   // a vanished item has its own failure already
                 {
                     failures.Add(worn
                         ? ("'" + item + "' was activated but its mesh never finished loading within "
@@ -2295,8 +2298,6 @@ namespace VamMcp
                                : ""))
                         : ("'" + item + "' is still worn " + timeout + "s after it was turned off"));
                 }
-                bool vanished = content["reverified"] != null
-                    && content["reverified"].Value != "" && !_Truthy(content["reverified"]);
                 content["status"] = settled
                     ? (worn ? (failures.Count > 0 ? "partial" : "worn") : "removed")
                     : (vanished ? "dropped_after_load" : "load_timeout");

@@ -57,6 +57,7 @@ namespace VamMcp
                 if (_captureReply != null)
                     Abandon(_captureReply, "capture lane reclaimed after " + heldMs + "ms");
                 _captureReply = null;
+                _viewSetCapturing = false;   // or every camera move would wait for the stuck one
             }
             _captureBusy = true;
             _captureBusyStartMs = Environment.TickCount;

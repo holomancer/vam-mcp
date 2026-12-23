@@ -177,8 +177,8 @@ namespace VamMcp
                 content["held"].AsBool = bad == 0;
                 content["meansWhat"] = bad == 0
                     ? "HELD: within tolerance at the end of all " + observed + " frames."
-                    : "DID NOT HOLD on " + bad + " of " + observed + " frames (first: frame "
-                      + firstBad + ", worst drift " + worst.ToString("F4") + "). Something "
+                    : "DID NOT HOLD on " + bad + " of " + observed + " readable frames (first: frame "
+                      + firstBad + " of the run, from 0; worst drift " + worst.ToString("F4") + "). Something "
                       + "overwrites it after the write -- animation, IK, a physics spring, a "
                       + "plugin, or a controller whose position state ignores writes.";
                 reply.Send(Ok(content));

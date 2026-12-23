@@ -1312,6 +1312,23 @@ namespace VamMcp.Tests
         }
 
         [Fact]
+        public void RenameTag_ThatLandedButWasReportedFailed_KeepsTheCategories()
+        {
+            using (var w = World())
+            {
+                long cat = Store.SeedCategory("Group", "#111111");
+                Store.Seed("Scenes", Pkg, Path1, "pose");
+                Store.TagCategory["pose"] = cat;
+                Store.RenameTagReturnsFalse = true;
+
+                JSONNode r = Call(w, "rename_tag", A("tag", "pose", "newName", "stance"));
+
+                Assert.Equal("provider_error", r["category"].Value);
+                Assert.Equal(cat, Store.TagCategory["stance"]);
+            }
+        }
+
+        [Fact]
         public void RenameTag_ThatThrowsAfterTheRenameLanded_SaysSoAndKeepsTheCategories()
         {
             using (var w = World())

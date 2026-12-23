@@ -196,6 +196,7 @@ namespace VamMcp.Tests
 
                 Assert.Equal(2, c["unreadableReads"].AsInt);
                 Assert.Equal(3, c["firstBadFrame"].AsInt);
+                Assert.Contains("on 1 of 4 readable frames", c["meansWhat"].Value);
             }
         }
 

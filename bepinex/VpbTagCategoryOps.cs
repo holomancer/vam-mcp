@@ -998,10 +998,10 @@ namespace VamMcp
             string failure = cb.WriteError;
             bool keptAll = true;
             string categoryError = null;
-            // VPB's rename makes new rows without a category; put each back. After a rename that threw,
+            // VPB's rename makes new rows without a category; put each back. After a rename that failed,
             // only on the new names that exist: VPB's assign would CREATE a missing one.
             HashSet<string> landed = null;
-            if (failure != null)
+            if (!ok)
             {
                 try { landed = VpbVocabulary(ts); }
                 catch (InvalidOperationException) { }   // the read-back below reports it

@@ -195,12 +195,14 @@ namespace VamMcp.Tests
             s.Add(10f, false, P, 0.01f);
             Assert.False(s.StartSegment("one too many"));
             s.Add(20f, false, P, 0.03f);
-            s.EndSegment(false);
+            Assert.True(s.SegmentOpen);   // so a run stopped here ends it as cut off
+            s.EndSegment(true);
 
             JSONNode last = s.Segments(true)[FrameStats.MaxSegments - 1];
             Assert.Equal(1, last["frames"].AsInt);
             Assert.False(((JSONClass)last).HasKey("aborted"));
             Assert.Equal(1, s.SegmentsNotKept);
+            Assert.Equal(1, s.AbortedSegments);   // the one cut off is the one not kept
         }
 
         [Fact]

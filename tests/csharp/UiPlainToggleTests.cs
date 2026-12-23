@@ -99,7 +99,8 @@ namespace VamMcp.Tests
                 JSONNode reply = Ui(w, Args.Of("mode", "set", "ref", w.Bridge.T_RefOf(toggle),
                                                "label", "Enable Plugins", "value", "false"));
 
-                Assert.Equal("permission_denied", reply["category"].Value);
+                Assert.Equal("indeterminate", reply["category"].Value);
+                Assert.Contains("not loaded", reply["error"].Value);
                 Assert.True(toggle.isOn);
             }
         }

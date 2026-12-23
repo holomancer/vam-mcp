@@ -73,6 +73,8 @@ namespace VamMcp.Tests.FakeVpb
         /// <summary>VPB's reported link count is one more than the links it touched.</summary>
         public static bool MiscountLinks;
         public static bool RenameDropsLinks;
+        /// <summary>A tag rename commits, then reports failure.</summary>
+        public static bool RenameTagReturnsFalse;
         /// <summary>The next tag or category write commits, then throws (a store that fails late).</summary>
         public static bool ThrowAfterWrite;
         /// <summary>Putting a category back on tags throws and changes nothing.</summary>
@@ -97,7 +99,7 @@ namespace VamMcp.Tests.FakeVpb
             CategoryCreateCalls = 0; CategoryAssignCalls = 0; LastAssignedCategoryId = 0;
             CategoryDeleteCalls = 0; DeleteKeepsRow = false; DeleteKeepsTag = null;
             RenameIgnored = false; TagAdminCalls = 0; MergeDropsLinks = false; MiscountLinks = false;
-            RenameDropsLinks = false; ThrowAfterWrite = false; AssignThrows = false;
+            RenameTagReturnsFalse = false; RenameDropsLinks = false; ThrowAfterWrite = false; AssignThrows = false;
             Gallery.singleton = null;
         }
 
@@ -491,7 +493,7 @@ namespace VamMcp.Tests.FakeVpb
             if (Store.MiscountLinks) itemAssignmentsUpdated++;
             if (Store.BreakCategoryReadsAfterWrite) Store.CategoryReadsBroken = true;
             Store.MaybeThrow();
-            return true;
+            return !Store.RenameTagReturnsFalse;
         }
 
         internal static bool TryRenameGalleryUserTagCategory(long categoryId, string newName)

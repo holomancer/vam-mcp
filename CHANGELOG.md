@@ -26,8 +26,7 @@ release.
   when you open it is filled first. The param's default is still accepted, and a param whose list is
   empty or offers only "None" (an asset's name while its file loads) still takes any text.
 - Screenshots:
-  - one that fails inside VaM is answered with the error, and the next one can start. Before, both
-    could wait until they timed out;
+  - one that gets stuck inside VaM no longer blocks the ones after it, or the camera;
   - a set of views that is stopped part way puts the camera back and says so;
   - a square shot reports the scale it was really taken at.
 - `vam_core_motion`: a new run is refused while the last one is still easing its target back to the
@@ -37,9 +36,10 @@ release.
   tolerance that isn't a number. So do the other modes, for their own numbers.
 - `vam_core_frames` counts frames later than the last whole second in the last one, and
   `segmentsNotKept` says how many sections came after its table was full.
-- `vam_core_vam_log` counts and limits whole messages, not lines, so a long error is no longer cut in the
-  middle, and `afterCount` no longer misses some.
-- `vam_core_pose_apply`, when VaM fails as it begins, answers with the error and lets the next one
+- `vam_core_vam_log`: `afterErrorCount` and `afterMessageCount` count whole errors and messages, as VaM
+  does, not lines, so a compile error comes back with its details. `limit` still counts lines. When it
+  isn't known where the new messages start, `truncated` is true.
+- `vam_core_pose_apply`, when VaM fails as it begins, answers that it failed and lets the next one
   run.
 - `vam_core_get_transform` no longer says a controller that is Off is free to move: VaM ignores a move
   there.
@@ -50,7 +50,7 @@ release.
 - Closing VaM's menu no longer brings back a panel that was open long before.
 - `vam_core_ui_file` lists VaM's other file browsers even when the main one is missing, and
   `vam_core_ui_click` won't press a plain button or toggle before VaM's preferences have loaded, because
-  it can't yet tell which ones are security settings.
+  it can't yet tell which ones are security settings. It says to retry.
 - VPB tags: when VPB fails part way through a change, the reply says what VPB holds now, and a renamed
   tag keeps its category.
 - When the hub dies while it is linked, the plugin tries again after 2 seconds. Before, it could wait

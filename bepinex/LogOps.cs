@@ -150,8 +150,12 @@ namespace VamMcp
                 {
                     string since = MessagesSince(text, after.AsInt);
                     all = LogLines(since ?? text);
-                    // Unknown: the best left is one line per message.
-                    if (since == null) from = Math.Max(0, all.Count - newSince);
+                    if (since == null)
+                    {
+                        // Unknown: the best left is one line per message, which can be too few.
+                        from = Math.Max(0, all.Count - newSince);
+                        truncated = truncated || from > 0;
+                    }
                 }
             }
             if (all.Count - from > limit) { from = all.Count - limit; truncated = true; }

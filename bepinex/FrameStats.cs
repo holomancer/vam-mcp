@@ -91,15 +91,17 @@ namespace VamMcp
         }
 
         public int Count { get { return _count; } }
-        public bool SegmentOpen { get { return _open >= 0; } }
+        public bool SegmentOpen { get { return _open >= 0 || _openNotKept; } }
         public int SegmentCount { get { return _segmentCount; } }
         /// <summary>Segments that started when the table was full; their frames are in no segment.</summary>
         public int SegmentsNotKept { get; private set; }
+        bool _openNotKept;
+        int _abortedNotKept;
         public int AbortedSegments
         {
             get
             {
-                int n = 0;
+                int n = _abortedNotKept;
                 for (int i = 0; i < _segmentCount; i++) if (_segments[i].Aborted) n++;
                 return n;
             }
@@ -145,6 +147,7 @@ namespace VamMcp
             {
                 _open = -1;
                 SegmentsNotKept++;
+                _openNotKept = true;
                 return false;
             }
             _segments[_segmentCount] = new Segment { Name = name ?? "" };
@@ -154,6 +157,11 @@ namespace VamMcp
 
         public void EndSegment(bool aborted)
         {
+            if (_openNotKept)
+            {
+                _openNotKept = false;
+                if (aborted) _abortedNotKept++;
+            }
             if (_open < 0) return;
             _segments[_open].Aborted = aborted;
             _open = -1;

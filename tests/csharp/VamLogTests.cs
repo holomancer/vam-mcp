@@ -153,5 +153,23 @@ namespace VamMcp.Tests
                 Assert.Equal("Loaded:", r["content"]["messages"][0].Value);
             }
         }
+
+        [Fact]
+        public void MessagesSinceACountThatCannotBePlacedAreMarkedAsPossiblyCut()
+        {
+            // No read reported count 1 (or VaM has trimmed the log since), so where the new messages
+            // start is not known: the first lines of the newest one may be missing.
+            using (var w = new VamWorld())
+            {
+                var sc = SuperController.singleton;
+                sc.Stub_Message("old");
+                sc.Stub_Message("Loaded:\n- one\n- two");
+
+                JSONNode r = Log(w, Args.Of("which", "messages", "afterMessageCount", "1"));
+
+                Assert.Equal(1, r["content"]["messages"].Count);
+                Assert.True(r["content"]["truncated"].AsBool, r.ToString(""));
+            }
+        }
     }
 }
