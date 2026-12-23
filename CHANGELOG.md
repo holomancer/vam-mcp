@@ -8,6 +8,12 @@ release.
 
 ## [Unreleased]
 
+### Fixed
+
+- `vam_core_camera` with `path` captures the view it placed even when a plugin moves the camera at the same time.
+- `vam_core_camera` with `auto_reset` false says when the camera did not stay where it was put.
+- `vam_core_save` and `vam_core_overwrite_look` with `frame` warn when the camera moved before the thumbnail was taken.
+
 ## [1.2.2] - 2026-12-23
 
 ### Fixed

@@ -1,0 +1,75 @@
+{
+  "why": "A capture shows the view it placed: the view is held in Camera.onPreCull, after every other script's update, for the captured frame only.",
+  "command": [
+    "dotnet",
+    "test",
+    "tests/csharp/",
+    "--filter",
+    "FullyQualifiedName~CaptureViewHold"
+  ],
+  "mutations": [
+    {
+      "name": "the position is not held",
+      "file": "bepinex/ViewSetCaptureOps.cs",
+      "find": "                rig.position += heldAt - view.transform.position;\n",
+      "replace": "",
+      "within": "ViewSetCaptureCo"
+    },
+    {
+      "name": "the aim is not held",
+      "file": "bepinex/ViewSetCaptureOps.cs",
+      "find": "                view.transform.rotation = heldAim;\n",
+      "replace": "",
+      "within": "ViewSetCaptureCo"
+    },
+    {
+      "name": "every camera's render moves the rig",
+      "file": "bepinex/ViewSetCaptureOps.cs",
+      "find": "                if (Time.frameCount > heldFrame + 1 || c != view) return;\n",
+      "replace": "                if (Time.frameCount > heldFrame + 1) return;\n",
+      "within": "ViewSetCaptureCo"
+    },
+    {
+      "name": "a single move is not held",
+      "file": "bepinex/ViewSetCaptureOps.cs",
+      "find": "                    holdThisView();\n                    yield return new WaitForEndOfFrame();\n                    JSONClass mc",
+      "replace": "                    yield return new WaitForEndOfFrame();\n                    JSONClass mc",
+      "within": "ViewSetCaptureCo"
+    },
+    {
+      "name": "a view-set angle is not held",
+      "file": "bepinex/ViewSetCaptureOps.cs",
+      "find": "                    holdThisView();\n                    yield return new WaitForEndOfFrame();\n                    if (_viewSetAbort) { aborted",
+      "replace": "                    yield return new WaitForEndOfFrame();\n                    if (_viewSetAbort) { aborted",
+      "within": "ViewSetCaptureCo"
+    },
+    {
+      "name": "the view is never let go",
+      "file": "bepinex/ViewSetCaptureOps.cs",
+      "find": "                Camera.onPreCull -= hold;\n",
+      "replace": "",
+      "within": "ViewSetCaptureCo"
+    },
+    {
+      "name": "the hold never ends by itself",
+      "file": "bepinex/ViewSetCaptureOps.cs",
+      "find": "                if (Time.frameCount > heldFrame + 1 || c != view) return;\n",
+      "replace": "                if (heldFrame < 0 || c != view) return;\n",
+      "within": "ViewSetCaptureCo"
+    },
+    {
+      "name": "a view is held before it is placed",
+      "file": "bepinex/ViewSetCaptureOps.cs",
+      "find": "                if (Time.frameCount > heldFrame + 1 || c != view) return;\n",
+      "replace": "                if ((heldFrame >= 0 && Time.frameCount > heldFrame + 1) || c != view) return;\n",
+      "within": "ViewSetCaptureCo"
+    },
+    {
+      "name": "holding the view reads as the user moving it",
+      "file": "bepinex/ViewSetCaptureOps.cs",
+      "find": "                RememberWhereWeLeftTheRig();\n            };\n",
+      "replace": "            };\n",
+      "within": "ViewSetCaptureCo"
+    }
+  ]
+}
