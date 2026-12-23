@@ -208,14 +208,14 @@ namespace VamMcp.Tests
             {
                 var rowUi = new MVRScriptControllerUI
                 {
-                    label = new Text { text = "plugin#14_Holomancer.PossessionManager.PossessionManager" },
+                    label = new Text { text = "plugin#14_Acme.ProfileTool.ProfileTool" },
                 };
                 var open = StagePlain("Open Custom UI...");
                 open.Stub_Parent = rowUi;
 
                 JSONNode tree = Ui(w, Args.Of("mode", "tree", "keyword", "custom ui"));
 
-                Assert.Equal("plugin#14_Holomancer.PossessionManager.PossessionManager",
+                Assert.Equal("plugin#14_Acme.ProfileTool.ProfileTool",
                              RowFor(tree, "Open Custom UI...")["context"].Value);
             }
         }

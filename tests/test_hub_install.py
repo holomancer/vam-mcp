@@ -750,20 +750,16 @@ def _var_of_size(size: int, meta: dict[str, object]) -> bytes:
     return body
 
 
-#: Measured against the live Hub: `findPackages` declares
-#: `file_size` 115031 for Stopper.AlternativeFuta.27 AND .24 AND .latest (= .28), while .27's
-#: own file is 115027 bytes (the CDN's Content-Length, the bytes received twice, and an MD5 equal
-#: to the Hub's attachment hash) and .28's is 115031. The API's size is the package's CURRENT
-#: file's, for every version. A second package (its name is made up here): 7733036 received,
-#: 16965105 declared.
+#: The Hub's `findPackages` declares the size of the package's CURRENT file for every version, so an
+#: older version's own file can be a little or a lot smaller or larger than declared.
 EXACT_VERSION_SIZE_CASES = [
     (
-        "Stopper",
-        "AlternativeFuta",
+        "Creator",
+        "Pack",
         "27",
-        115031,
-        115027,
-        "34709/version/63415/download?file=375520",
+        200004,
+        200000,
+        "4/version/5/download?file=6",
     ),
     ("Someone", "Parade", "3", 16965105, 7733036, "1/version/2/download?file=3"),
 ]

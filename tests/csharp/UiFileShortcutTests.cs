@@ -18,8 +18,8 @@ namespace VamMcp.Tests
 {
     public class UiFileShortcutTests
     {
-        const string PmPackage = "Holomancer.PossessionManager.1";
-        const string PmRoot = "Holomancer.PossessionManager.1:/";
+        const string ToolPackage = "Acme.ProfileTool.1";
+        const string ToolRoot = "Acme.ProfileTool.1:/";
 
         static JSONNode Act(VamWorld w, JSONClass args)
         {
@@ -33,7 +33,7 @@ namespace VamMcp.Tests
             fb.selectOnClick = true;
             fb.fileEntryField = null;
             fb.Stub_AddShortCut("Saves", "", "Saves");
-            fb.Stub_AddShortCut(PmPackage, PmPackage, PmRoot);
+            fb.Stub_AddShortCut(ToolPackage, ToolPackage, ToolRoot);
             return fb;
         }
 
@@ -49,11 +49,11 @@ namespace VamMcp.Tests
             {
                 var fb = LoadDialog(w);
 
-                JSONNode r = Shortcut(w, PmPackage);
+                JSONNode r = Shortcut(w, ToolPackage);
 
                 Assert.True(r["ok"].AsBool, r.ToString(""));
-                Assert.Equal(PmRoot, fb.CurrentPath);
-                Assert.Equal(PmRoot, r["content"]["currentPath"].Value);
+                Assert.Equal(ToolRoot, fb.CurrentPath);
+                Assert.Equal(ToolRoot, r["content"]["currentPath"].Value);
                 Assert.True(r["content"]["navigated"].AsBool);
             }
         }
@@ -64,12 +64,12 @@ namespace VamMcp.Tests
             using (var w = new VamWorld())
             {
                 var fb = LoadDialog(w);
-                fb.Stub_AddShortCut("Possession Manager (Holomancer)", "Holomancer.PM.2", "Holomancer.PM.2:/");
+                fb.Stub_AddShortCut("Profile Tool (Acme)", "Acme.PT.2", "Acme.PT.2:/");
 
-                JSONNode r = Shortcut(w, "Holomancer.PM.2");
+                JSONNode r = Shortcut(w, "Acme.PT.2");
 
                 Assert.True(r["ok"].AsBool, r.ToString(""));
-                Assert.Equal("Holomancer.PM.2:/", fb.CurrentPath);
+                Assert.Equal("Acme.PT.2:/", fb.CurrentPath);
             }
         }
 
@@ -84,7 +84,7 @@ namespace VamMcp.Tests
                 JSONNode r = Shortcut(w, "Nope.Package.1");
 
                 Assert.False(r["ok"].AsBool);
-                Assert.Contains(PmPackage, r.ToString(""));
+                Assert.Contains(ToolPackage, r.ToString(""));
                 Assert.Equal(before, fb.CurrentPath);
             }
         }
@@ -95,10 +95,10 @@ namespace VamMcp.Tests
             using (var w = new VamWorld())
             {
                 var fb = LoadDialog(w);
-                fb.Stub_AddShortCut(PmPackage, "Other.Pkg.1", "Other.Pkg.1:/");
+                fb.Stub_AddShortCut(ToolPackage, "Other.Pkg.1", "Other.Pkg.1:/");
                 string before = fb.CurrentPath;
 
-                JSONNode r = Shortcut(w, PmPackage);
+                JSONNode r = Shortcut(w, ToolPackage);
 
                 Assert.False(r["ok"].AsBool);
                 Assert.Contains("ambiguous", r["error"].Value);
@@ -134,7 +134,7 @@ namespace VamMcp.Tests
 
                 Assert.True(r["ok"].AsBool, r.ToString(""));
                 string listed = r["content"]["shortcuts"].ToString("");
-                Assert.Contains(PmPackage, listed);
+                Assert.Contains(ToolPackage, listed);
                 Assert.DoesNotContain("\"Saves\"", listed);   // only PACKAGE shortcuts can be pressed
             }
         }
@@ -149,7 +149,7 @@ namespace VamMcp.Tests
                 var fb = LoadDialog(w);
                 fb.gotoDirectoryHandler = (a, b, c, d) => { };
 
-                JSONNode r = Shortcut(w, PmPackage);
+                JSONNode r = Shortcut(w, ToolPackage);
 
                 Assert.False(r["ok"].AsBool);
                 Assert.Equal("readback_mismatch", r["category"].Value);
@@ -164,8 +164,8 @@ namespace VamMcp.Tests
             using (var w = new VamWorld())
             {
                 var fb = LoadDialog(w);
-                Shortcut(w, PmPackage);
-                string file = PmRoot + "Saves/PluginData/Someone/Tool/PM.uiap";
+                Shortcut(w, ToolPackage);
+                string file = ToolRoot + "Saves/PluginData/Someone/Tool/PM.uiap";
                 fb.Stub_SetFiles(file);
 
                 JSONNode r = Act(w, Args.Of("mode", "pick", "name", "PM.uiap",
@@ -183,7 +183,7 @@ namespace VamMcp.Tests
             using (var w = new VamWorld())
             {
                 var fb = LoadDialog(w);
-                Shortcut(w, PmPackage);
+                Shortcut(w, ToolPackage);
                 fb.selectOnClick = false;
                 fb.fileEntryField = new UnityEngine.UI.InputField { text = "Evil.json" };
 
@@ -201,8 +201,8 @@ namespace VamMcp.Tests
             using (var w = new VamWorld())
             {
                 var fb = LoadDialog(w);
-                string file = "Holomancer.PM.1:/../../BepInEx/plugins/x.dll";
-                fb.GotoDirectory("Holomancer.PM.1:/../../BepInEx/plugins", null, false, false);
+                string file = "Acme.PT.1:/../../BepInEx/plugins/x.dll";
+                fb.GotoDirectory("Acme.PT.1:/../../BepInEx/plugins", null, false, false);
                 fb.Stub_SetFiles(file);
 
                 JSONNode r = Act(w, Args.Of("mode", "pick", "name", "x.dll",
@@ -219,10 +219,10 @@ namespace VamMcp.Tests
             using (var w = new VamWorld())
             {
                 var fb = LoadDialog(w);
-                Shortcut(w, PmPackage);
+                Shortcut(w, ToolPackage);
                 fb.selectOnClick = false;
                 fb.fileEntryField = null;     // no typed name: VaM confirms the SELECTION
-                string file = PmRoot + "Saves/PluginData/Someone/Tool/PM.uiap";
+                string file = ToolRoot + "Saves/PluginData/Someone/Tool/PM.uiap";
                 fb.Stub_SetSelectedPath(file);
 
                 JSONNode r = Act(w, Args.Of("mode", "select", "confirm", "true"));
@@ -233,11 +233,11 @@ namespace VamMcp.Tests
         }
 
         [Theory]
-        [InlineData("Holomancer.PossessionManager.1:/Saves/PluginData/x.uiap")]
-        [InlineData("Holomancer.PossessionManager.latest:/Custom/Atom/Person/Pose/p.json")]
-        [InlineData("AddonPackages/Holomancer.PossessionManager.1.var:/Saves/x.json")]
-        [InlineData("AllPackages/Holomancer.PossessionManager.1.VAR:/Saves/x.json")]
-        [InlineData("Holomancer.PossessionManager.1:\\Saves\\x.json")]
+        [InlineData("Acme.ProfileTool.1:/Saves/PluginData/x.uiap")]
+        [InlineData("Acme.ProfileTool.latest:/Custom/Atom/Person/Pose/p.json")]
+        [InlineData("AddonPackages/Acme.ProfileTool.1.var:/Saves/x.json")]
+        [InlineData("AllPackages/Acme.ProfileTool.1.VAR:/Saves/x.json")]
+        [InlineData("Acme.ProfileTool.1:\\Saves\\x.json")]
         public void VamsTwoPackageAddressFormsAreAccepted(string path)
         {
             Assert.True(VamMcp.VamMcpBridge.T_IsPackageAddress(path, false), path);
@@ -271,7 +271,7 @@ namespace VamMcp.Tests
         public void ThePackageRootIsAPackageDIRECTORY()
         {
             Assert.True(VamMcp.VamMcpBridge.T_IsPackageAddress("a.b.1:/", true));
-            Assert.True(VamMcp.VamMcpBridge.T_IsPackageAddress(PmRoot, true));
+            Assert.True(VamMcp.VamMcpBridge.T_IsPackageAddress(ToolRoot, true));
         }
 
         [Fact]
@@ -318,9 +318,9 @@ namespace VamMcp.Tests
             {
                 LoadDialog(w);
 
-                JSONNode r = Shortcut(w, PmPackage);
+                JSONNode r = Shortcut(w, ToolPackage);
 
-                Assert.Equal(PmRoot, r["content"]["fullPath"].Value);
+                Assert.Equal(ToolRoot, r["content"]["fullPath"].Value);
                 Assert.True(((JSONClass)r["content"]).HasKey("flatten"));
             }
         }
@@ -331,12 +331,12 @@ namespace VamMcp.Tests
             using (var w = new VamWorld())
             {
                 var fb = LoadDialog(w);
-                Shortcut(w, PmPackage);
+                Shortcut(w, ToolPackage);
 
-                JSONNode r = Shortcut(w, PmPackage);
+                JSONNode r = Shortcut(w, ToolPackage);
 
                 Assert.True(r["ok"].AsBool, r.ToString(""));
-                Assert.Equal(PmRoot, fb.CurrentPath);
+                Assert.Equal(ToolRoot, fb.CurrentPath);
             }
         }
 
@@ -345,23 +345,23 @@ namespace VamMcp.Tests
         // "AddonPackages/<pkg>.var:/Saves/...", while its file buttons carry "<pkg>:/Saves/...".
         // They are the same folder, so `pick` must not take the difference for a third-party move.
 
-        const string VarDir = "AddonPackages/Holomancer.PossessionManager.1.var:/Saves/PluginData/Someone/Tool";
+        const string VarDir = "AddonPackages/Acme.ProfileTool.1.var:/Saves/PluginData/Someone/Tool";
 
         [Theory]
-        [InlineData("AddonPackages/Holomancer.PossessionManager.1.var:/Saves/PluginData/Someone/Tool")]
-        [InlineData("AllPackages/Holomancer.PossessionManager.1.var:/Saves/PluginData/Someone/Tool")]
-        [InlineData(@"AddonPackages\Holomancer.PossessionManager.1.VAR:\Saves\PluginData\Someone\Tool\")]
+        [InlineData("AddonPackages/Acme.ProfileTool.1.var:/Saves/PluginData/Someone/Tool")]
+        [InlineData("AllPackages/Acme.ProfileTool.1.var:/Saves/PluginData/Someone/Tool")]
+        [InlineData(@"AddonPackages\Acme.ProfileTool.1.VAR:\Saves\PluginData\Someone\Tool\")]
         public void PickInsideAPackageWhenTheDialogNamesItsFolderTheVarWay(string current)
         {
             using (var w = new VamWorld())
             {
                 var fb = LoadDialog(w);
                 fb.GotoDirectory(current, null, false, false);
-                string file = PmRoot + "Saves/PluginData/Someone/Tool/Possession Manager.uiap";
+                string file = ToolRoot + "Saves/PluginData/Someone/Tool/Profile Tool.uiap";
                 fb.Stub_SetFiles(file);
 
                 JSONNode r = Act(w, Args.Of("mode", "pick",
-                                            "name", "Possession Manager.uiap", "confirm", "true"));
+                                            "name", "Profile Tool.uiap", "confirm", "true"));
 
                 Assert.True(r["ok"].AsBool, r.ToString(""));
                 Assert.Equal(file, fb.Stub_LastCallbackPath);
@@ -375,8 +375,8 @@ namespace VamMcp.Tests
             {
                 var fb = LoadDialog(w);
                 fb.GotoDirectory(VarDir, null, true, false);   // flatten: files from subfolders
-                string a = PmRoot + "Saves/PluginData/Someone/Tool/a/Same.uiap";
-                string b = PmRoot + "Saves/PluginData/Someone/Tool/b/Same.uiap";
+                string a = ToolRoot + "Saves/PluginData/Someone/Tool/a/Same.uiap";
+                string b = ToolRoot + "Saves/PluginData/Someone/Tool/b/Same.uiap";
                 fb.Stub_SetFiles(a, b);
 
                 JSONNode r = Act(w, Args.Of("mode", "pick",
@@ -459,8 +459,8 @@ namespace VamMcp.Tests
             using (var w = new VamWorld())
             {
                 var fb = LoadDialog(w);
-                fb.GotoDirectory("AddonPackages/Holomancer.PossessionManager.1.var:/", null, true, false);
-                string file = PmRoot + "Saves/PluginData/Someone/Tool/PM.uiap";
+                fb.GotoDirectory("AddonPackages/Acme.ProfileTool.1.var:/", null, true, false);
+                string file = ToolRoot + "Saves/PluginData/Someone/Tool/PM.uiap";
                 fb.Stub_SetFiles(file);
 
                 JSONNode r = Act(w, Args.Of("mode", "pick", "name", "PM.uiap",
@@ -478,8 +478,8 @@ namespace VamMcp.Tests
             using (var w = new VamWorld())
             {
                 var fb = LoadDialog(w);
-                fb.GotoDirectory(PmRoot + "Saves/PluginData", null, false, false);
-                string file = "AllPackages/Holomancer.PossessionManager.1.var:/Saves/PluginData/P.uiap";
+                fb.GotoDirectory(ToolRoot + "Saves/PluginData", null, false, false);
+                string file = "AllPackages/Acme.ProfileTool.1.var:/Saves/PluginData/P.uiap";
                 fb.Stub_SetFiles(file);
 
                 JSONNode r = Act(w, Args.Of("mode", "pick", "name", "P.uiap",
@@ -496,8 +496,8 @@ namespace VamMcp.Tests
             {
                 var fb = LoadDialog(w);
                 fb.GotoDirectory(VarDir, null, true, false);
-                fb.Stub_SetFiles(PmRoot + "Saves/PluginData/Someone/Tool/a/Same.uiap",
-                                 PmRoot + "Saves/PluginData/Someone/Tool/b/Same.uiap");
+                fb.Stub_SetFiles(ToolRoot + "Saves/PluginData/Someone/Tool/a/Same.uiap",
+                                 ToolRoot + "Saves/PluginData/Someone/Tool/b/Same.uiap");
 
                 JSONNode r = Act(w, Args.Of("mode", "pick", "name", "Same.uiap",
                                             "confirm", "true"));
