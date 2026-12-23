@@ -612,6 +612,9 @@ times the clean baseline's run time (never under two minutes) and counted KILLED
 label, and the summary line says how many kills were timeouts. A `TIMEOUT` kill still means a test
 waited with no deadline, so give that wait one: the test should fail the mutation, not outlast it.
 
+A mutant that does not compile is reported as `INVALID` with the compiler's message, never as KILLED,
+and the sweep fails: rewrite its `replace`.
+
 Stopping a run stops its whole process tree (`taskkill /T` on Windows), and so does interrupting
 the sweep (Ctrl-C). An MSBuild node or the C# compiler server reused by a run would be in that
 tree and might belong to another session's build, so `scripts/mutate.py` runs every command with

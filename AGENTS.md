@@ -292,8 +292,9 @@ The gates enforce this list:
 - Each `find` matches exactly once, with `within` set to the enclosing function.
   `scripts/sweep_context.py --write` fills `within`, and `tests/test_sweep_anchors.py` checks the
   anchors. When you move or rewrite code, re-point every sweep anchored on it; the test names them.
-- An invalid mutant is worse than none. A replacement that does not compile is "killed" for free, and
-  one that behaves the same can never be killed. Rewrite or drop both.
+- An invalid mutant is worse than none. One that does not compile fails every test for free:
+  `mutate.py` reports it as INVALID and fails the sweep. One that behaves the same can never be
+  killed. Rewrite or drop both.
 - "Baseline is NOT clean" means a test already fails without any mutation. Fix the suite first.
 
 ## Sharing a running VaM
